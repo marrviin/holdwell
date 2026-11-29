@@ -1,0 +1,42 @@
+{
+  "runId": "replay-20261129144043-0aafbc",
+  "generatedAt": "2026-11-29T14:40:43.800Z",
+  "fromWeek": "2026-W37",
+  "weeks": 12,
+  "snapshot": {
+    "asOf": "2026-11-27",
+    "provider": "synthetic-fixture",
+    "digest": "sha256:87b0f888e245981a232367085978d0dce51175d9fa8034a778d672e23a759662"
+  },
+  "paramsVariant": "frozen",
+  "summaries": [
+    {
+      "strategy": "s01",
+      "dir": "s01-etf-momentum",
+      "weeks": 12,
+      "startEquity": 100000,
+      "endEquity": 99616.33,
+      "totalReturn": -0.0038,
+      "maxDrawdown": 0.0162,
+      "avgDeployedPct": 0.3383,
+      "orders": 12,
+      "fills": 16,
+      "errors": 2
+    },
+    {
+      "strategy": "s02",
+      "dir": "s02-mean-reversion",
+      "weeks": 12,
+      "startEquity": 100043.51,
+      "endEquity": 98433.96,
+      "totalReturn": -0.0161,
+      "maxDrawdown": 0.0176,
+      "avgDeployedPct": 0.2388,
+      "orders": 12,
+      "fills": 5,
+      "errors": 1
+    }
+  ],
+  "skippedWeeks": [],
+  "note": "净值为按收盘价重估的组合市值；胜率/归因需 settle 后由 review 生成"
+}

@@ -1,0 +1,17 @@
+{
+  "weeks": [
+    {
+      "week": "2026-W47",
+      "files": [
+        "s01-etf-momentum.json"
+      ]
+    },
+    {
+      "week": "2026-W48",
+      "files": [
+        "s01-etf-momentum.json",
+        "s02-mean-reversion.json"
+      ]
+    }
+  ]
+}

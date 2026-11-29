@@ -1,0 +1,10 @@
+# 账户与执行口径：所有策略共用
+capital: 100000          # 初始资金（元）
+maxPositions: 3          # 单期最多同时持有
+perSymbolPct: 0.30       # 单标的市值上限
+maxDeployedPct: 0.95     # 总仓位上限
+lotSize: 100             # 最小交易单位
+feeRate: 0.0003          # 单边费率
+slippageBps: 5           # 滑点（基点），始终对己方不利
+fillPolicy: next-open    # next-open | next-close
+allowMargin: false

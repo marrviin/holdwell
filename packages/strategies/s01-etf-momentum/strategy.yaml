@@ -1,0 +1,27 @@
+id: s01
+name: ETF 动量轮动
+version: 0.2.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.95
+  stopLossPct: 0.05
+
+# frozen 为验证期使用的口径；experiment 只在不影响前者的前提下试
+params:
+  frozen:
+    lookbackDays: 20
+    topN: 1
+    minScore: 0.0
+    minAmount: 50000000   # 20 日均成交额门槛：5000 万
+    minVol: 0.005         # 20 日均波动下限：太死的标的动量没意义
+    maxVol: 0.05          # 20 日均波动上限：太躁的不追
+  experiment:
+    lookbackDays: 10
+    topN: 2
+    minScore: 0.02
+    minAmount: 30000000
+    minVol: 0.008
+    maxVol: 0.04

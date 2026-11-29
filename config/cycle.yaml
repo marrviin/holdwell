@@ -1,0 +1,5 @@
+# 周期定义：周日晚上生成，周一执行
+generate: sunday-2100
+timezone: Asia/Shanghai
+validFrom: next-trading-day   # 下周一（或之后第一个交易日）
+validUntilTradingDays: 4      # 有效期：之后的第 4 个交易日

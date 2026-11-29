@@ -1,0 +1,8 @@
+- date: 2026-11-29
+  version: 0.1.0
+  change: 首版落地（均线超跌反转）
+  params: { smaWindow: 20, minDeviation: -0.02, exitDeviation: -0.002, topN: 1 }
+  reason: 与 s01 动量追强构成反向信号，验证“跌深回归”在 ETF 池内是否成立；验证期参数冻结
+  hypothesis: 收盘相对 20 日均线偏离 ≤ -2% 的 ETF，下周相对池内中位数有正超额
+  falsify: 12 周回放超额 ≤ 0 且 MDD 高于 s01 的 1.62%
+  result: 合成数据 12 周 -0.48% / MDD 1.74%（实验版 -2.25% / 2.25%），成交 5 / 12 单；样本不足且数据无投资含义，待真实行情复核

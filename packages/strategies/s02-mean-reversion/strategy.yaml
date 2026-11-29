@@ -1,0 +1,22 @@
+id: s02
+name: 均线超跌反转
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.90
+
+# frozen：验证期唯一口径；experiment：想试的变体，单独回放
+params:
+  frozen:
+    smaWindow: 20
+    minDeviation: -0.02
+    exitDeviation: -0.002
+    topN: 1
+  experiment:
+    smaWindow: 10
+    minDeviation: -0.03
+    exitDeviation: 0.0
+    topN: 2

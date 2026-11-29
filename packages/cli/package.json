@@ -1,0 +1,16 @@
+{
+  "name": "@fin/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "fin": "./src/main.ts"
+  },
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "dependencies": {
+    "@fin/core": "workspace:*",
+    "yaml": "catalog:"
+  }
+}

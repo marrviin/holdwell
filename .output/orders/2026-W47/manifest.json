@@ -1,0 +1,17 @@
+{
+  "week": "2026-W47",
+  "generatedAt": "2026-11-29T12:26:54.028Z",
+  "orders": [
+    {
+      "file": "s01-etf-momentum.json",
+      "strategy": "s01",
+      "strategyVersion": "0.1.0",
+      "orderId": "s01-2026-W47-20261127",
+      "hash": "sha256:899d7020d00d2a5cf87047a8d9bb4ed5f2761619fe953e7ee6ff1ff653bd4359",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:87b0f888e245981a232367085978d0dce51175d9fa8034a778d672e23a759662",
+      "instructions": 1
+    }
+  ],
+  "digest": "sha256:130544e4d3ca8fe0c4232d1be265b28dd7f7f6a4432a765eb297390d7e5798f5"
+}

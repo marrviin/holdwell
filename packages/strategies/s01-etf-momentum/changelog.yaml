@@ -1,0 +1,14 @@
+- date: 2026-11-29
+  version: 0.1.0
+  change: 首版落地
+  params: { lookbackDays: 20, topN: 1, minScore: 0.0 }
+  reason: 建立 baseline，验证期参数冻结
+  result: 待观察（需 12 周回放）
+- date: 2026-11-29
+  version: 0.2.0
+  change: 池子从精选 8 只放宽到 22 只；把流动性（minAmount）与波动率区间（minVol/maxVol）两道筛选写进 select
+  params: { lookbackDays: 20, topN: 1, minScore: 0.0, minAmount: 50000000, minVol: 0.005, maxVol: 0.05 }
+  reason: 人工挑 8 只等于用人工判断替代了策略；改成“大池 + 代码筛”后，候选范围与选股逻辑都在文件里可审查
+  result: 合成快照 12 周 -2.00% / MDD 2.65%，成交 17 笔；选择变宽后回撤上升，需真实行情复核
+  note: 与 0.1.0 的单子不可比（池与快照都变了），旧单保留不重算
+

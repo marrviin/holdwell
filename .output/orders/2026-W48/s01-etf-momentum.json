@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "orderId": "s01-2026-W48-20261127",
+  "week": "2026-W48",
+  "strategy": {
+    "id": "s01",
+    "version": "0.2.0",
+    "paramsHash": "sha256:d35ca974f9d525bafaff485197c032c59149b2d7ea4195937e4f3cdeaf17992e"
+  },
+  "asOf": "2026-11-27",
+  "validFrom": "2026-11-30",
+  "validUntil": "2026-12-04",
+  "snapshot": {
+    "asOf": "2026-11-27",
+    "digest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c"
+  },
+  "capital": {
+    "before": 100000,
+    "after": 70000,
+    "deployedPct": 0.3,
+    "cashPct": 0.7
+  },
+  "instructions": [
+    {
+      "seq": 1,
+      "symbol": "512480",
+      "name": "半导体ETF",
+      "side": "BUY",
+      "orderType": "CONDITION",
+      "trigger": {
+        "kind": "close",
+        "op": "<=",
+        "value": 97.417
+      },
+      "amount": 30000,
+      "lot": 100,
+      "validUntil": "2026-12-04",
+      "stopLoss": 92.086,
+      "takeProfit": 111.472,
+      "reason": {
+        "signalRef": "momentum:20d",
+        "score": 0.08982729369067122,
+        "rank": 1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "cash-sufficiency",
+      "pass": true,
+      "detail": "买入合计 30000.00 / 可用 100000.00"
+    },
+    {
+      "name": "risk-reward-sanity",
+      "pass": true,
+      "detail": "止损/止盈方向校验"
+    },
+    {
+      "name": "schema",
+      "pass": true,
+      "detail": "字段完备"
+    },
+    {
+      "name": "banned-words",
+      "pass": true,
+      "detail": "无“择机/关注/视情况”类模糊措辞"
+    },
+    {
+      "name": "position-limits",
+      "pass": true,
+      "detail": "仓位/单标的/持仓数均在上限内"
+    }
+  ],
+  "hash": "sha256:f0ffb1cd8333504912fc52c0592e020cda84d4872d1c51be043564e416f27c6f"
+}
