@@ -161,3 +161,71 @@
   stroke-dasharray: var(--seg-len);
   animation: chart-draw-seg 0.12s linear forwards;
 }
+
+/* Aurora 背景：光斑跨页面漫游 */
+@keyframes aurora-roam-a {
+  0%,
+  100% {
+    transform: translate(-10vw, -12vh) scale(1) rotate(-4deg);
+  }
+  25% {
+    transform: translate(26vw, 22vh) scale(1.15) rotate(3deg);
+  }
+  50% {
+    transform: translate(46vw, 58vh) scale(0.92) rotate(6deg);
+  }
+  75% {
+    transform: translate(6vw, 82vh) scale(1.12) rotate(-2deg);
+  }
+}
+@keyframes aurora-roam-b {
+  0%,
+  100% {
+    transform: translate(-4vw, -38vh) scale(1.05) rotate(3deg);
+  }
+  33% {
+    transform: translate(22vw, 8vh) scale(0.95) rotate(-3deg);
+  }
+  66% {
+    transform: translate(-8vw, 52vh) scale(1.15) rotate(5deg);
+  }
+}
+.aurora-blob-a {
+  animation: aurora-roam-a 17s ease-in-out infinite;
+  will-change: transform;
+}
+.aurora-blob-b {
+  animation: aurora-roam-b 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 指数卡 → 策略卡 流光 */
+@keyframes dot-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.flow-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.5);
+  offset-path: var(--flow-path);
+  offset-rotate: 0deg;
+  animation: dot-travel 3.2s linear infinite;
+}

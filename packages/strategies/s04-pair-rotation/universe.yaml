@@ -1,0 +1,16 @@
+# s04 候选池：5 个"族"，每族两只可替代标的；配对关系写在 strategy.ts 的 PAIRS 常量里
+# 池子只声明可交易范围，族内谁更强由 select 每周比较
+name: 配对候选池（5 族 10 只）
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+  - { code: 159915, name: 创业板ETF, sector: 宽基 }
+  - { code: 159949, name: 创业板50ETF, sector: 宽基 }
+  - { code: 512880, name: 证券ETF, sector: 金融 }
+  - { code: 512800, name: 银行ETF, sector: 金融 }
+  - { code: 512690, name: 酒ETF, sector: 消费 }
+  - { code: 159928, name: 消费ETF, sector: 消费 }
+  - { code: 515790, name: 光伏ETF, sector: 新能源 }
+  - { code: 515030, name: 新能源车ETF, sector: 新能源 }
+benchmark: 000300

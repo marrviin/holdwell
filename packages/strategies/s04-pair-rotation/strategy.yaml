@@ -1,0 +1,19 @@
+id: s04
+name: 配对相对强弱
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.80
+
+params:
+  frozen:
+    spreadWindow: 20
+    minSpread: 0.03
+    topN: 2
+  experiment:
+    spreadWindow: 10
+    minSpread: 0.05
+    topN: 1

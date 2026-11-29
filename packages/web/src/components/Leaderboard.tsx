@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { sfxNotify } from "@/lib/sfx";
 import { fmtPct, type StrategyCard as CardData } from "@/types";
 
 const UP = "#ef5350"; // 红涨
@@ -82,8 +83,24 @@ export default function Leaderboard({
     .filter((r) => r !== undefined)
     .concat(rows.filter((r) => !order.includes(r.card.strategy)));
 
+  // 第一名更换 → 提示音（首次挂载不响）
+  // 跟随实际渲染的榜首（防抖后的 order），声音与换位动画同步，避免 pct 咬近时的来回翻转空响
+  const topId = shown[0]?.card.strategy;
+  const prevTopRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (topId === undefined) return;
+    if (prevTopRef.current === undefined) {
+      prevTopRef.current = topId;
+      return;
+    }
+    if (prevTopRef.current !== topId) {
+      prevTopRef.current = topId;
+      sfxNotify();
+    }
+  }, [topId]);
+
   return (
-    <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-4">
+    <div className="rounded-xl border border-border bg-card p-4">
       <div className="text-sm font-semibold tracking-wide mb-2">排名</div>
       <div className="flex flex-col gap-1">
         {shown.map((r, i) => (

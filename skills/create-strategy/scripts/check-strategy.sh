@@ -86,8 +86,15 @@ print('\n  提醒：provider 为 synthetic-fixture 时，上述数字只能证�
 PY
 
 step "7. 全策略回放 + 导出（避免看板只剩被测策略）"
-$FIN replay --from 2026-W37 --weeks 12 --snapshot "$ASOF" >/dev/null 2>&1 && $FIN report export >/dev/null 2>&1 \
-  && echo "  已刷新 packages/web/public/data" || echo "  ! 刷新失败，手工跑 replay + report export" >&2
+if $FIN replay --from 2026-W37 --weeks 12 --snapshot "$ASOF" 2>&1 | tail -3; then
+  if $FIN report export >/dev/null 2>&1; then
+    echo "  已刷新 packages/web/public/data"
+  else
+    echo "  ! 导出失败，手工跑 fin report export" >&2
+  fi
+else
+  echo "  ! 全策略回放失败" >&2
+fi
 
 printf '\n'
 if [[ $FAIL -ne 0 ]]; then

@@ -1,6 +1,6 @@
 {
   "week": "2026-W48",
-  "generatedAt": "2026-11-29T15:02:09.266Z",
+  "generatedAt": "2026-11-29T15:43:35.665Z",
   "orders": [
     {
       "file": "s02-mean-reversion.json",
@@ -22,7 +22,27 @@
       "asOf": "2026-11-27",
       "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
       "instructions": 1
+    },
+    {
+      "file": "s03-volume-breakout.json",
+      "strategy": "s03",
+      "strategyVersion": "0.1.0",
+      "orderId": "s03-2026-W48-20261127",
+      "hash": "sha256:2f1910c0ad2b35522d3874b27d78dbcdc37c2393fcf4da9d533d0824cac6e880",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 1
+    },
+    {
+      "file": "s04-pair-rotation.json",
+      "strategy": "s04",
+      "strategyVersion": "0.1.0",
+      "orderId": "s04-2026-W48-20261127",
+      "hash": "sha256:3d6c5eb8c49216adecc19b846e70418095e2258fd0dee126b8bae3b72627cba7",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 2
     }
   ],
-  "digest": "sha256:c2f631994ac36493f2281c60c5fbb8b5a53ce7558a200c6bbae516e9926f558c"
+  "digest": "sha256:88d8d488af04eb2e4c010570c2a7e1fce3f891bc60c0b6c4a44a9ce4347b8b61"
 }

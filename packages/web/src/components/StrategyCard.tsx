@@ -112,7 +112,7 @@ export default function StrategyCard({
       transition={{ duration: 0.55, delay: index * 0.08, ease: [0.21, 0.47, 0.32, 0.98] }}
     >
     <BentoGridItem
-      className="h-[336px] rounded-xl border-border bg-card/80 backdrop-blur-sm p-4 space-y-0 transition-colors duration-300 hover:border-white/25 hover:shadow-none overflow-hidden"
+      className="relative h-[336px] rounded-xl border-border bg-card p-4 space-y-0 transition-colors duration-300 hover:border-white/25 hover:shadow-none overflow-hidden"
       header={
         <div className="flex flex-col gap-3">
           {/* 第一行：名称+简介 | 资产+盈亏 */}
@@ -173,7 +173,10 @@ export default function StrategyCard({
                   return (
                     <Tooltip.Root key={f.symbol}>
                       <Tooltip.Trigger asChild>
-                        <span
+                        <motion.span
+                          initial={{ scale: 0.2, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ type: "spring", stiffness: 420, damping: 17 }}
                           className="block w-[18px] h-[18px] rounded cursor-default"
                           style={{ background: bg }}
                         />

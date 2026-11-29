@@ -1,0 +1,88 @@
+[
+  [
+    {
+      "week": "2026-W37",
+      "asOf": "2026-09-11",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W38",
+      "asOf": "2026-09-18",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W39",
+      "asOf": "2026-09-25",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W40",
+      "asOf": "2026-10-02",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W41",
+      "asOf": "2026-10-09",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W42",
+      "asOf": "2026-10-16",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W43",
+      "asOf": "2026-10-23",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W44",
+      "asOf": "2026-10-30",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W45",
+      "asOf": "2026-11-06",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W46",
+      "asOf": "2026-11-13",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W47",
+      "asOf": "2026-11-20",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    },
+    {
+      "week": "2026-W48",
+      "asOf": "2026-11-27",
+      "equity": 100000,
+      "cash": 100000,
+      "deployedPct": 0
+    }
+  ]
+]

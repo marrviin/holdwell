@@ -1,0 +1,29 @@
+{
+  "runId": "replay-20261129154331-870d42",
+  "generatedAt": "2026-11-29T15:43:31.707Z",
+  "fromWeek": "2026-W37",
+  "weeks": 12,
+  "snapshot": {
+    "asOf": "2026-11-27",
+    "provider": "synthetic-fixture",
+    "digest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c"
+  },
+  "paramsVariant": "experiment",
+  "summaries": [
+    {
+      "strategy": "s03",
+      "dir": "s03-volume-breakout",
+      "weeks": 12,
+      "startEquity": 100000,
+      "endEquity": 100630.44,
+      "totalReturn": 0.0063,
+      "maxDrawdown": 0.0055,
+      "avgDeployedPct": 0.1144,
+      "orders": 12,
+      "fills": 10,
+      "errors": 1
+    }
+  ],
+  "skippedWeeks": [],
+  "note": "净值为按收盘价重估的组合市值；胜率/归因需 settle 后由 review 生成"
+}

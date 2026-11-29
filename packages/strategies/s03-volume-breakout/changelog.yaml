@@ -1,0 +1,9 @@
+- date: 2026-11-29
+  version: 0.1.0
+  change: 首版落地（量价突破）
+  params: { highWindow: 20, breakoutTolerance: 0.995, volumeMult: 1.5, topN: 2, minScore: 0.0 }
+  reason: 与 s01 的区间动量、s02 的均值回归都不同，这是事件型信号（新高 + 量能同时成立）
+  hypothesis: 20 日新高且成交额放大 1.5 倍的 ETF，下周相对池内中位数有正超额
+  falsify: 12 周回放超额 ≤ 0，或成交笔数 < 3（信号几乎不触发）
+  result: frozen 12 周 +0.03% / MDD 0.02%，平均仓位 1.5%，12 单只成交 2 笔 → 命中"成交 < 3"证伪条件，假设在合成数据上无法验证
+  note: 不改 frozen 硬凑；experiment 放松到 volumeMult 1.2 / 容差 0.99 后成交 10 笔、+0.63% / MDD 0.55%，说明主要问题是信号过稀而非逻辑失效，需真实行情判定

@@ -1,0 +1,29 @@
+{
+  "runId": "replay-20261129154336-79f23e",
+  "generatedAt": "2026-11-29T15:43:36.154Z",
+  "fromWeek": "2026-W37",
+  "weeks": 12,
+  "snapshot": {
+    "asOf": "2026-11-27",
+    "provider": "synthetic-fixture",
+    "digest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c"
+  },
+  "paramsVariant": "experiment",
+  "summaries": [
+    {
+      "strategy": "s04",
+      "dir": "s04-pair-rotation",
+      "weeks": 12,
+      "startEquity": 99967.16,
+      "endEquity": 99662.52,
+      "totalReturn": -0.003,
+      "maxDrawdown": 0.0181,
+      "avgDeployedPct": 0.2672,
+      "orders": 12,
+      "fills": 19,
+      "errors": 2
+    }
+  ],
+  "skippedWeeks": [],
+  "note": "净值为按收盘价重估的组合市值；胜率/归因需 settle 后由 review 生成"
+}

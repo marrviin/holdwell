@@ -1,0 +1,24 @@
+id: s03
+name: 量价突破
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.95
+
+params:
+  frozen:
+    highWindow: 20
+    breakoutTolerance: 0.995
+    volumeMult: 1.5
+    topN: 2
+    minScore: 0.0
+  # 诊断用：放松量能与容差，验证"信号太稀疏"是参数问题还是假设本身问题
+  experiment:
+    highWindow: 20
+    breakoutTolerance: 0.99
+    volumeMult: 1.2
+    topN: 1
+    minScore: 0.0

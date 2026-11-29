@@ -10,7 +10,9 @@
       "week": "2026-W48",
       "files": [
         "s01-etf-momentum.json",
-        "s02-mean-reversion.json"
+        "s02-mean-reversion.json",
+        "s03-volume-breakout.json",
+        "s04-pair-rotation.json"
       ]
     }
   ]

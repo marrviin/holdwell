@@ -1,0 +1,17 @@
+# s03 候选池：只放成交活跃的宽基与行业 ETF（突破策略对流动性最敏感）
+name: 活跃宽基与行业（s03）
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+  - { code: 159915, name: 创业板ETF, sector: 宽基 }
+  - { code: 512880, name: 证券ETF, sector: 金融 }
+  - { code: 512480, name: 半导体ETF, sector: 科技 }
+  - { code: 512010, name: 医药ETF, sector: 医药 }
+  - { code: 512690, name: 酒ETF, sector: 消费 }
+  - { code: 159928, name: 消费ETF, sector: 消费 }
+  - { code: 515790, name: 光伏ETF, sector: 新能源 }
+  - { code: 515030, name: 新能源车ETF, sector: 新能源 }
+  - { code: 512660, name: 军工ETF, sector: 制造 }
+  - { code: 515220, name: 煤炭ETF, sector: 周期 }
+benchmark: 000300

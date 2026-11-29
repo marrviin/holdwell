@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fmtYuan } from "@/types";
 
 const W = 400;
@@ -14,6 +14,7 @@ export default function EquityChart({
   startEquity: number;
   upTo: string;
 }) {
+  const gradId = useId();
   const [hover, setHover] = useState<number | null>(null);
   // 首次渲染整体描线；之后只绘制最新一段，避免整条线消失重画
   const isInitial = useRef(true);
@@ -80,7 +81,7 @@ export default function EquityChart({
         onMouseLeave={() => setHover(null)}
       >
         <defs>
-          <linearGradient id={`eq-grad-${startEquity}`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.35" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
@@ -94,7 +95,7 @@ export default function EquityChart({
           strokeOpacity="0.15"
           strokeDasharray="3 3"
         />
-        <path d={area} fill={`url(#eq-grad-${startEquity})`} />
+        <path d={area} fill={`url(#${gradId})`} />
         <path
           key={isInitial.current ? "initial" : "static"}
           d={baseLine}
@@ -105,7 +106,7 @@ export default function EquityChart({
         />
         {!isInitial.current && (
           <path
-            key={series.length}
+            key={`${series.length}-${last.equity}`}
             d={`M${x(series.length - 2)},${y(prev.equity)} L${x(series.length - 1)},${y(last.equity)}`}
             fill="none"
             stroke={color}
