@@ -12,7 +12,11 @@
         "s01-etf-momentum.json",
         "s02-mean-reversion.json",
         "s03-volume-breakout.json",
-        "s04-pair-rotation.json"
+        "s04-pair-rotation.json",
+        "s05-vol-squeeze.json",
+        "s06-ma-trend.json",
+        "s07-weekend-effect.json",
+        "s08-volume-dryup.json"
       ]
     }
   ]

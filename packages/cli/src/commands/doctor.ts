@@ -2,22 +2,26 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CliError } from '../io/envelope.js';
 import { listSnapshots, loadRisk, loadSnapshot, readYaml } from '../io/store.js';
-import { outPath, rootPath } from '../io/paths.js';
+import { layout, outPath, outputLabel, strategiesRoot } from '../io/paths.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
-
-const STR_ROOT = 'packages/strategies';
 
 export async function cmdDoctor() {
   const checks: { name: string; pass: boolean; detail: string }[] = [];
   const check = (name: string, pass: boolean, detail: string) => checks.push({ name, pass, detail });
 
+  const L = layout();
   check('node', Number(process.versions.node.split('.')[0]) >= 22, `node ${process.versions.node}`);
+  check(
+    'workspace',
+    true,
+    `${L.scope} · ${L.root}（依据：${L.reason}；策略在 ${L.strategiesDir}）`,
+  );
 
   try {
     const risk = loadRisk();
-    check('config/risk.yaml', risk.capital > 0, `capital=${risk.capital}, fillPolicy=${risk.fillPolicy}`);
+    check('config/risk.yaml', risk.capital > 0, `capital=${risk.capital}, fillPolicy=${risk.fillPolicy} @ ${L.configDir}`);
   } catch (e) {
-    check('config/risk.yaml', false, e instanceof Error ? e.message : String(e));
+    check('config/risk.yaml', false, `${e instanceof Error ? e.message : String(e)}（先跑 holdwell init）`);
   }
   try {
     readYaml('config/cycle.yaml');
@@ -27,7 +31,7 @@ export async function cmdDoctor() {
   }
 
   const snaps = listSnapshots();
-  check('snapshots', snaps.length > 0, snaps.length ? `${snaps.length} 个：${snaps.slice(-3).join(', ')}` : '无快照，先 fin data fixture');
+  check('snapshots', snaps.length > 0, snaps.length ? `${snaps.length} 个：${snaps.slice(-3).join(', ')}` : '无快照，先 holdwell data fixture');
   const latest = snaps.at(-1);
   const snap = latest ? loadSnapshot(latest).snapshot : null;
 
@@ -41,7 +45,7 @@ export async function cmdDoctor() {
       missing.length ? `缺少 ${missing.join(', ')}` : 'SKILL.md/strategy.yaml/strategy.ts/changelog/universe 齐备',
     );
 
-    const junk = ['package.json', 'node_modules', 'src'].filter((f) => existsSync(join(rootPath(STR_ROOT), e.dir, f)));
+    const junk = ['package.json', 'node_modules', 'src'].filter((f) => existsSync(join(strategiesRoot(), e.dir, f)));
     check(`skill-clean:${e.dir}`, junk.length === 0, junk.length ? `混入 ${junk.join(', ')}` : '无包结构残留');
 
     try {
@@ -67,12 +71,15 @@ export async function cmdDoctor() {
   }
 
   for (const d of ['orders', 'ledger', 'replay']) {
-    check(`.output/${d}`, true, existsSync(outPath(d)) ? '存在' : '尚未生成（正常）');
+    check(outputLabel(d), true, existsSync(outPath(d)) ? '存在' : '尚未生成（正常）');
   }
 
   const failed = checks.filter((c) => !c.pass);
   if (failed.length > 0) {
     throw new CliError(`自检发现 ${failed.length} 项问题：${failed.map((f) => `${f.name}(${f.detail})`).join('; ')}`);
   }
-  return { data: { checks }, summary: `自检通过 ${checks.length} 项` };
+  return {
+    data: { workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir }, checks },
+    summary: `自检通过 ${checks.length} 项（${L.scope}：${L.root}）`,
+  };
 }

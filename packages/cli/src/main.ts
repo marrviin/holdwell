@@ -9,22 +9,30 @@ import { cmdReplay } from './commands/replay.js';
 import { cmdReport } from './commands/report.js';
 import { cmdStrategy } from './commands/strategy.js';
 import { cmdDoctor } from './commands/doctor.js';
+import { cmdDashboard } from './commands/dashboard.js';
+import { cmdInit } from './commands/init.js';
 
-const HELP = `fin — 策略单操盘工具
+const HELP = `holdwell — 策略单操盘工具
 
-用法：fin <group> <sub> [--flag value] [--json]
+用法：holdwell <group> <sub> [--flag value] [--json]
 
-  data ingest|fixture|verify|list            数据固化与校验
-  universe build                             选标的留档
-  order build|validate|list                  生成/校验/列策略单
-  settle --week 2026-W48                     结算成交与净值
-  replay --from 2026-W37 --weeks 12          回看任意 12 周（共享同一引擎）
-  report export                              导出前端数据
-  strategy list|validate|describe|scaffold   策略 skill 管理
-  doctor                                     环境自检
+${[
+  ['init [dir] [--global]', '创建/补齐工作区（.holdwell），生成 config 与空策略目录'],
+  ['data ingest|ingest-batch|fixture|verify|list', '数据固化与校验'],
+  ['universe build|scan', '选标的留档 / 候选池打分'],
+  ['order build|validate|list', '生成/校验/列策略单'],
+  ['settle --week 2026-W48', '结算成交与净值'],
+  ['replay --from 2026-W37 --weeks 12', '回看任意 12 周（共享同一引擎）'],
+  ['report export', '导出前端数据'],
+  ['strategy list|validate|describe|scaffold', '策略 skill 管理'],
+  ['dashboard --port 8090', '启动前端观测台（运行时注入 cards.json）'],
+  ['doctor', '环境自检'],
+].map(([cmd, desc]) => `  ${cmd!.padEnd(46)}${desc}`).join('\n')}
 
-约定：--json 时 stdout 只有信封 JSON；退出码 0 成功 / 2 产物不合规 / 3 数据不足
+约定：--json 时 stdout 只有信封 JSON；退出码 0 成功 / 1 运行时 / 2 产物不合规 / 3 数据不足 / 4 用法错
 `;
+
+declare const __CLI_VERSION__: string;
 
 async function main() {
   const argv = process.argv.slice(2);
@@ -36,6 +44,12 @@ async function main() {
     return;
   }
 
+  // --version / -v / version：构建时由 esbuild 注入 __CLI_VERSION__（tsx 直跑时没有，回退 dev）
+  if (cmd === 'version' || cmd === '--version' || cmd === '-v') {
+    process.stdout.write(`${typeof __CLI_VERSION__ !== 'undefined' ? __CLI_VERSION__ : 'dev'}\n`);
+    return;
+  }
+
   const table: Record<string, (sub: string | null, flags: Record<string, string | boolean>) => Promise<unknown>> = {
     data: cmdData as never,
     universe: cmdUniverse as never,
@@ -44,6 +58,8 @@ async function main() {
     replay: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdReplay(flags)) as never,
     report: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdReport(flags)) as never,
     strategy: cmdStrategy as never,
+    dashboard: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdDashboard(flags)) as never,
+    init: cmdInit as never,
   };
 
   let env;
@@ -52,7 +68,7 @@ async function main() {
   } else if (cmd in table) {
     env = await runCommand(`${cmd} ${sub ?? ''}`.trim(), () => table[cmd]!(sub, flags) as never);
   } else {
-    const e = new CliError(`未知命令 "${cmd}"，运行 fin help`, 4);
+    const e = new CliError(`未知命令 "${cmd}"，运行 holdwell help`, 4);
     env = await runCommand(cmd, () => {
       throw e;
     });

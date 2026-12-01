@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import type { RiskConfig, Strategy } from '@fin/core';
+import type { RiskConfig, Strategy } from '@holdwell/core';
 import { CliError } from '../io/envelope.js';
-import { rootPath } from '../io/paths.js';
+import { strategiesLabel, strategiesRoot } from '../io/paths.js';
+import { loadStrategyModule } from './strategy-loader.js';
 import { loadRisk, loadStrategyYaml, loadUniverse, type StrategyFile, type UniverseConfig } from '../io/store.js';
 
 export interface StrategyEntry {
@@ -22,11 +22,9 @@ export interface ResolvedStrategy {
   risk: RiskConfig;
 }
 
-const STR_ROOT = 'packages/strategies';
-
 /** 扫描技能根目录：一个目录有 strategy.yaml 就是一个策略，无需注册表 */
 export function listStrategyDirs(): StrategyEntry[] {
-  const root = rootPath(STR_ROOT);
+  const root = strategiesRoot();
   if (!existsSync(root)) return [];
   return readdirSync(root)
     .filter((d) => !d.startsWith('.') && existsSync(join(root, d, 'strategy.yaml')))
@@ -65,13 +63,13 @@ export async function resolveStrategy(
   if (cached) return cached;
 
   for (const [name, ok] of Object.entries(hit.files)) {
-    if (!ok) throw new CliError(`技能目录 ${STR_ROOT}/${hit.dir} 缺少 ${name}，不符合 skill 结构`);
+    if (!ok) throw new CliError(`技能目录 ${strategiesLabel(hit.dir)} 缺少 ${name}，不符合 skill 结构`);
   }
 
-  const file = join(rootPath(STR_ROOT, hit.dir), 'strategy.ts');
-  const mod = (await import(pathToFileURL(file).href)) as { default?: Strategy };
+  const file = join(strategiesRoot(), hit.dir, 'strategy.ts');
+  const mod = await loadStrategyModule(file);
   if (!mod.default || typeof mod.default.select !== 'function') {
-    throw new CliError(`${STR_ROOT}/${hit.dir}/strategy.ts 必须 default export 一个 defineStrategy(...)`);
+    throw new CliError(`${strategiesLabel(hit.dir)}/strategy.ts 必须 default export 一个 defineStrategy(...)`);
   }
 
   const yaml = loadStrategyYaml(hit.dir);

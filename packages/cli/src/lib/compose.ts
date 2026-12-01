@@ -3,12 +3,12 @@
  * build 和 replay 共用这一个函数——实盘与回放同一条代码路径。
  */
 import {
-  addWeekdays,
+  addBusinessDays,
   deployedPct,
   markToMarket,
   mondayOfWeek,
   nextTradingDay,
-  nextWeekday,
+  nextBusinessDay,
   nthTradingDay,
   sha256,
   validateOrderConstraints,
@@ -18,7 +18,7 @@ import {
   type Instruction,
   type LedgerState,
   type Order,
-} from '@fin/core';
+} from '@holdwell/core';
 import type { ResolvedStrategy } from './resolve.js';
 import { seriesUntil } from '../io/store.js';
 import { CliError } from '../io/envelope.js';
@@ -33,6 +33,8 @@ export interface ComposeInput {
   tradingDays: string[];
   ledger: LedgerState;
   validUntilTradingDays: number;
+  /** 休市日（交易日历未覆盖时的估算依据）；有基准序列覆盖时不会用到 */
+  holidays?: string[];
   log?: (msg: string) => void;
 }
 
@@ -53,15 +55,16 @@ export function composeOrder(input: ComposeInput): ComposeResult {
   const anchor = monthMonday > asOf ? monthMonday : asOf;
   const warnings: string[] = [];
   const calNext = nextTradingDay(tradingDays, anchor);
-  const validFrom = calNext ?? nextWeekday(anchor);
+  const holidays = input.holidays ?? [];
+  const validFrom = calNext ?? nextBusinessDay(anchor, holidays);
   if (!calNext) {
     warnings.push(
-      `交易日历只覆盖到 ${tradingDays.at(-1) ?? '未知'}，执行日 ${validFrom} 按工作日估算（未含节假日）`,
+      `交易日历只覆盖到 ${tradingDays.at(-1) ?? '未知'}，执行日 ${validFrom} 按工作日估算（已跳过 config/calendar.yaml 中的 ${holidays.length} 个休市日）`,
     );
   }
   const validUntil =
     nthTradingDay(tradingDays, validFrom, input.validUntilTradingDays) ??
-    addWeekdays(validFrom, input.validUntilTradingDays);
+    addBusinessDays(validFrom, input.validUntilTradingDays, holidays);
 
   const ctx = {
     asOf,

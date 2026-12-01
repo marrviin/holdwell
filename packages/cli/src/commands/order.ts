@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { isoWeek, sha256, validateOrderConstraints, validateOrderStructure, type Order } from '@fin/core';
+import { isoWeek, sha256, validateOrderConstraints, validateOrderStructure, type Order } from '@holdwell/core';
 import { bool, required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import {
@@ -39,6 +39,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
 
   const ledger = loadLedgerState(resolved.risk.capital);
   const cycle = readYaml<{ validUntilTradingDays: number }>('config/cycle.yaml');
+  const calendar = readYaml<{ holidays?: string[] }>('config/calendar.yaml');
 
   const result = composeOrder({
     resolved,
@@ -50,6 +51,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
     tradingDays: snapshot.tradingDays,
     ledger,
     validUntilTradingDays: cycle.validUntilTradingDays ?? 4,
+    holidays: calendar.holidays ?? [],
   });
 
   if (result.errors.length > 0) {

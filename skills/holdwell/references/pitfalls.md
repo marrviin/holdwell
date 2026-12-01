@@ -25,9 +25,9 @@
 ## 运行时
 
 12. **回放会缓存策略实例**（按 `dir:variant`），12 周复用同一个对象。模块顶层任何可变状态（缓存、计数器、上次名单）都会跨周串，产生你自己都复现不了的结果。策略必须无状态。
-13. **策略文件里 `import` CLI 内部实现 = 实盘和回放走两套代码**。只许 `@fin/core`。这也是 `pnpm typecheck` 的 include 配到 `packages/strategies/*/*.ts` 的原因：策略文件在 typecheck 范围内，写错立刻报。
+13. **策略文件里 `import` CLI 内部实现 = 实盘和回放走两套代码**。只许 `@holdwell/core`（工作区不用装它，CLI 加载时注入引擎同款实现；编辑器里暂时没有类型提示是正常现象）。
 14. **动态 `import()` 只在 tsx 下成立**。以后若要 `tsup` 打包 CLI，需要改成构建期 glob，策略文件位置不变但加载方式要换。
-15. **`pnpm --filter` 对策略目录无效**——`packages/strategies` 不是 workspace 包。所有命令走 `./bin/fin`。
+15. **`pnpm --filter` 对策略目录无效**——策略是目录 + 可执行入口，不是 workspace 包。所有命令走 `holdwell`（旧仓库里是 `./bin/holdwell`）。
 
 ## 验证方法
 
@@ -38,6 +38,11 @@
 
 ## 标的池
 
-20. **池子归策略私有**（`packages/strategies/<dir>/universe.yaml`）。不要再做一个全局池让所有策略共用——共用会让“谁选得好”无法归因，且一个策略想加高波动标的就会污染别人的历史。
-21. **池子大小 ≠ 可选范围**。快照里没有的代码，`ctx.series` 返回 `[]`，策略会把它当“历史不足”静默淘汰，看起来像“信号没触发”。加代码必须先 `fin data ingest`，`fin doctor` 的 `pool-data` 会列出缺口。
+20. **池子归策略私有**（`strategies/<dir>/universe.yaml`，旧仓库是 `packages/strategies/<dir>/universe.yaml`）。不要再做一个全局池让所有策略共用——共用会让“谁选得好”无法归因，且一个策略想加高波动标的就会污染别人的历史。
+21. **池子大小 ≠ 可选范围**。快照里没有的代码，`ctx.series` 返回 `[]`，策略会把它当“历史不足”静默淘汰，看起来像“信号没触发”。加代码必须先 `holdwell data ingest`，`holdwell doctor` 的 `pool-data` 会列出缺口。
 22. **不要靠池子数量硬凑候选**。把 30 只标的塞进池子不等于策略更强，反而让 `topN` 的选择更依赖运气；池子应当写清“为什么这只在、那只不在”。
+## 数据与日历
+
+23. **执行日靠 `config/calendar.yaml` 的 `holidays` 估算**，不是猜周末。节假日没登记就会把执行日算早一天，`order build` 会给出 warning——看到这句话就去补休市日。
+24. **跳空超过 `--gap` 不一定是脏数据**，可能是分红/拆分/停牌复牌。先确认再做复权，不要在策略里“顺手平滑”价格。
+

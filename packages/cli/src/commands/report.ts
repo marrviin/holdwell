@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mondayOfWeek } from '@holdwell/core';
 import { str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { outPath, rootPath } from '../io/paths.js';
+import { layout, outPath, outputLabel, rootPath } from '../io/paths.js';
 import { listOrders, writeJson } from '../io/store.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
 
@@ -83,8 +84,13 @@ function legQty(o: OrderRec, i: OrderRec['instructions'][number], fills: FillRec
 }
 
 export async function cmdReport(flags: Record<string, string | boolean>) {
-  const target = rootPath('packages/web/public/data');
+  // 主产物落到工作区产物目录；只有在本仓库开发（web 源码在旁边）时才额外同步一份给 vite dev
+  const target = outPath('export');
   mkdirSync(target, { recursive: true });
+  const webData = layout().scope === 'legacy' || existsSync(rootPath('packages/web/src'))
+    ? rootPath('packages/web/public/data')
+    : null;
+  const targets = webData && existsSync(webData) ? [target, webData] : [target];
 
   const replays = existsSync(outPath('replay')) ? readdirSync(outPath('replay')).sort() : [];
   const latest = str(flags, 'run') ?? replays.at(-1);
@@ -142,7 +148,7 @@ export async function cmdReport(flags: Record<string, string | boolean>) {
       const barsByCode = new Map<string, { date: string; close: number }[]>();
       const namesByCode = new Map<string, string>();
       const daySet = new Set<string>();
-      const barsFile = rootPath('.output/snapshots', summary.snapshot.asOf, 'bars.jsonl');
+      const barsFile = outPath('snapshots', summary.snapshot.asOf, 'bars.jsonl');
       if (existsSync(barsFile)) {
         for (const line of readFileSync(barsFile, 'utf8').split('\n')) {
           if (!line.trim()) continue;
@@ -154,7 +160,15 @@ export async function cmdReport(flags: Record<string, string | boolean>) {
         }
         for (const bars of barsByCode.values()) bars.sort((a, b) => (a.date < b.date ? -1 : 1));
       }
-      const days = [...daySet].sort();
+      // 卡片时间轴从回放窗口起点开始：快照日线通常早于窗口一两周，
+      // 那几周还没有任何成交，画进曲线会变成「前半段没有持仓」的死区间
+      const fromArg = str(flags, 'from-date');
+      const toArg = str(flags, 'to-date');
+      const windowStart = fromArg ?? (summary.fromWeek ? mondayOfWeek(summary.fromWeek) : '');
+      const windowEnd = toArg ?? summary.snapshot.asOf;
+      const days = [...daySet]
+        .sort()
+        .filter((d) => (!windowStart || d >= windowStart) && (!windowEnd || d <= windowEnd));
 
       const entries = listStrategyDirs();
       const latestOrderWeek = orderWeeks.at(-1) ?? '';
@@ -291,27 +305,32 @@ export async function cmdReport(flags: Record<string, string | boolean>) {
         });
       }
 
-      writeJson(join(target, 'cards.json'), {
+      const payload = {
         runId: latest,
         fromWeek: summary.fromWeek,
         weeks: summary.weeks,
         cards,
-      });
+      };
+      for (const t of targets) writeJson(join(t, 'cards.json'), payload);
+      // 同时落一份到 <output>/dashboard：`holdwell dashboard` 优先读这里，
+      // 这样 cli 包脱离 packages/web 目录也能拿到数据
+      writeJson(outPath('dashboard', 'cards.json'), payload);
     }
   }
 
   if (!latest && runs.length === 0) {
-    throw new CliError('没有可导出的回放结果，先执行 fin replay');
+    throw new CliError('没有可导出的回放结果，先执行 holdwell replay');
   }
 
-  writeJson(join(target, 'index.json'), {
+  const index = {
     generatedAt: new Date().toISOString(),
     latest: latest ?? null,
     runs: runs.map((r) => (r as { run: string }).run),
-  });
+  };
+  for (const t of targets) writeJson(join(t, 'index.json'), index);
 
   return {
-    data: { target, runs: runs.length, latest: latest ?? null, orderWeeks: orderWeeks.length },
-    summary: `导出到 packages/web/public/data（${runs.length} 个回放）`,
+    data: { targets, runs: runs.length, latest: latest ?? null, orderWeeks: orderWeeks.length },
+    summary: `导出到 ${outputLabel('export')}（${runs.length} 个回放）`,
   };
 }

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import NumberTicker from "@/components/NumberTicker";
 import EquityChart from "@/components/EquityChart";
 import { fmtPct } from "@/types";
+import { alignIndexToDays } from "@/lib/index-align";
 
 const UP = "#ef5350"; // 红涨
 const DOWN = "#00D492"; // 绿跌
@@ -19,14 +20,14 @@ interface IndexData {
 export default function IndexCard({
   secid = "1.000001",
   day,
-  windowStart,
+  days,
   onPct,
 }: {
   secid?: string;
   /** 当前回放到的交易日 */
   day: string | null;
-  /** 回放窗口起点（与右侧策略卡片对齐） */
-  windowStart: string | null;
+  /** 回放交易日序列：指数只在这串日期上取点，与右侧卡片严格同长同序 */
+  days: readonly string[];
   /** 指数涨跌幅上报（背景色调跟随此值） */
   onPct?: (pct: number) => void;
 }) {
@@ -56,10 +57,13 @@ export default function IndexCard({
       .catch(() => setFailed(true));
   }, [secid]);
 
-  // 与右侧策略卡片一致：传入整个回放窗口的数据（x 轴固定），由 upTo 控制逐日推进
-  const windowDaily = data?.daily.filter(
-    (d) => !windowStart || d.date >= windowStart,
-  );
+  // 与右侧策略卡片一致：对齐到回放交易日（x 轴固定、长度一致），由 upTo 控制逐日推进
+  const windowDaily = data
+    ? alignIndexToDays(
+        data.daily.map((d) => ({ date: d.date, close: d.equity })),
+        days,
+      )
+    : undefined;
   const first = windowDaily?.[0]?.equity ?? 0;
   const lastClose =
     windowDaily?.filter((d) => !day || d.date <= day).at(-1)?.equity ?? 0;
@@ -77,7 +81,7 @@ export default function IndexCard({
       initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="rounded-xl border border-border bg-card p-4"
+      className="glass-card flex h-full flex-col p-3"
     >
       {failed ? (
         <div className="h-[110px] flex items-center text-xs opacity-60">
@@ -92,7 +96,7 @@ export default function IndexCard({
           回放时段无指数数据
         </div>
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-h-0 flex-1 flex-col gap-1">
           <div className="flex justify-between items-end gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -117,11 +121,14 @@ export default function IndexCard({
               </div>
             </div>
           </div>
-          <EquityChart
-            daily={windowDaily}
-            startEquity={first}
-            upTo={day ?? windowDaily.at(-1)!.date}
-          />
+          <div className="min-h-[70px] flex-1">
+            <EquityChart
+              fill
+              daily={windowDaily}
+              startEquity={first}
+              upTo={day ?? windowDaily.at(-1)!.date}
+            />
+          </div>
         </div>
       )}
     </motion.div>

@@ -1,6 +1,6 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { addDays, isWeekend, type Bar, type UniverseItem } from '@fin/core';
+import { addDays, isWeekend, type Bar, type UniverseItem } from '@holdwell/core';
 import { ingestFile } from '../adapters/finance-lookup.js';
 import { CliError } from '../io/envelope.js';
 import { bool, num, required, str } from '../io/args.js';
@@ -155,10 +155,62 @@ export async function cmdData(sub: string | null, flags: Record<string, string |
       };
     }
 
+    case 'ingest-batch': {
+      // 一次入库一组：目录里每个文件以 6 位代码开头，如 510300.md / 510300-沪深300ETF.md
+      const asOf = required(flags, 'as-of');
+      const dir = required(flags, 'dir');
+      if (!existsSync(dir)) throw new CliError(`目录不存在: ${dir}`);
+      const files = readdirSync(dir).filter((f) => /^\d{6}.*\.(md|txt)$/i.test(f));
+      if (files.length === 0) throw new CliError(`目录里没有以 6 位代码命名的 .md/.txt 文件: ${dir}`);
+
+      const existing = listSnapshots().includes(asOf) ? loadSnapshot(asOf).snapshot : null;
+      const incoming = new Map<string, Bar[]>();
+      let duplicates = 0;
+      let skipped = 0;
+      for (const f of files) {
+        const code = f.slice(0, 6);
+        const name = f.replace(/^\d{6}[-_ ]*/, '').replace(/\.(md|txt)$/i, '') || undefined;
+        const parsed = ingestFile(join(dir, f), code, name);
+        duplicates += parsed.duplicates;
+        skipped += parsed.skippedRows;
+        incoming.set(code, parsed.bars);
+      }
+
+      const all: Bar[] = [];
+      if (existing) {
+        for (const [c, list] of existing.barsByCode) if (!incoming.has(c)) all.push(...list);
+      }
+      for (const list of incoming.values()) all.push(...list);
+
+      const meta = writeSnapshot(asOf, {
+        fetchedAt: new Date().toISOString(),
+        provider: existing?.meta.provider === 'synthetic-fixture' ? 'mixed' : 'finance-lookup',
+        benchmark: existing?.meta.benchmark ?? str(flags, 'benchmark', '000300')!,
+        queries: [
+          ...(existing?.meta.queries ?? []),
+          { query: `ingest-batch ${dir}`, provider: 'finance-lookup', fetchedAt: new Date().toISOString() },
+        ],
+      }, all);
+
+      return {
+        asOf,
+        data: {
+          codes: [...incoming.keys()],
+          files: files.length,
+          duplicatesDropped: duplicates,
+          rowsSkipped: skipped,
+          snapshot: meta,
+        },
+        warnings: duplicates > 0 ? [`丢弃 ${duplicates} 行重复交易日（检索结果补齐了周末/节假日）`] : [],
+        summary: `${incoming.size} 个代码入库，快照共 ${meta.rows} 行 / ${meta.codes.length} 个标的`,
+      };
+    }
+
     case 'verify': {
       const asOf = required(flags, 'as-of');
       const { snapshot } = loadSnapshot(asOf);
       const issues: string[] = [];
+      const gapPct = num(flags, 'gap', 0.12)!;
       const bench = snapshot.barsByCode.get(snapshot.meta.benchmark) ?? [];
 
       for (const [code, bars] of snapshot.barsByCode) {
@@ -170,11 +222,41 @@ export async function cmdData(sub: string | null, flags: Record<string, string |
           if (!(b.close > 0 && b.open > 0)) issues.push(`${code} ${b.date} 存在非正价格`);
           if (b.low > b.close || b.close > b.high) issues.push(`${code} ${b.date} 收盘价越界`);
         }
+        // 复权缺口：单日跳空超过阈值，通常意味着分红/拆分后没做复权，或停牌复牌
+        for (let i = 1; i < bars.length; i++) {
+          const prev = bars[i - 1]!;
+          const cur = bars[i]!;
+          const r = cur.close / prev.close - 1;
+          if (Math.abs(r) > gapPct) {
+            issues.push(`${code} ${cur.date} 单日跳空 ${(r * 100).toFixed(1)}%（超过 ${(gapPct * 100).toFixed(0)}%，疑似未复权/拆分/复牌）`);
+          }
+        }
+
         // 覆盖度：相对基准的交易日都应有数据
         const missing = bench.map((b) => b.date).filter((d) => !seen.has(d));
         if (missing.length > 0 && code !== snapshot.meta.benchmark) {
           const coverage = (bench.length - missing.length) / bench.length;
           issues.push(`${code} 缺失 ${missing.length} 个交易日（覆盖 ${(coverage * 100).toFixed(1)}%）`);
+        }
+      }
+
+      // 基准口径：指数与 ETF 同日常常差 1pp 以上（成分/时点不同），超过 2pp 视为口径可疑
+      if (bench.length >= 2) {
+        const benchRet = bench[bench.length - 1]!.close / bench[bench.length - 2]!.close - 1;
+        const rets: number[] = [];
+        for (const [code, bars] of snapshot.barsByCode) {
+          if (code === snapshot.meta.benchmark || bars.length < 2) continue;
+          rets.push(bars[bars.length - 1]!.close / bars[bars.length - 2]!.close - 1);
+        }
+        if (rets.length >= 3) {
+          rets.sort((a, b) => a - b);
+          const median = rets[Math.floor(rets.length / 2)]!;
+          const diff = Math.abs(benchRet - median);
+          if (diff > 0.02) {
+            issues.push(
+              `基准 ${snapshot.meta.benchmark} 当日 ${(benchRet * 100).toFixed(2)}% 与池内中位数 ${(median * 100).toFixed(2)}% 相差 ${(diff * 100).toFixed(1)}pp，口径可能不一致（指数 vs ETF）`,
+            );
+          }
         }
       }
 

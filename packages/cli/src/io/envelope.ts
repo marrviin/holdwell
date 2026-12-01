@@ -11,6 +11,8 @@ export interface Envelope<T = unknown> {
   data: T;
   warnings: string[];
   errors: string[];
+  /** 失败时透传 CliError 的退出码（0 成功 / 1 运行时 / 2 不合规 / 3 数据不足 / 4 用法） */
+  code?: number;
 }
 
 export class CliError extends Error {
@@ -73,14 +75,17 @@ export async function runCommand<T>(
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));
     base.errors = [e.message];
-    if (process.env.FIN_DEBUG) base.errors.push(e.stack ?? '');
+    if (process.env.HOLDWELL_DEBUG ?? process.env.FIN_DEBUG) base.errors.push(e.stack ?? '');
     base.data = null as unknown as T;
-    return { ok: false, ...base };
+    const code = e instanceof CliError ? e.code : EXIT.RUNTIME;
+    return { ok: false, ...base, code };
   }
 }
 
 export function exitCodeFor(env: Envelope): number {
   if (env.ok) return EXIT.OK;
+  // CliError 自带退出码优先：未知命令/子命令退 4，不合规/数据不足由抛出方明确声明
+  if (env.code) return env.code;
   const msg = env.errors.join(' ');
   if (/不合规|校验|schema|禁用词/.test(msg)) return EXIT.INVALID;
   if (/无快照|数据不足|历史不足|没有交易日/.test(msg)) return EXIT.DATA;

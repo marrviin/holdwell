@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import { Tooltip } from "radix-ui";
 import NumberTicker from "@/components/NumberTicker";
 import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
-import { BentoGridItem } from "@/components/ui/bento-grid";
 import EquityChart from "@/components/EquityChart";
 import { cn } from "@/lib/utils";
 import {
@@ -68,6 +67,20 @@ export default function StrategyCard({
     .filter((e) => (day ? e.date <= day : true) && e.legs?.length)
     .slice(0, 20);
 
+  // 连红/连绿染色：颜色必须和曲线同色（曲线看「相对起始净值」，这里也用同一口径），
+  // 强度 = 与它同向的连续天数，连续 3 天起染、7 天到顶
+  const series = card.daily.filter((d) => (day ? d.date <= day : true));
+  const upColor = pnl >= 0;
+  let streak = 0;
+  for (let i = series.length - 1; i > 0; i--) {
+    const diff = series[i].equity - series[i - 1].equity;
+    if (diff === 0) break;
+    if ((diff > 0 ? 1 : -1) !== (upColor ? 1 : -1)) break;
+    streak++;
+  }
+  const streakK = Math.min(1, Math.max(0, (streak - 2) / 4));
+  const tintRgb = upColor ? "239,83,80" : "0,212,146";
+
   // 方块：买过的每只股一个，按首次买入顺序；持有中的红涨绿跌，已清仓灰色
   const held = new Map(snap.positions.map((p) => [p.symbol, p]));
   const touched: { symbol: string; name: string }[] = [];
@@ -81,7 +94,12 @@ export default function StrategyCard({
 
   // 溢出时优先从尾部隐藏"已清仓"方块，其次其余方块
   let overflowCount = touched.length - maxVisible;
-  const squares = touched.map((f) => ({
+  // 持仓方块排在前面、已清仓排在后面：这样溢出时先合并的必然是已清仓（灰色）方块
+  const sorted = [
+    ...touched.filter((f) => held.get(f.symbol)),
+    ...touched.filter((f) => !held.get(f.symbol)),
+  ];
+  const squares = sorted.map((f) => ({
     f,
     p: held.get(f.symbol),
     hidden: false,
@@ -107,16 +125,24 @@ export default function StrategyCard({
 
   return (
     <motion.div
+      className="h-full"
       initial={{ opacity: 0, y: 28, filter: "blur(8px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.55, delay: index * 0.08, ease: [0.21, 0.47, 0.32, 0.98] }}
     >
-    <BentoGridItem
-      className="relative h-[336px] rounded-xl border-border bg-card p-4 space-y-0 transition-colors duration-300 hover:border-white/25 hover:shadow-none overflow-hidden"
-      header={
-        <div className="flex flex-col gap-3">
+    <div className="glass-card relative flex h-full flex-col gap-2 overflow-hidden p-3">
+      {streakK > 0.01 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+          style={{
+            background: `radial-gradient(120% 70% at 50% 115%, rgba(${tintRgb},${0.26 * streakK}) 0%, rgba(${tintRgb},${0.08 * streakK}) 45%, rgba(${tintRgb},0) 72%)`,
+            boxShadow: `inset 0 0 0 1px rgba(${tintRgb},${0.35 * streakK})`,
+          }}
+        />
+      )}
           {/* 第一行：名称+简介 | 资产+盈亏 */}
-          <div className="flex justify-between items-end gap-3 h-[44px]">
+          <div className="flex justify-between items-end gap-2 h-[34px]">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span
@@ -129,21 +155,21 @@ export default function StrategyCard({
                       card.status === "active" && !ended ? "#00D492" : FLAT,
                   }}
                 />
-                <div className="text-base font-semibold">{card.name}</div>
+                <div className="text-sm font-semibold leading-tight">{card.name}</div>
               </div>
-              <div className="text-xs opacity-60 truncate max-w-[220px]">
+              <div className="text-[10px] leading-tight opacity-60 truncate max-w-[200px]">
                 {card.description}
               </div>
             </div>
             <div className="text-right shrink-0 tabular-nums font-mono">
               <div
-                className="text-lg font-semibold"
+                className="text-base font-semibold leading-tight"
                 style={{ color: pnl >= 0 ? UP : DOWN }}
               >
                 <NumberTicker value={snap.equity} />
               </div>
               <div
-                className="flex items-baseline justify-end gap-2 text-xs"
+                className="flex items-baseline justify-end gap-1.5 text-[10px]"
                 style={{ color: pnl >= 0 ? UP : DOWN }}
               >
                 <span>{(pnl >= 0 ? "+" : "") + fmtYuan(pnl)}</span>
@@ -153,7 +179,7 @@ export default function StrategyCard({
           </div>
 
           {/* 第二行：持仓方块 + 最新成交（不换行，右侧文字超出省略） */}
-          <div className="flex items-center gap-2 h-[18px]">
+          <div className="flex items-center gap-2 h-[16px]">
             <Tooltip.Provider delayDuration={100}>
               <div
                 ref={holdingsRef}
@@ -225,7 +251,7 @@ export default function StrategyCard({
                 {hiddenCount > 0 && (
                   <span
                     title={`另有 ${hiddenCount} 只：${hiddenNames}`}
-                    className="shrink-0 rounded bg-zinc-800 px-1 font-mono text-[10px] leading-4 text-zinc-400 cursor-default"
+                    className="shrink-0 rounded bg-zinc-800 px-1 font-mono text-[9px] leading-3.5 text-zinc-400 cursor-default"
                   >
                     +{hiddenCount}
                   </span>
@@ -234,26 +260,28 @@ export default function StrategyCard({
             </Tooltip.Provider>
             <LayoutTextFlip
               value={lastFill ? fillText(lastFill) : "暂无成交"}
-              className="ml-auto min-w-0 justify-end text-right text-xs opacity-60 truncate"
+              className="ml-auto min-w-0 justify-end text-right text-[10px] opacity-60 truncate"
             />
           </div>
 
-          <EquityChart
-            daily={card.daily}
-            startEquity={card.startEquity}
-            upTo={snap.date}
-          />
+          <div className="min-h-0 flex-1">
+            <EquityChart
+              fill
+              spark
+              daily={card.daily}
+              startEquity={card.startEquity}
+              upTo={snap.date}
+            />
+          </div>
 
-          {/* 事件流：固定 4 行高度，条件单按 列：方向图标 | 目标 | 触发条件 | 数量 */}
-          <div className="flex flex-col gap-1 h-[92px] overflow-y-auto pr-1">
+          {/* 事件流：固定高度滚动，条件单按 列：方向图标 | 目标 | 触发条件 | 数量 */}
+          <div className="flex h-[58px] flex-col gap-0.5 overflow-y-auto pr-1">
             {events.length === 0 && (
-              <span className="text-xs opacity-60">暂无事件</span>
+              <span className="text-[11px] opacity-60">暂无事件</span>
             )}
             {events.flatMap((e, i) => renderEventRows(e, i))}
           </div>
-        </div>
-      }
-    />
+    </div>
     </motion.div>
   );
 }
@@ -301,7 +329,7 @@ function renderEventRows(e: EventItem, keyBase: number) {
     return [
       <div
         key={keyId}
-        className="flex h-5 shrink-0 items-center gap-2 text-xs"
+        className="flex h-4 shrink-0 items-center gap-1.5 text-[11px]"
         title={e.detail}
       >
         {meta}
@@ -313,22 +341,22 @@ function renderEventRows(e: EventItem, keyBase: number) {
   return e.legs.map((leg, li) => (
     <div
       key={`${keyId}-${leg.side}-${leg.symbol}-${li}`}
-      className="flex h-5 shrink-0 items-center gap-2 text-xs"
+      className="flex h-4 shrink-0 items-center gap-1.5 text-[11px]"
       title={e.detail}
     >
       {meta}
       {leg.side === "BUY" ? (
-        <Plus className="h-3.5 w-3.5 shrink-0 text-up" />
+        <Plus className="h-3 w-3 shrink-0 text-up" />
       ) : (
-        <Minus className="h-3.5 w-3.5 shrink-0 text-down" />
+        <Minus className="h-3 w-3 shrink-0 text-down" />
       )}
       <span className="flex-1 truncate text-zinc-300">
         {leg.symbol} {leg.name}
       </span>
-      <span className="w-16 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-400">
+      <span className="w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-zinc-400">
         <TriggerText leg={leg} />
       </span>
-      <span className="w-16 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-300">
+      <span className="w-12 shrink-0 text-right font-mono text-[10px] tabular-nums text-zinc-300">
         {sizeText(leg)}
       </span>
     </div>

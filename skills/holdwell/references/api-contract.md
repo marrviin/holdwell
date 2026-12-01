@@ -1,6 +1,6 @@
 # API 契约与校验清单
 
-策略文件只允许 `import { ... } from '@fin/core'`（以及 node 内置模块）。下面所有类型都从那里导出。
+策略文件只允许 `import { ... } from '@holdwell/core'`（以及 node 内置模块）。下面所有类型都从那里导出。
 
 ## StrategyContext（ctx）
 
@@ -37,8 +37,8 @@
   orderType: 'LIMIT' | 'CONDITION',
   trigger: { kind: 'close' | 'price'; op: '<=' | '>='; value: number },
   limitPrice?: number,          // LIMIT 必填
-  qty?: number,                 // 与 amount 互斥
-  amount?: number,              // 仅 BUY 有效，CLI 自动补；SELL 必须用 qty
+  qty?: number,                 // 与 amount 互斥；SELL 只给这个
+  amount?: number,              // 与 qty 互斥；BUY 只给这个，成交时按成交价折整手
   validUntil: string,
   stopLoss?: number,            // BUY 时须 < trigger.value
   takeProfit?: number,          // BUY 时须 > trigger.value

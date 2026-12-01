@@ -1,31 +1,41 @@
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { refPath, resolveLayout, strategiesLabel, outputLabel, type WorkspaceLayout } from './layout.js';
 
-let cachedRoot: string | null = null;
+/** 当前工作区（结果缓存在 layout 里，一个进程只判定一次） */
+export function layout(): WorkspaceLayout {
+  return resolveLayout();
+}
 
-/** 从 cwd 向上找 pnpm-workspace.yaml；支持 FIN_ROOT 覆盖 */
+/** 工作区锚点：project/legacy 是项目根，global 是 ~/.holdwell */
 export function repoRoot(): string {
-  if (cachedRoot) return cachedRoot;
-  if (process.env.FIN_ROOT) {
-    cachedRoot = resolve(process.env.FIN_ROOT);
-    return cachedRoot;
-  }
-  let dir = process.cwd();
-  for (;;) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) {
-      cachedRoot = dir;
-      return dir;
-    }
-    const parent = dirname(dir);
-    if (parent === dir) throw new Error('找不到 pnpm-workspace.yaml，无法定位仓库根（可设 FIN_ROOT）');
-    dir = parent;
-  }
+  return layout().root;
 }
 
+export function workspaceBase(): string {
+  return layout().baseDir;
+}
+
+export function configPath(...seg: string[]): string {
+  return join(layout().configDir, ...seg);
+}
+
+export function strategiesRoot(): string {
+  return layout().strategiesDir;
+}
+
+export function dataRoot(): string {
+  return layout().dataDir;
+}
+
+/** 产物路径：snapshots / orders / fills / ledger / replay … */
 export function outPath(...seg: string[]): string {
-  return join(repoRoot(), '.output', ...seg);
+  return join(layout().outputDir, ...seg);
 }
 
+/** 工作区锚点下的相对路径（只用于 web 静态资源这类仓库内部件） */
 export function rootPath(...seg: string[]): string {
-  return join(repoRoot(), ...seg);
+  return join(layout().root, ...seg);
 }
+
+export { refPath, strategiesLabel, outputLabel };
+export type { WorkspaceLayout, WorkspaceScope } from './layout.js';

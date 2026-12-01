@@ -6,7 +6,7 @@ import {
   simulateFills,
   type Fill,
   type Order,
-} from '@fin/core';
+} from '@holdwell/core';
 import { required } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import { listOrders, loadLedgerState, loadSnapshot, saveLedgerState, writeJson, writeWeekLedger } from '../io/store.js';

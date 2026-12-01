@@ -3,10 +3,8 @@ import { join } from 'node:path';
 import { required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import { readYaml } from '../io/store.js';
-import { rootPath } from '../io/paths.js';
+import { outputLabel, strategiesLabel, strategiesRoot } from '../io/paths.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
-
-const STR_ROOT = 'packages/strategies';
 
 export async function cmdStrategy(sub: string | null, flags: Record<string, string | boolean>) {
   switch (sub) {
@@ -21,14 +19,17 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
     case 'describe': {
       const key = required(flags, 'strategy');
       const entry = listStrategyDirs().find((e) => e.dir === key || e.id === key);
-      if (!entry) throw new CliError(`未知策略 ${key}`);
-      const yaml = readYaml<Record<string, unknown>>(join(STR_ROOT, entry.dir, 'strategy.yaml'));
+      if (!entry) throw new CliError(`未知策略 ${key}`, 4);
+      const yaml = readYaml<Record<string, unknown>>(join(strategiesRoot(), entry.dir, 'strategy.yaml'));
       return { data: { ...entry, yaml }, summary: `${entry.dir} 文件: ${Object.entries(entry.files).map(([k, v]) => `${k}=${v}`).join(' ')}` };
     }
 
     case 'validate': {
-      // 逐个真加载一遍，确保每个 skill 目录都能被 CLI 执行
-      const entries = listStrategyDirs();
+      // 逐个真加载一遍，确保每个 skill 目录都能被 CLI 执行；带 --strategy 时只校验这一个
+      const key = str(flags, 'strategy');
+      const all = listStrategyDirs();
+      const entries = key ? all.filter((e) => e.dir === key || e.id === key) : all;
+      if (key && entries.length === 0) throw new CliError(`未知策略 ${key}`, 4);
       const failed: string[] = [];
       for (const e of entries) {
         try {
@@ -37,14 +38,14 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
           failed.push(`${e.dir}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
-      if (failed.length) throw new CliError(`策略校验未通过：${failed.join('; ')}`);
+      if (failed.length) throw new CliError(`策略校验未通过：${failed.join('; ')}`, 2);
       return { data: { checked: entries.length }, summary: `${entries.length} 个策略均可加载` };
     }
 
     case 'scaffold': {
       const id = required(flags, 'id');
-      const dir = rootPath(STR_ROOT, id);
-      if (existsSync(dir)) throw new CliError(`目录已存在: ${STR_ROOT}/${id}`);
+      const dir = join(strategiesRoot(), id);
+      if (existsSync(dir)) throw new CliError(`目录已存在: ${strategiesLabel(id)}`);
       mkdirSync(dir, { recursive: true });
       const sid = str(flags, 'sid', id.split('-')[0])!;
       const name = str(flags, 'name', id)!;
@@ -57,7 +58,7 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
         join(dir, 'universe.yaml'),
         [
           '# 本策略私有候选池：只影响这个策略',
-          '# 换池子前先确认这些代码在快照里都有数据（fin doctor 的 pool-data 会告诉你缺哪些）',
+          '# 换池子前先确认这些代码在快照里都有数据（holdwell doctor 的 pool-data 会告诉你缺哪些）',
           `name: ${name} 标的池`,
           'lotSize: 100',
           'items:',
@@ -80,16 +81,16 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
           '## 一条命令',
           '',
           '```bash',
-          `./bin/fin order build --strategy ${id} --week "$WEEK" --as-of "$AS_OF" --json`,
+          `holdwell order build --strategy ${id} --week "$WEEK" --as-of "$AS_OF" --json`,
           '```',
           '',
           '## 标的池',
           '',
-          '`universe.yaml` 是本策略私有的候选集，与其它策略互不影响。新增代码后要先用 `fin data ingest` 灌数据。',
+          '`universe.yaml` 是本策略私有的候选集，与其它策略互不影响。新增代码后要先用 `holdwell data ingest` 灌数据。',
           '',
           '## 产出什么',
           '',
-          `\`.output/orders/<week>/${id}.json\`，字段见 \`packages/core/src/schema.ts\`。`,
+          `\`${outputLabel('orders', '<week>', `${id}.json`)}\`，字段见 \`holdwell order validate --file\` 的 schema 校验。`,
           '',
           '## 禁止事项',
           '',
@@ -99,8 +100,8 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
         ].join('\n'),
       );
       const code = [
-        "import { defineStrategy } from '@fin/core';",
-        "import type { Selection, DraftInstruction } from '@fin/core';",
+        "import { defineStrategy } from '@holdwell/core';",
+        "import type { Selection, DraftInstruction } from '@holdwell/core';",
         '',
         'export default defineStrategy({',
         '  meta: {',
@@ -109,7 +110,6 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
         "    version: '0.1.0',",
         "    description: '',",
         "    cadence: 'sunday-2100',",
-        `    skillDir: '${STR_ROOT}/${id}',`,
         '  },',
         '  select(ctx): Selection[] {',
         '    void ctx;',
@@ -126,7 +126,10 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
       writeFileSync(join(dir, 'changelog.yaml'), `- date: ${new Date().toISOString().slice(0, 10)}\n  version: 0.1.0\n  change: scaffold 创建\n`);
       mkdirSync(join(dir, 'fixtures'), { recursive: true });
       writeFileSync(join(dir, 'fixtures', '.keep.json'), '{"note":"放置单测用的历史片段"}\n');
-      return { data: { dir: `${STR_ROOT}/${id}` }, summary: `已生成 ${STR_ROOT}/${id}，跑 fin strategy validate 确认可加载` };
+      return {
+        data: { dir: strategiesLabel(id), abs: dir },
+        summary: `已生成 ${strategiesLabel(id)}，跑 holdwell strategy validate 确认可加载`,
+      };
     }
 
     default:

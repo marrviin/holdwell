@@ -22,6 +22,26 @@ export function isWeekend(s: string): boolean {
   return w === 0 || w === 6;
 }
 
+/** 下一个工作日（跳过周末与 config/calendar.yaml 里登记的休市日），不含 after 当日 */
+export function nextBusinessDay(after: string, holidays: string[] = []): string {
+  const set = new Set(holidays);
+  let d = addDays(after, 1);
+  while (isWeekend(d) || set.has(d)) d = addDays(d, 1);
+  return d;
+}
+
+/** 从 from 往后数 n 个工作日，跳过周末与休市日 */
+export function addBusinessDays(from: string, n: number, holidays: string[] = []): string {
+  const set = new Set(holidays);
+  let d = from;
+  let left = n;
+  while (left > 0) {
+    d = addDays(d, 1);
+    if (!isWeekend(d) && !set.has(d)) left--;
+  }
+  return d;
+}
+
 /** ISO-8601 周编号，例如 2026-W48 */
 export function isoWeek(dateStr: string): string {
   const d = parseDate(dateStr);

@@ -9,10 +9,16 @@ export default function EquityChart({
   daily,
   startEquity,
   upTo,
+  fill = false,
+  spark = false,
 }: {
   daily: { date: string; equity: number }[];
   startEquity: number;
   upTo: string;
+  /** true = 撑满父容器高度（画布节点内等分剩余空间），false = 固定 110px */
+  fill?: boolean;
+  /** true = 215 高的紧凑卡：不铺渐变面积，只留细线，避免小高度下变成色块 */
+  spark?: boolean;
 }) {
   const gradId = useId();
   const [hover, setHover] = useState<number | null>(null);
@@ -72,11 +78,17 @@ export default function EquityChart({
         .join(" ");
 
   return (
-    <div className="relative h-[110px]">
+    <div
+      className={
+        fill ? "relative h-full min-h-[34px] overflow-hidden" : "relative h-[110px]"
+      }
+    >
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="block w-full h-[110px] [overflow:visible]"
+        className={
+          "block w-full [overflow:visible] " + (fill ? "h-full" : "h-[110px]")
+        }
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
       >
@@ -95,13 +107,13 @@ export default function EquityChart({
           strokeOpacity="0.15"
           strokeDasharray="3 3"
         />
-        <path d={area} fill={`url(#${gradId})`} />
+        {!spark && <path d={area} fill={`url(#${gradId})`} />}
         <path
           key={isInitial.current ? "initial" : "static"}
           d={baseLine}
           fill="none"
           stroke={color}
-          strokeWidth="1.6"
+          strokeWidth={spark ? 1.2 : 1.6}
           className={isInitial.current ? "chart-draw" : undefined}
         />
         {!isInitial.current && (
@@ -110,17 +122,39 @@ export default function EquityChart({
             d={`M${x(series.length - 2)},${y(prev.equity)} L${x(series.length - 1)},${y(last.equity)}`}
             fill="none"
             stroke={color}
-            strokeWidth="1.6"
+            strokeWidth={spark ? 1.2 : 1.6}
             strokeLinecap="round"
             className="chart-draw-seg"
             style={{ "--seg-len": segLen } as React.CSSProperties}
           />
         )}
+        {/* 头部光晕：当前点位是整条线上最亮的点 */}
         <circle
           cx={x(series.length - 1)}
           cy={y(last.equity)}
-          r="3"
+          r={spark ? 7 : 10}
           fill={color}
+          opacity="0.10"
+        />
+        <circle
+          cx={x(series.length - 1)}
+          cy={y(last.equity)}
+          r={spark ? 4 : 5.5}
+          fill={color}
+          opacity="0.28"
+        />
+        <circle
+          cx={x(series.length - 1)}
+          cy={y(last.equity)}
+          r={spark ? 2.2 : 3.2}
+          fill={color}
+        />
+        <circle
+          cx={x(series.length - 1)}
+          cy={y(last.equity)}
+          r={spark ? 0.9 : 1.3}
+          fill="#fff"
+          opacity="0.85"
         />
         {hp && hover != null && (
           <>

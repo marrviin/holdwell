@@ -1,16 +1,39 @@
 {
-  "name": "@fin/cli",
+  "name": "@holdwell/cli",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "bin": {
-    "fin": "./src/main.ts"
+    "holdwell": "./dist/main.js"
   },
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./dist/main.js"
   },
   "dependencies": {
-    "@fin/core": "workspace:*",
-    "yaml": "catalog:"
-  }
+    "esbuild": "^0.25.12"
+  },
+  "description": "策略单操盘工具：数据固化 / 选股 / 策略单 / 结算 / 回放 / 前端观测台（holdwell dashboard）",
+  "files": [
+    "dist",
+    "dashboard"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@holdwell/core": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "keywords": [
+    "backtest",
+    "trading",
+    "etf",
+    "strategy",
+    "quant"
+  ]
 }

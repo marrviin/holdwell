@@ -12,7 +12,7 @@ import {
   type Fill,
   type LedgerState,
   type Order,
-} from '@fin/core';
+} from '@holdwell/core';
 import { listStrategyDirs, resolveStrategy, type ResolvedStrategy } from '../lib/resolve.js';
 import { num, str } from '../io/args.js';
 import { CliError, newRunId } from '../io/envelope.js';
@@ -37,6 +37,7 @@ export async function cmdReplay(flags: Record<string, string | boolean>) {
   const weeks = num(flags, 'weeks', 12)!;
   const variant = str(flags, 'params', 'frozen') === 'experiment' ? 'experiment' : 'frozen';
   const cycle = readYaml<{ validUntilTradingDays: number }>('config/cycle.yaml');
+  const calendar = readYaml<{ holidays?: string[] }>('config/calendar.yaml');
 
   const keys = str(flags, 'strategy') && str(flags, 'strategy') !== 'all'
     ? [str(flags, 'strategy')!]
@@ -94,6 +95,7 @@ export async function cmdReplay(flags: Record<string, string | boolean>) {
           tradingDays: snapshot.tradingDays,
           ledger: item.ledger,
           validUntilTradingDays: cycle.validUntilTradingDays ?? 4,
+          holidays: calendar.holidays ?? [],
         });
         if (composed.errors.length > 0) {
           item.errors.push(`${week}: ${composed.errors.slice(0, 2).join('; ')}`);

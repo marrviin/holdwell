@@ -1,20 +1,58 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+  CheckCircle2,
+  Download,
+  Frame,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import IndexCard from "@/components/IndexCard";
-import { BentoGrid } from "@/components/ui/bento-grid";
 import Leaderboard from "@/components/Leaderboard";
+import Clawd from "@/components/Clawd";
 import StrategyCard from "@/components/StrategyCard";
+import SummaryStrip from "@/components/SummaryStrip";
+import BoardFooter from "@/components/BoardFooter";
+import BoardTitle from "@/components/BoardTitle";
+import FlowEdges from "@/components/FlowEdges";
+import InfiniteCanvas, { type MiniNode } from "@/canvas/InfiniteCanvas";
+import CanvasNode from "@/canvas/CanvasNode";
+import { buildLayout, positionOf, type NodePositions } from "@/canvas/layout";
 import { fmtDateCn, type CardsData } from "@/types";
-import { setSfxMuted, sfxKeyboard, sfxKeyboardStop, sfxPop } from "@/lib/sfx";
+import {
+  primeSfx,
+  setSfxMuted,
+  sfxAudioState,
+  sfxKeyboard,
+  sfxKeyboardStop,
+  sfxPop,
+} from "@/lib/sfx";
+
 const DAY_MS = 120; // 每个交易日的播放间隔
 const GLOW_SIGN_DEBOUNCE_MS = 360; // 背景红绿切换防抖
+const POS_KEY = "holdwell.dashboard.positions.v4";
+
+interface ExportState {
+  running: boolean;
+  progress: number;
+  frame: number;
+  total: number;
+  done?: boolean;
+  error?: string;
+}
+
+function loadPositions(): NodePositions {
+  try {
+    const raw = localStorage.getItem(POS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as NodePositions) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function App() {
   const [data, setData] = useState<CardsData | null>(null);
@@ -22,84 +60,20 @@ export default function App() {
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
-
-  // 指数卡 → 策略卡 连线
-  const indexRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const [flowPaths, setFlowPaths] = useState<{ id: string; d: string; len: number }[]>([]);
-
-  const recomputeFlows = useCallback(() => {
-    const idxEl = indexRef.current;
-    if (!idxEl || window.innerWidth < 1024) {
-      setFlowPaths((prev) => (prev.length ? [] : prev));
-      return;
-    }
-    // 文档坐标系：rect + 当前滚动偏移。目标端在文档空间恒定，
-    // 滚动时连线随内容原生移动，无需逐帧重算（sticky 起点除外）。
-    const sx = window.scrollX;
-    const sy = window.scrollY;
-    const i = idxEl.getBoundingClientRect();
-    const x0 = i.right + sx;
-    const next: { id: string; d: string; len: number }[] = [];
-
-    // Edge bundling（不交叉性质）：目标按 y 排序，起点锚点与控制点同样单调排列，
-    // 同源贝塞尔曲线族即两两不相交，也不会缠绕。
-    // 所有卡片的线常驻（不按视口裁剪）：滚动只更新坐标、不增删线，光点产生与滚动彻底解耦
-    const cardEls = [...cardRefs.current.entries()];
-    const targets = cardEls
-      .map(([id, el]) => {
-        const r = el.getBoundingClientRect();
-        return { id, left: r.left + sx, top: r.top + sy, height: r.height };
-      })
-      .sort((a, b) => a.top - b.top);
-    targets.forEach((t) => {
-      // 起点保持唯一：全部从指数卡折线区域右缘同一点出发，
-      // 靠锚点/控制点的单调排列保证曲线族不交叉
-      const anchorT = 0.62;
-      const y0 = i.top + sy + i.height * anchorT;
-      const x1 = t.left;
-      const y1 = t.top + t.height * 0.55;
-      const dx = Math.max(24, x1 - x0);
-      // 单调控制点：曲线收紧在间隙内（不鼓出到卡上），中途平滑分离
-      const c1x = x0 + dx * 0.35;
-      const c1y = y0 + (y1 - y0) * 0.2;
-      const c2x = x1 - dx * 0.35;
-      const c2y = y0 + (y1 - y0) * 0.8;
-      const d = `M ${x0} ${y0} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x1} ${y1}`;
-      // 按路径实际长度换算动画时长，保证各条线光点速度一致
-      const probe = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path",
-      );
-      probe.setAttribute("d", d);
-      const len = probe.getTotalLength?.() ?? 100;
-      next.push({ id: `flow-${t.id}`, d, len });
-    });
-    setFlowPaths((prev) =>
-      prev.length === next.length && prev.every((p, k) => p.d === next[k].d)
-        ? prev
-        : next,
-    );
-  }, []);
-
-  useEffect(() => {
-    recomputeFlows();
-    const onFrame = () => requestAnimationFrame(recomputeFlows);
-    window.addEventListener("resize", onFrame);
-    window.addEventListener("scroll", onFrame, true);
-    const t = setInterval(recomputeFlows, 500);
-    return () => {
-      window.removeEventListener("resize", onFrame);
-      window.removeEventListener("scroll", onFrame, true);
-      clearInterval(t);
-    };
-  }, [recomputeFlows]);
+  // 音效是否已被用户手势解锁（未解锁时顶栏给出「点击开启音效」提示）
+  const [audioReady, setAudioReady] = useState<"running" | "suspended" | "unavailable">(
+    "suspended",
+  );
+  const [showFrame, setShowFrame] = useState(true);
+  const [positions, setPositions] = useState<NodePositions>(loadPositions);
+  const [exp, setExp] = useState<ExportState | null>(null);
+  const cancelExport = useRef(false);
 
   useEffect(() => {
     fetch("/data/cards.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no cards.json"))))
       .then(setData)
-      .catch(() => setError("暂无数据：先跑 fin replay，再跑 fin report export"));
+      .catch(() => setError("还没有策略数据：先按 holdwell 技能创建一个策略，再 holdwell replay 12 周 + holdwell report export"));
   }, []);
 
   const days = useMemo(() => {
@@ -135,11 +109,27 @@ export default function App() {
   // 背景色调跟随左侧上证指数的涨跌（null = 指数数据未加载/失败）
   const day = days.length ? days[Math.min(idx, days.length - 1)] : null;
 
-  // 连线流光：每 14 个交易日释放一个光点（pop 音效由光点元素的 animationstart 事件驱动）
-  const flowSlots = Math.floor((idx + 1) / 14);
+  useEffect(() => {
+    const tick = () => setAudioReady(sfxAudioState());
+    tick();
+    const iv = window.setInterval(tick, 700);
+    return () => window.clearInterval(iv);
+  }, []);
 
-  // 键盘氛围音：回放日落在 [首个条件单事件日, 最后一个条件单事件日] 区间内时，
-  // 以随机间隔循环播放；离开区间（或静音）即停
+  // 连线流光：每 14 个交易日释放一个光点
+  const flowSlots = Math.floor((idx + 1) / 14);
+  // 光点出现的音效改成跟数据时钟走（不再依赖 CSS animationStart，避免事件不触发时静默）
+  const prevSlotsRef = useRef(0);
+  useEffect(() => {
+    if (!playing) {
+      prevSlotsRef.current = flowSlots;
+      return;
+    }
+    if (flowSlots > prevSlotsRef.current) sfxPop(0);
+    prevSlotsRef.current = flowSlots;
+  }, [flowSlots, playing]);
+
+  // 键盘氛围音：回放日落在 [首个条件单事件日, 最后一个条件单事件日] 区间内时循环
   const [kbRange, setKbRange] = useState<[string, string] | null>(null);
   useEffect(() => {
     if (!data) return;
@@ -154,7 +144,6 @@ export default function App() {
     }
     setKbRange(first && last ? [first, last] : null);
   }, [data]);
-  // 模拟停止（暂停或播完）时键盘音也结束
   const kbActive =
     playing &&
     kbRange !== null &&
@@ -173,7 +162,6 @@ export default function App() {
       if (stopped) return;
       sfxKeyboard();
       timer = window.setTimeout(() => {
-        // 随机间隔 0.8~3s；每次响前检查是否仍在条件单区间内
         if (kbActiveRef.current) loop();
       }, 800 + Math.random() * 2200);
     };
@@ -181,7 +169,6 @@ export default function App() {
     return () => {
       stopped = true;
       window.clearTimeout(timer);
-      // 离开条件单区间/暂停/播完时，正在播放的那段键盘音也要立即掐断
       sfxKeyboardStop();
     };
   }, [muted, kbActive]);
@@ -191,7 +178,6 @@ export default function App() {
   const glowSideRef = useRef<"up" | "down" | null>(null);
   const glowTimer = useRef<number | undefined>(undefined);
 
-  // 红绿切换防抖：指数符号需持续 GLOW_SIGN_DEBOUNCE_MS 才真正变色，避免回放中闪跳
   useEffect(() => {
     if (indexPct === null) {
       window.clearTimeout(glowTimer.current);
@@ -200,7 +186,6 @@ export default function App() {
       return;
     }
     const side = indexPct >= 0 ? "up" : "down";
-    // 首次出现直接应用，之后变更需持续保持才切换
     if (glowSideRef.current === null || side === glowSideRef.current) {
       if (side !== glowSideRef.current) {
         glowSideRef.current = side;
@@ -221,12 +206,98 @@ export default function App() {
       ? 0
       : Math.max(0.25, Math.min(0.4, Math.abs(indexPct) * 6));
 
+  // 布局：默认按 3:4 画框排版，拖拽后位置覆盖
+  const cards = data?.cards ?? [];
+  const layout = useMemo(
+    () => buildLayout(cards.map((c) => c.strategy)),
+    [cards],
+  );
+
+  const rectOf = useCallback(
+    (id: string) => positionOf(layout, positions, id),
+    [layout, positions],
+  );
+
+  const onMove = useCallback((id: string, pos: { x: number; y: number }) => {
+    setPositions((prev) => {
+      const next = { ...prev, [id]: pos };
+      try {
+        localStorage.setItem(POS_KEY, JSON.stringify(next));
+      } catch {
+        /* 隐私模式下忽略 */
+      }
+      return next;
+    });
+  }, []);
+
+  const resetLayout = () => {
+    setPositions({});
+    try {
+      localStorage.removeItem(POS_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const miniNodes: MiniNode[] = useMemo(() => {
+    const list: MiniNode[] = [
+      { id: "index", rect: rectOf("index"), label: "指数", color: "rgba(56,189,248,0.28)" },
+      { id: "leaderboard", rect: rectOf("leaderboard"), label: "排名", color: "rgba(255,255,255,0.12)" },
+      { id: "mascot", rect: rectOf("mascot"), label: "Clawd", color: "rgba(225,97,47,0.30)" },
+      { id: "summary", rect: rectOf("summary"), label: "总览", color: "rgba(255,255,255,0.12)" },
+    ];
+    for (const c of cards)
+      list.push({
+        id: c.strategy,
+        rect: rectOf(c.strategy),
+        label: c.name,
+        color: "rgba(255,255,255,0.22)",
+      });
+    return list;
+  }, [cards, rectOf]);
+
+  const flowCards = useMemo(
+    () => cards.map((c) => rectOf(c.strategy)),
+    [cards, rectOf],
+  );
+
+  const handleExport = async () => {
+    if (!data || exp?.running) return;
+    cancelExport.current = false;
+    setExp({ running: true, progress: 0, frame: 0, total: 0 });
+    try {
+      const { exportBoardVideo, downloadBlob } = await import("@/lib/export-video");
+      const res = await exportBoardVideo({
+        data,
+        days,
+        shouldCancel: () => cancelExport.current,
+        onProgress: (p, frame, total) =>
+          setExp({ running: true, progress: p, frame, total }),
+      });
+      downloadBlob(`holdwell-board-3x4-${data.runId}.${res.ext}`, res.blob);
+      setExp({ running: false, progress: 1, frame: res.frames, total: res.frames, done: true });
+      setTimeout(() => setExp(null), 2600);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setExp({
+        running: false,
+        progress: 0,
+        frame: 0,
+        total: 0,
+        error: msg === "cancelled" ? "已取消导出" : `导出失败：${msg}`,
+      });
+      setTimeout(() => setExp(null), 3200);
+    }
+  };
+
   if (error) return <div className="p-8 text-sm opacity-60">{error}</div>;
   if (!data) return <div className="p-8 text-sm opacity-60">加载中…</div>;
 
+  const dragCount = Object.keys(positions).length;
+
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
-      {/* Aurora 背景：全部漫游，主光斑颜色随组合盈亏在红/绿间切换，蓝色为中性辅斑 */}
+    <div className="relative h-screen w-screen overflow-hidden bg-background text-foreground">
+      {/* Aurora 背景：屏幕空间漫游，主光斑颜色随指数盈亏切换 */}
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div
           className="aurora-blob-a absolute -top-24 left-[5%] h-[620px] w-[74%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,83,80,0.13),transparent_70%)]"
@@ -238,145 +309,226 @@ export default function App() {
         />
         <div className="aurora-blob-b absolute top-[32%] -right-[10%] h-[580px] w-[66%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.1),transparent_70%)]" />
       </div>
-      {/* 背景网格 */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_60%,transparent_100%)]"
-      />
 
-      <div className="relative z-10 px-8 pb-8">
-        <header className="sticky top-0 z-20 -mx-8 px-8 py-3 flex items-center justify-between border-b border-border bg-background/85 backdrop-blur">
-          <h1 className="text-lg font-semibold tracking-wide">策略观测台</h1>
-          <div className="flex items-center gap-3 tabular-nums">
-            <span className="text-base font-semibold tracking-wider">
-              {day ? fmtDateCn(day) : "—"}
-            </span>
+      {/* 画布本体 */}
+      <div className="absolute inset-0 z-10">
+        <InfiniteCanvas nodes={miniNodes} showFrame={showFrame}>
+          {/* 标题块（属于画框内容，导出时一起入镜） */}
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              left: layout.title.x,
+              top: layout.title.y,
+              width: layout.title.w,
+              height: layout.title.h,
+            }}
+          >
+            <BoardTitle day={day} runId={data.runId} weeks={data.weeks} />
+          </div>
+
+          {/* 连线流光：世界坐标绘制，挂在卡片下层 */}
+          <FlowEdges
+            index={rectOf("index")}
+            leaderboard={rectOf("leaderboard")}
+            cards={flowCards}
+            slots={flowSlots}
+            playing={playing}
+          />
+
+          <CanvasNode id="index" rect={rectOf("index")} onMove={onMove}>
+            <IndexCard day={day} days={days} onPct={setIndexPct} />
+          </CanvasNode>
+
+          <CanvasNode id="leaderboard" rect={rectOf("leaderboard")} onMove={onMove}>
+            <Leaderboard cards={data.cards} day={day} />
+          </CanvasNode>
+
+          {/* 排行卡下面的 Clawd：会浮动、眨眼、摆手 */}
+          <CanvasNode id="mascot" rect={rectOf("mascot")} onMove={onMove}>
+            <Clawd />
+          </CanvasNode>
+
+          {data.cards.map((c, i) => (
+            <CanvasNode
+              key={c.strategy}
+              id={c.strategy}
+              rect={rectOf(c.strategy)}
+              onMove={onMove}
+            >
+              <StrategyCard card={c} day={day} index={i} ended={atEnd} />
+            </CanvasNode>
+          ))}
+
+          <CanvasNode id="summary" rect={rectOf("summary")} onMove={onMove}>
+            <SummaryStrip cards={data.cards} day={day} />
+          </CanvasNode>
+
+          {/* 页脚：导出视频的落款位 + 回放进度 */}
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              left: layout.footer.x,
+              top: layout.footer.y,
+              width: layout.footer.w,
+              height: layout.footer.h,
+            }}
+          >
+            <BoardFooter
+              runId={data.runId}
+              weeks={data.weeks}
+              day={day}
+              total={days.length}
+              index={idx}
+            />
+          </div>
+        </InfiniteCanvas>
+      </div>
+
+      {/* 顶部栏（浮在画布上） */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b from-background via-background/85 to-transparent px-6 pb-6 pt-3 backdrop-blur-[2px]">
+        <h1 className="text-sm font-semibold tracking-wide opacity-80">策略观测台</h1>
+        <div className="pointer-events-auto flex items-center gap-2 tabular-nums">
+          <span className="mr-1 hidden font-mono text-[11px] tracking-wide opacity-40 lg:inline">
+            滚轮平移 · ⌘/Ctrl+滚轮缩放 · 空格/空白处拖拽
+          </span>
+          {dragCount > 0 && (
+            <button
+              onClick={resetLayout}
+              className="flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-[11px] opacity-50 transition-colors hover:opacity-100"
+              title="卡片回到默认布局"
+            >
+              重置布局
+            </button>
+          )}
+          <button
+            onClick={() => setShowFrame((v) => !v)}
+            title={showFrame ? "隐藏 3:4 导出画框" : "显示 3:4 导出画框"}
+            aria-label={showFrame ? "隐藏 3:4 导出画框" : "显示 3:4 导出画框"}
+            className={
+              "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition-colors " +
+              (showFrame
+                ? "border-sky-400/50 text-sky-300/80 hover:bg-sky-400/10"
+                : "opacity-60 hover:opacity-100")
+            }
+          >
+            <Frame className="h-3.5 w-3.5" />
+          </button>
+          <span className="text-base font-semibold tracking-wider">
+            {day ? fmtDateCn(day) : "—"}
+          </span>
+          <button
+            onClick={handleExport}
+            disabled={exp?.running}
+            title="导出 3:4 视频（1080 × 1440 · 30fps）"
+            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-400/10 px-3 text-[11px] text-sky-300 transition-colors hover:bg-sky-400/20 disabled:cursor-default disabled:opacity-50"
+          >
+            {exp?.running ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            导出 3:4
+          </button>
+          {!muted && audioReady === "suspended" && (
             <button
               onClick={() => {
-                const m = !muted;
-                setMuted(m);
-                setSfxMuted(m);
+                primeSfx();
+                setAudioReady(sfxAudioState());
               }}
-              title={muted ? "开启音效" : "静音"}
-              aria-label={muted ? "开启音效" : "静音"}
-              className="flex items-center justify-center w-7 h-7 rounded-full border cursor-pointer transition-colors opacity-60 hover:opacity-100"
+              title="浏览器要求先有一次交互才能出声"
+              className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 text-[11px] text-amber-300/90 transition-colors hover:bg-amber-400/20"
             >
-              {muted ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
+              <Volume2 className="h-3 w-3" />
+              点击开启音效
             </button>
-            <button
-              onClick={toggle}
-              title={playing ? "暂停" : atEnd ? "重播" : "播放"}
-              aria-label={playing ? "暂停" : atEnd ? "重播" : "播放"}
-              className={
-                "flex items-center justify-center w-7 h-7 rounded-full border cursor-pointer transition-colors " +
-                (playing
-                  ? "text-emerald-400 border-emerald-400/60 hover:bg-emerald-400/10"
-                  : "opacity-60 hover:opacity-100")
-              }
-            >
-              {playing ? (
-                <Pause className="h-3.5 w-3.5" />
-              ) : atEnd ? (
-                <RotateCcw className="h-3.5 w-3.5" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </div>
-        </header>
+          )}
+          <button
+            onClick={() => {
+              const m = !muted;
+              setMuted(m);
+              setSfxMuted(m);
+            }}
+            title={muted ? "开启音效" : "静音"}
+            aria-label={muted ? "开启音效" : "静音"}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border opacity-60 transition-colors hover:opacity-100"
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <button
+            onClick={toggle}
+            title={playing ? "暂停" : atEnd ? "重播" : "播放"}
+            aria-label={playing ? "暂停" : atEnd ? "重播" : "播放"}
+            className={
+              "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition-colors " +
+              (playing
+                ? "border-emerald-400/60 text-emerald-400 hover:bg-emerald-400/10"
+                : "opacity-60 hover:opacity-100")
+            }
+          >
+            {playing ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : atEnd ? (
+              <RotateCcw className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+      </header>
 
-        <div className="mt-6 flex items-start gap-5">
-          <aside className="w-[300px] shrink-0 space-y-4">
-            <div ref={indexRef}>
-              <IndexCard
-                day={day}
-                windowStart={days[0] ?? null}
-                onPct={setIndexPct}
-              />
+      {/* 导出进度：底部浮层，可取消 */}
+      {exp && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-4">
+          <div className="pointer-events-auto w-[420px] max-w-full rounded-xl border border-border bg-background/90 p-4 shadow-2xl backdrop-blur">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium">
+                {exp.error ? null : exp.done ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+                )}
+                {exp.error ? exp.error : exp.done ? "已导出 MP4" : "正在渲染 3:4 视频"}
+              </span>
+              <span className="font-mono tabular-nums opacity-55">
+                {exp.total ? `${Math.round(exp.progress * 100)}%` : "准备中"}
+              </span>
             </div>
-            <Leaderboard cards={data.cards} day={day} />
-          </aside>
-          <div className="flex-1 min-w-0">
-            <BentoGrid className="gap-5 auto-rows-auto md:auto-rows-[336px] md:grid-cols-2 xl:grid-cols-3 max-w-none mx-0">
-              {data.cards.map((c, i) => (
-                <div
-                  key={c.strategy}
-                  ref={(el) => {
-                    if (el) cardRefs.current.set(c.strategy, el);
-                    else cardRefs.current.delete(c.strategy);
-                  }}
-                >
-                  <StrategyCard
-                    card={c}
-                    day={day}
-                    index={i}
-                    ended={atEnd}
+            {!exp.error && !exp.done && (
+              <>
+                <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-sky-400/80 transition-[width] duration-150"
+                    style={{ width: `${Math.max(2, exp.progress * 100)}%` }}
                   />
                 </div>
-              ))}
-            </BentoGrid>
+                <div className="mt-2 flex items-center justify-between text-[11px] opacity-45">
+                  <span>
+                    1080 × 1440 · 30fps · {days.length} 个交易日
+                    {exp.total ? ` · 第 ${exp.frame}/${exp.total} 帧` : ""}
+                  </span>
+                  <button
+                    onClick={() => {
+                      cancelExport.current = true;
+                    }}
+                    className="cursor-pointer underline decoration-dotted hover:opacity-100"
+                  >
+                    取消
+                  </button>
+                </div>
+              </>
+            )}
+            {exp.done && (
+              <div className="mt-2 text-[11px] opacity-45">
+                已保存到下载目录：{days.length} 个交易日 · 1080×1440 MP4
+              </div>
+            )}
           </div>
         </div>
-
-      </div>
-
-      {/* 指数卡 → 策略卡 连线与流光 */}
-      <svg
-        className="pointer-events-none absolute inset-0 z-[5]"
-        width="100%"
-        height="100%"
-      >
-        {flowPaths.map((p) => (
-          <path
-            key={p.id}
-            d={p.d}
-            fill="none"
-            stroke="rgba(255,255,255,0.28)"
-            strokeWidth="1"
-          />
-        ))}
-      </svg>
-      <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
-        {flowPaths.map((p, li) => {
-          const dur = Math.max(0.3, p.len / 140);
-          // 以最长路径耗时为共同到达时刻：短线延迟出发，所有光点同时抵达目标卡
-          const arrival = Math.max(
-            ...flowPaths.map((q) => Math.max(0.3, q.len / 140)),
-          );
-          const delay = Math.max(0, arrival - dur);
-          return (
-            <Fragment key={p.id}>
-              {Array.from({ length: flowSlots }, (_, k) => (
-                <span
-                  key={`${p.id}-${k}`}
-                  className="flow-dot"
-                  // 声音绑定动画真正开始（视觉出现）那一刻；模拟停止时不发声
-                  onAnimationStart={() => {
-                    if (playing) sfxPop(li * 60);
-                  }}
-                  style={
-                    {
-                      "--flow-path": `path('${p.d}')`,
-                      // 单次旅程；backwards：延迟等待期间保持隐形停在起点
-                      animationDelay: `${delay}s`,
-                      animationDuration: `${dur}s`,
-                      animationIterationCount: 1,
-                      animationFillMode: "both",
-                      // 暂停中冻结；播完（atEnd）让光点正常走完消散
-                      animationPlayState:
-                        playing || atEnd ? "running" : "paused",
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
-            </Fragment>
-          );
-        })}
-      </div>
+      )}
     </div>
   );
 }

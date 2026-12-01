@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import YAML from 'yaml';
-import { digestOf, sha256 } from '@fin/core';
-import type { Bar, LedgerState, RiskConfig, UniverseItem } from '@fin/core';
-import { outPath, rootPath } from './paths.js';
+import { digestOf, sha256 } from '@holdwell/core';
+import type { Bar, LedgerState, RiskConfig, UniverseItem } from '@holdwell/core';
+import { outPath, refPath, strategiesRoot } from './paths.js';
 import { CliError } from './envelope.js';
 
 export function readYaml<T>(relPath: string): T {
-  const file = rootPath(relPath);
+  const file = isAbsolute(relPath) ? relPath : refPath(relPath);
   if (!existsSync(file)) throw new CliError(`配置文件不存在: ${relPath}`);
   return YAML.parse(readFileSync(file, 'utf8')) as T;
 }
@@ -28,11 +28,11 @@ export interface UniverseConfig {
 
 /** 策略默认使用自身目录下的 universe.yaml；只有显式配置 universe 字段才外部引用 */
 export function resolveUniverseRef(dir: string, ref?: string): string {
-  const own = join('packages/strategies', dir, ref ?? 'universe.yaml');
-  if (ref && (ref.startsWith('packages/') || ref.startsWith('config/'))) {
-    return existsSync(rootPath(ref)) ? ref : own;
+  const own = join(strategiesRoot(), dir, ref ?? 'universe.yaml');
+  if (ref) {
+    const external = refPath(ref);
+    if (existsSync(external)) return external;
   }
-  if (ref && existsSync(rootPath(ref))) return ref;
   return own;
 }
 
@@ -72,7 +72,7 @@ export interface StrategyFile {
 }
 
 export function loadStrategyYaml(dir: string): StrategyFile {
-  return readYaml<StrategyFile>(join('packages/strategies', dir, 'strategy.yaml'));
+  return readYaml<StrategyFile>(join(strategiesRoot(), dir, 'strategy.yaml'));
 }
 
 export interface SnapshotMeta {
@@ -103,7 +103,7 @@ export function listSnapshots(): string[] {
 export function loadSnapshot(asOfArg?: string): { snapshot: Snapshot; warning?: string } {
   const available = listSnapshots();
   if (available.length === 0) {
-    throw new CliError('无快照：先执行 `fin data fixture` 或 `fin data ingest` 生成 .output/snapshots');
+    throw new CliError('无快照：先执行 `holdwell data fixture` 或 `holdwell data ingest` 生成 .output/snapshots');
   }
   let asOf = asOfArg;
   let dirAsOf: string;

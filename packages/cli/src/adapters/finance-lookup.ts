@@ -4,7 +4,7 @@
  * 结果落文件后再 ingest，保证可复现。
  */
 import { readFileSync } from 'node:fs';
-import type { Bar } from '@fin/core';
+import type { Bar } from '@holdwell/core';
 
 interface TableParseResult {
   bars: Bar[];
