@@ -1,0 +1,6 @@
+- date: 2026-12-01
+  version: 0.1.0
+  params: fastWindow（默认 20）：均线窗口且要求上行；pullbackBand（默认 0.02）：收盘与均线偏离的绝对值上限；dryRatio（默认 0.80）：5 日额 / 20 日额 上限；topN（默认 1）。
+  why: 新增第 08 号策略，信号来源与 s01–s07 不同，用于扩展观测台的策略谱系
+  result: frozen 12 周：收益 -1.82%，MDD 1.98%，平均仓位 9.2%，12 单 / 8 笔成交；experiment（10/0.03/0.65/topN2）为 +0.55% / MDD 0.67%，优于 frozen，但样本仅 12 周。
+  note: provider 为 synthetic-fixture，数字仅证明链路闭合，无投资含义

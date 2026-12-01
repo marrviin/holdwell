@@ -1,0 +1,89 @@
+{
+  "week": "2026-W48",
+  "generatedAt": "2026-12-01T06:51:22.549Z",
+  "orders": [
+    {
+      "file": "s02-mean-reversion.json",
+      "strategy": "s02",
+      "strategyVersion": "0.1.0",
+      "orderId": "s02-2026-W48-20261127",
+      "hash": "sha256:1857477f52cd0b86a45e7561d7795377701687b0f03d884ba52da5273599c21e",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 0,
+      "note": "本期无标的入选（阈值 paramsHash=b7c2c236），保持空仓"
+    },
+    {
+      "file": "s03-volume-breakout.json",
+      "strategy": "s03",
+      "strategyVersion": "0.1.0",
+      "orderId": "s03-2026-W48-20261127",
+      "hash": "sha256:2f1910c0ad2b35522d3874b27d78dbcdc37c2393fcf4da9d533d0824cac6e880",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 1
+    },
+    {
+      "file": "s04-pair-rotation.json",
+      "strategy": "s04",
+      "strategyVersion": "0.1.0",
+      "orderId": "s04-2026-W48-20261127",
+      "hash": "sha256:3d6c5eb8c49216adecc19b846e70418095e2258fd0dee126b8bae3b72627cba7",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 2
+    },
+    {
+      "file": "s01-etf-momentum.json",
+      "strategy": "s01",
+      "strategyVersion": "0.2.0",
+      "orderId": "s01-2026-W48-20261127",
+      "hash": "sha256:f0ffb1cd8333504912fc52c0592e020cda84d4872d1c51be043564e416f27c6f",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 1
+    },
+    {
+      "file": "s05-vol-squeeze.json",
+      "strategy": "s05",
+      "strategyVersion": "0.1.0",
+      "orderId": "s05-2026-W48-20261127",
+      "hash": "sha256:1e0333c6c55545d7031441e00371e353ee5025d73a64a08945d65f23e5c7e6f0",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 1
+    },
+    {
+      "file": "s06-ma-trend.json",
+      "strategy": "s06",
+      "strategyVersion": "0.1.0",
+      "orderId": "s06-2026-W48-20261127",
+      "hash": "sha256:e0100088ea4a3af14b4c9a591d6a9c71281687edc06e0b61f4929caabbb204e1",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 2
+    },
+    {
+      "file": "s08-volume-dryup.json",
+      "strategy": "s08",
+      "strategyVersion": "0.1.0",
+      "orderId": "s08-2026-W48-20261127",
+      "hash": "sha256:f8a10e412df79310aa7f11f0440ca1194a3ee00a2735678b8390c8abd822c7b3",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 0,
+      "note": "本期无标的入选（阈值 paramsHash=5ed6c4e3），保持空仓"
+    },
+    {
+      "file": "s07-weekend-effect.json",
+      "strategy": "s07",
+      "strategyVersion": "0.1.0",
+      "orderId": "s07-2026-W48-20261127",
+      "hash": "sha256:153db4c5625ce5bf4e1c5610052ab409f3593c572703f819dd55fcaa5147eeab",
+      "asOf": "2026-11-27",
+      "snapshotDigest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c",
+      "instructions": 2
+    }
+  ],
+  "digest": "sha256:aa8a5d19e26c90d41917d92a951eab46677b37bf81bf7e87e80e900b5905559a"
+}

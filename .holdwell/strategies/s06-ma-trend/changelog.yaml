@@ -1,0 +1,6 @@
+- date: 2026-12-01
+  version: 0.1.0
+  params: fastWindow（默认 10）/ slowWindow（默认 30）：快慢均线；minSpread（默认 0.002）：(快-慢)/慢 的乖离下限；topN（默认 2）。入选还需收盘 > 快线。
+  why: 新增第 06 号策略，信号来源与 s01–s05 不同，用于扩展观测台的策略谱系
+  result: frozen 12 周：收益 +0.75%，MDD 2.10%，平均仓位 51.0%，12 单 / 19 笔成交；experiment（10/40）为 -1.76% / MDD 1.88%，未优于 frozen。
+  note: provider 为 synthetic-fixture，数字仅证明链路闭合，无投资含义

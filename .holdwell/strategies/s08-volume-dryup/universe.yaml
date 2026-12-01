@@ -1,0 +1,16 @@
+# s08 私有池：缩量回踩发生在“有中期均线支撑、成交额口径连续”的品种上。
+# 因此只放流动性靠前的宽基与主流行业，小票主题不入池（成交额太小，缩量比对噪声敏感）。
+name: 缩量回踩 标的池
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+  - { code: 510050, name: 上证50ETF, sector: 宽基 }
+  - { code: 159915, name: 创业板ETF, sector: 宽基 }
+  - { code: 159901, name: 深证100ETF, sector: 宽基 }
+  - { code: 512880, name: 证券ETF, sector: 金融 }
+  - { code: 512800, name: 银行ETF, sector: 金融 }
+  - { code: 159928, name: 消费ETF, sector: 消费 }
+  - { code: 512010, name: 医药ETF, sector: 医药 }
+  - { code: 515180, name: 红利ETF, sector: 策略 }
+benchmark: 000300

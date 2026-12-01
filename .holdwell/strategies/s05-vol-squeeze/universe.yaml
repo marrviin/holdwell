@@ -1,0 +1,16 @@
+# s05 私有池：只放流动性足够、能承载 3 成仓位的 ETF。
+# 剔除国债/货币类（波动天生为 0，压缩比恒等，会霸榜）。
+name: 波动率压缩 标的池
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+  - { code: 159915, name: 创业板ETF, sector: 宽基 }
+  - { code: 588000, name: 科创50ETF, sector: 宽基 }
+  - { code: 512480, name: 半导体ETF, sector: 科技 }
+  - { code: 515790, name: 光伏ETF, sector: 新能源 }
+  - { code: 512690, name: 酒ETF, sector: 消费 }
+  - { code: 512010, name: 医药ETF, sector: 医药 }
+  - { code: 512660, name: 军工ETF, sector: 制造 }
+  - { code: 512880, name: 证券ETF, sector: 金融 }
+benchmark: 000300

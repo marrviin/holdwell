@@ -3,15 +3,21 @@ dist/
 .DS_Store
 *.log
 
-# 快照、候选清单、回放结果可重建，不入库
-.output/snapshots/
-.output/universe/
-.output/replay/
-.output/tmp/
+# 产物：不可重建的（策略单、成交、账本、复盘）必须入库，可重建的不入库
+.holdwell/output/*/
+!.holdwell/output/orders/
+!.holdwell/output/fills/
+!.holdwell/output/ledger/
+!.holdwell/output/review/
 
-# 证据链必须入库：策略单、成交回报、账本、复盘
-!.output/orders/
-!.output/fills/
-!.output/ledger/
-!.output/review/
 tsconfig.tsbuildinfo
+
+# 本仓库开发期 vite dev 的副本：卡面数据入库，逐轮回放明细不入库
+packages/web/public/data/replay-*
+
+# 发布产物（构建时生成，不入库）
+packages/cli/dist/
+packages/cli/dashboard/
+
+# npm pack 产物
+*.tgz

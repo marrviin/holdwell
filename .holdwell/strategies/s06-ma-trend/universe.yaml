@@ -1,0 +1,16 @@
+# s06 私有池：趋势策略要的是“能走出单边的宽基+强行业”，
+# 因此剔除红利/银行这类震荡品种，避免均线反复缠绕产生假信号。
+name: 双均线趋势 标的池
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+  - { code: 159915, name: 创业板ETF, sector: 宽基 }
+  - { code: 588000, name: 科创50ETF, sector: 宽基 }
+  - { code: 159949, name: 创业板50ETF, sector: 宽基 }
+  - { code: 512480, name: 半导体ETF, sector: 科技 }
+  - { code: 512980, name: 传媒ETF, sector: 科技 }
+  - { code: 515030, name: 新能源车ETF, sector: 新能源 }
+  - { code: 515790, name: 光伏ETF, sector: 新能源 }
+  - { code: 512660, name: 军工ETF, sector: 制造 }
+benchmark: 000300

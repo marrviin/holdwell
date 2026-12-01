@@ -1,0 +1,6 @@
+- date: 2026-12-01
+  version: 0.1.0
+  params: crossMonthOnly（默认 true）：仅当执行周跨越自然月边界时建仓；篮子固定 510300 与 510500，不做横截面排序；risk.perSymbolPct 0.30（受全局单标的上限约束）。
+  why: 新增第 07 号策略，信号来源与 s01–s06 不同，用于扩展观测台的策略谱系
+  result: frozen 12 周：收益 -0.89%，MDD 1.28%，平均仓位 9.2%，12 单 / 8 笔成交；换月窗口仅 3 次，样本不足以下结论。
+  note: provider 为 synthetic-fixture，数字仅证明链路闭合，无投资含义

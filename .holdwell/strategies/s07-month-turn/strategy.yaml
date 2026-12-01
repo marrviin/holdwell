@@ -1,0 +1,16 @@
+id: s07
+name: 周末效应
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.90
+  stopLossPct: 0.03
+
+params:
+  frozen:
+    crossMonthOnly: true
+  experiment:
+    crossMonthOnly: false

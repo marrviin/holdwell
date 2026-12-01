@@ -1,0 +1,22 @@
+id: s06
+name: 双均线趋势
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.95
+  stopLossPct: 0.05
+
+params:
+  frozen:
+    fastWindow: 10
+    slowWindow: 30
+    topN: 2
+    minSpread: 0.002
+  experiment:
+    fastWindow: 10
+    slowWindow: 40
+    topN: 1
+    minSpread: 0.005

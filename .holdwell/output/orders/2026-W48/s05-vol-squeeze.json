@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "orderId": "s05-2026-W48-20261127",
+  "week": "2026-W48",
+  "strategy": {
+    "id": "s05",
+    "version": "0.1.0",
+    "paramsHash": "sha256:6190e0992ca6afb7c3b1a37ae438d4ea5c4dfc6f92d54ae4a39a09cc0d70f2f5"
+  },
+  "asOf": "2026-11-27",
+  "validFrom": "2026-11-30",
+  "validUntil": "2026-12-04",
+  "snapshot": {
+    "asOf": "2026-11-27",
+    "digest": "sha256:2ed6f38d4ed62e00657dd1adad4c2e6c26a760656598ffaa4cb467d880136f4c"
+  },
+  "capital": {
+    "before": 100000,
+    "after": 70000,
+    "deployedPct": 0.3,
+    "cashPct": 0.7
+  },
+  "instructions": [
+    {
+      "seq": 1,
+      "symbol": "510500",
+      "name": "中证500ETF",
+      "side": "BUY",
+      "orderType": "CONDITION",
+      "trigger": {
+        "kind": "close",
+        "op": "<=",
+        "value": 61.712
+      },
+      "amount": 30000,
+      "lot": 100,
+      "validUntil": "2026-12-04",
+      "stopLoss": 59.007,
+      "takeProfit": 68.842,
+      "reason": {
+        "signalRef": "volsqueeze:5d/20d",
+        "score": -0.6248370681621231,
+        "rank": 1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "cash-sufficiency",
+      "pass": true,
+      "detail": "买入合计 30000.00 / 可用 100000.00"
+    },
+    {
+      "name": "risk-reward-sanity",
+      "pass": true,
+      "detail": "止损/止盈方向校验"
+    },
+    {
+      "name": "schema",
+      "pass": true,
+      "detail": "字段完备"
+    },
+    {
+      "name": "banned-words",
+      "pass": true,
+      "detail": "无“择机/关注/视情况”类模糊措辞"
+    },
+    {
+      "name": "position-limits",
+      "pass": true,
+      "detail": "仓位/单标的/持仓数均在上限内"
+    }
+  ],
+  "hash": "sha256:1e0333c6c55545d7031441e00371e353ee5025d73a64a08945d65f23e5c7e6f0"
+}

@@ -1,0 +1,22 @@
+id: s08
+name: 缩量回踩
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.95
+  stopLossPct: 0.045
+
+params:
+  frozen:
+    fastWindow: 20
+    dryRatio: 0.80
+    pullbackBand: 0.02
+    topN: 1
+  experiment:
+    fastWindow: 10
+    dryRatio: 0.65
+    pullbackBand: 0.03
+    topN: 2

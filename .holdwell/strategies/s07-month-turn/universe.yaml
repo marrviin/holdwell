@@ -1,0 +1,8 @@
+# s07 私有池：月末效应只吃换月窗口的宽基漂移，
+# 因此固定两只成交额最大的宽基，不做横截面排序。
+name: 月末效应 标的池
+lotSize: 100
+items:
+  - { code: 510300, name: 沪深300ETF, sector: 宽基 }
+  - { code: 510500, name: 中证500ETF, sector: 宽基 }
+benchmark: 000300

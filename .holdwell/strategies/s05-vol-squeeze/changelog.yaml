@@ -1,0 +1,6 @@
+- date: 2026-12-01
+  version: 0.1.0
+  params: volWindow（默认 5）：短期波动窗口；baseWindow（默认 20）：基准波动窗口；maxRatio（默认 0.80）：压缩比上限，5 日波动 / 20 日波动 必须 ≤ 该值才入选；topN（默认 1）；minAmount（默认 3e7）：20 日均成交额门槛。
+  why: 新增第 05 号策略，信号来源与 s01–s04 不同，用于扩展观测台的策略谱系
+  result: frozen 12 周：收益 +0.71%，MDD 0.87%，平均仓位 19.1%，12 单 / 15 笔成交；experiment（5/20→10/40 之外的口径）为 -0.45% / MDD 1.51%，未优于 frozen。
+  note: provider 为 synthetic-fixture，数字仅证明链路闭合，无投资含义

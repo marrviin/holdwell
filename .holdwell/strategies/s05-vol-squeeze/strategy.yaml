@@ -1,0 +1,24 @@
+id: s05
+name: 波动率压缩
+version: 0.1.0
+cadence: sunday-2100
+
+risk:
+  maxPositions: 2
+  perSymbolPct: 0.30
+  maxDeployedPct: 0.95
+  stopLossPct: 0.04
+
+params:
+  frozen:
+    volWindow: 5
+    baseWindow: 20
+    topN: 1
+    maxRatio: 0.80
+    minAmount: 30000000
+  experiment:
+    volWindow: 5
+    baseWindow: 40
+    topN: 2
+    maxRatio: 1.10
+    minAmount: 50000000
