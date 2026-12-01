@@ -12,8 +12,8 @@ dist/
 
 tsconfig.tsbuildinfo
 
-# 本仓库开发期 vite dev 的副本：卡面数据入库，逐轮回放明细不入库
-packages/web/public/data/replay-*
+# 观测台数据由 report export 同步生成，不入库（目录本身留 .gitkeep）
+packages/web/public/data/*.json
 
 # 发布产物（构建时生成，不入库）
 packages/cli/dist/
@@ -21,3 +21,6 @@ packages/cli/dashboard/
 
 # npm pack 产物
 *.tgz
+
+# 录屏/导出视频等过程产物
+*.mp4
