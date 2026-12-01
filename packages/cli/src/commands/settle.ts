@@ -7,9 +7,9 @@ import {
   type Fill,
   type Order,
 } from '@holdwell/core';
-import { required } from '../io/args.js';
+import { bool, required } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { listOrders, loadLedgerState, loadSnapshot, saveLedgerState, writeJson, writeWeekLedger } from '../io/store.js';
+import { assertNotSynthetic, listOrders, loadLedgerState, loadSnapshot, saveLedgerState, writeJson, writeWeekLedger } from '../io/store.js';
 import { outPath } from '../io/paths.js';
 import { resolveStrategy } from '../lib/resolve.js';
 
@@ -17,6 +17,7 @@ import { resolveStrategy } from '../lib/resolve.js';
 export async function cmdSettle(flags: Record<string, string | boolean>) {
   const week = required(flags, 'week');
   const { snapshot } = loadSnapshot(undefined);
+  assertNotSynthetic(snapshot.meta, bool(flags, 'allow-synthetic'));
   const files = listOrders(week);
   if (files.length === 0) throw new CliError(`周 ${week} 没有策略单，先执行 order build`);
 

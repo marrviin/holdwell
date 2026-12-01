@@ -95,6 +95,8 @@ pnpm install
 | `strategy scaffold --id --sid --name` | 新建一个空 skill 骨架 |
 | `doctor` | 环境与配置自检 |
 
+合成快照（`data fixture`）只用于验证链路：`universe` / `order build` / `replay` / `settle` 对它**默认拒绝**，需显式加 `--allow-synthetic`；正式使用必须先 `data ingest` 灌真实行情。
+
 ## 当前策略
 
 | 策略 | 机制 | 自有池 | 12 周（合成数据） | 结论 |

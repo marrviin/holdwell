@@ -103,7 +103,7 @@ export function listSnapshots(): string[] {
 export function loadSnapshot(asOfArg?: string): { snapshot: Snapshot; warning?: string } {
   const available = listSnapshots();
   if (available.length === 0) {
-    throw new CliError('无快照：先执行 `holdwell data fixture` 或 `holdwell data ingest` 生成 .output/snapshots');
+    throw new CliError('无快照：先 holdwell data ingest 灌真实行情（唯一默认路径）；仅验链路可用 data fixture（需用户明确同意，后续命令加 --allow-synthetic）');
   }
   let asOf = asOfArg;
   let dirAsOf: string;
@@ -149,6 +149,15 @@ export function loadSnapshot(asOfArg?: string): { snapshot: Snapshot; warning?: 
     snapshot: { asOf: asOf!, meta: { ...meta, asOf: asOf! }, barsByCode, tradingDays, digest },
     warning: warnings.length ? warnings.join('；') : undefined,
   };
+}
+
+/** 合成快照的产出没有投资含义：选股/出单/结算/回放默认拒绝，必须显式 --allow-synthetic */
+export function assertNotSynthetic(meta: SnapshotMeta, allow: boolean): void {
+  if (meta.provider !== 'synthetic-fixture' || allow) return;
+  throw new CliError(
+    `快照 ${meta.asOf} 是合成数据（provider=synthetic-fixture），产出无投资含义，默认拒绝。真实使用请先 holdwell data ingest 灌真实行情；确要验证链路请显式加 --allow-synthetic`,
+    3,
+  );
 }
 
 /** 截至 asOf 的行情视图，杜绝前视偏差 */

@@ -49,6 +49,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 2. **命令形式固定**：一律 `holdwell <group> <sub>`。加 `--json` 时 stdout **只有**信封 JSON，可以放心 `| jq`。退出码：`0` 成功、`1` 运行时错、`2` 产物不合规、`3` 数据不足、`4` 用法错——判断成败只看退出码，不要靠 grep 输出里的“✓”。
 3. **单策略回放会冲掉画布**：`replay --strategy sXX` 只写这一个策略的产物，之后的 `report export` 会让 `cards.json` 只剩一张卡。要出片必须补一次不带 `--strategy` 的全量回放。
 4. **`frozen` 不许在验证期内改**：想试新参数只能改 `params.experiment` 并单独回放；改 frozen 等于换了个没验证过的策略，历史策略单与回放全部失去可比性。
+5. **没有真实行情就停下来问用户，不要默默用 fixture**：合成快照（`data fixture`）只能证明链路闭合，数字无投资含义，且选股/出单/结算/回放对它默认拒绝（要加 `--allow-synthetic` 才放行）。真实数据是唯一默认路径；只有用户明确说"先用假数据跑跑看"才允许 fixture，且后续所有产出都要向用户声明是合成验证。
 
 另一个前提：策略产出的操盘动作**只能**落进策略单，代码里直接下单的写法一律不合法。
 

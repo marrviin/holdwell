@@ -14,9 +14,9 @@ import {
   type Order,
 } from '@holdwell/core';
 import { listStrategyDirs, resolveStrategy, type ResolvedStrategy } from '../lib/resolve.js';
-import { num, str } from '../io/args.js';
+import { bool, num, str } from '../io/args.js';
 import { CliError, newRunId } from '../io/envelope.js';
-import { loadLedgerState, loadSnapshot, readYaml, writeJson } from '../io/store.js';
+import { assertNotSynthetic, loadLedgerState, loadSnapshot, readYaml, writeJson } from '../io/store.js';
 import { outPath } from '../io/paths.js';
 import { paramsOf } from '../lib/resolve.js';
 import { composeOrder } from '../lib/compose.js';
@@ -34,6 +34,7 @@ interface ReplayItem {
 
 export async function cmdReplay(flags: Record<string, string | boolean>) {
   const { snapshot, warning } = loadSnapshot(str(flags, 'snapshot'));
+  assertNotSynthetic(snapshot.meta, bool(flags, 'allow-synthetic'));
   const weeks = num(flags, 'weeks', 12)!;
   const variant = str(flags, 'params', 'frozen') === 'experiment' ? 'experiment' : 'frozen';
   const cycle = readYaml<{ validUntilTradingDays: number }>('config/cycle.yaml');
@@ -96,6 +97,7 @@ export async function cmdReplay(flags: Record<string, string | boolean>) {
           ledger: item.ledger,
           validUntilTradingDays: cycle.validUntilTradingDays ?? 4,
           holidays: calendar.holidays ?? [],
+          log: (m) => process.stderr.write(`  · [${r.dir}/${week}] ${m}\n`),
         });
         if (composed.errors.length > 0) {
           item.errors.push(`${week}: ${composed.errors.slice(0, 2).join('; ')}`);
@@ -177,7 +179,10 @@ export async function cmdReplay(flags: Record<string, string | boolean>) {
       ...(snapshot.meta.provider === 'synthetic-fixture' ? ['快照为合成数据，回放结果无投资含义'] : []),
     ],
     summary: summaries
-      .map((s) => `${s.strategy}: ${(s.totalReturn * 100).toFixed(2)}% / MDD ${(s.maxDrawdown * 100).toFixed(2)}%`)
+      .map(
+        (s) =>
+          `${s.strategy}: ${(s.totalReturn * 100).toFixed(2)}% / MDD ${(s.maxDrawdown * 100).toFixed(2)}% / 仓位 ${(s.avgDeployedPct * 100).toFixed(1)}% / 单 ${s.orders} · 成交 ${s.fills}`,
+      )
       .join('  |  '),
   };
 }

@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "packages/web"],
       "port": 8090
+    },
+    {
+      "name": "holdwell-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "cd ~/github/holdwell-demo && holdwell dashboard"],
+      "port": 8090
     }
   ]
 }

@@ -20,7 +20,7 @@ holdwell doctor --json     # 看 data.workspace.scope / root / strategies
 node -v                                  # 必须 ≥ 22
 npm i -g @holdwell/cli                   # 装不上（权限/404/镜像）时：按 SKILL.md 第 0 节的仓库源码兜底装
 holdwell init .                          # 当前项目 → .holdwell/；无项目目录时用 holdwell init --global
-holdwell data fixture --as-of <某交易日> --days 165 --seed 42   # 没真实数据时只验链路
+holdwell data fixture --as-of <某交易日> --days 165 --seed 42   # 仅当用户明确同意用假数据验链路；后续命令都要 --allow-synthetic
 # 有真实行情就用：holdwell data ingest --file <行情表.md>
 ```
 
@@ -28,12 +28,14 @@ holdwell data fixture --as-of <某交易日> --days 165 --seed 42   # 没真实�
 
 ## 行情从哪来（agent 负责检索，CLI 只管固化）
 
-CLI 不联网。`data ingest` 的输入是**你检索后落盘的 markdown 表**，所以先解决"去哪拿行情"再谈格式：
+CLI 不联网。`data ingest` 的输入是**你检索后落盘的 markdown 表**，所以先解决"去哪拿行情"再谈格式。
+
+**真实行情是唯一默认路径。** 工作区里没有数据、或快照是合成数据时，必须停下来问用户"行情从哪来"，得到真实数据或明确同意后才能继续——不许默默用 fixture 顶上（CLI 对合成快照默认拒绝，见下表）。拿到真实数据后每只标的一个文件落到当前目录，文件名以 6 位代码开头（`510300.md`），批量灌用 `data ingest-batch --dir`。
 
 | 场景 | 做法 |
 | --- | --- |
-| 只想验链路（还没真实数据） | `holdwell data fixture`，产物 provider 是 `synthetic-fixture`，数字无投资含义 |
-| 真实行情 | 用你的检索工具抓目标标的的**日 K 线**（东方财富/新浪财经等行情页，或可用的行情数据 MCP），每只标的一个文件落到当前目录，文件名以 6 位代码开头（`510300.md`），批量灌用 `data ingest-batch --dir` |
+| 真实行情（默认） | 用你的检索工具抓目标标的的**日 K 线**（东方财富/新浪财经等行情页，或可用的行情数据 MCP），落文件后 `data ingest-batch --dir` 入库 |
+| 只验链路（须用户明确同意） | `holdwell data fixture` 生成合成快照，之后所有选股/出单/回放都要加 `--allow-synthetic`；向用户声明数字无投资含义 |
 
 检索时遵守四条，否则后面 `data verify` 会拦你：
 
@@ -196,7 +198,8 @@ export default defineStrategy({
 ## 6. 三重门禁（一步都不可跳）
 
 ```bash
-bash skills/holdwell/scripts/check-strategy.sh s02-vol-compress 2026-W48 2026-11-27
+bash ~/.claude/skills/holdwell/scripts/check-strategy.sh <策略目录> <week> <as-of>
+# skill 装在别处就把路径换成对应位置；脚本挂了用下面的手动命令逐条跑
 ```
 
 脚本依次跑：目录五件套检查 → 池子在快照里的覆盖情况 → `strategy validate` → 全部策略加载 → `order build --dry` 看信号 → 正式 `order build` + `order validate` → 12 周回放 → frozen/experiment 对照。任何一关失败就停下修，不要“先跳过回放”。

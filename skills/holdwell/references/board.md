@@ -13,7 +13,7 @@ holdwell report export --from-date 2026-07-01 --to-date 2026-11-30
 holdwell dashboard
 ```
 
-产出落在**当前工作区**的 `<工作区>/output/dashboard/cards.json`（`holdwell doctor` 会打印工作区在哪；`project` 作用域即 `<项目>/.holdwell/output/`）。前端只读 JSON，`report export` 之后**不需要重新构建前端**，也不用改任何源码。
+产出落在**当前工作区**的 `<工作区>/output/dashboard/cards.json`（`holdwell doctor` 会打印工作区在哪；`project` 作用域即 `<项目>/.holdwell/output/`）。前端只读 JSON，卡片数据每次请求现解析——`report export` 后刷新浏览器即可，**不需要重新构建前端，也不用重启 dashboard**。
 
 ## 三个会踩的点
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 无论从哪个目录调用，都定位到仓库根，产物路径不依赖 cwd
+# 开发用入口。不切目录：工作区一律按调用时的 cwd 解析（与发布版 holdwell 行为一致），
+# 要指定工作区用 HOLDWELL_ROOT=... ./bin/holdwell ...
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-cd "$root"
-exec ./node_modules/.bin/tsx packages/cli/src/main.ts "$@"
+exec "$root/node_modules/.bin/tsx" "$root/packages/cli/src/main.ts" "$@"

@@ -82,7 +82,6 @@ export async function cmdDashboard(flags: Record<string, string | boolean>) {
   const port = num(flags, 'port', 8090)!;
   const host = str(flags, 'host', '127.0.0.1')!;
   const dir = resolveStatic(str(flags, 'dir'));
-  const cards = resolveCards(str(flags, 'cards'), dir);
 
   const send = (res: import('node:http').ServerResponse, file: string) => {
     const body = readFileSync(file);
@@ -99,6 +98,8 @@ export async function cmdDashboard(flags: Record<string, string | boolean>) {
       const pathname = decodeURIComponent(url.pathname);
 
       if (pathname === '/data/cards.json') {
+        // 每次请求重新解析数据来源：report export 落盘后无需重启 dashboard
+        const cards = resolveCards(str(flags, 'cards'), dir);
         // 没有回放数据时不伪装成有数据：回 404，前端据此显示"先建策略"的引导
         if (!cards) {
           res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }).end('{"cards":[]}');
@@ -132,11 +133,12 @@ export async function cmdDashboard(flags: Record<string, string | boolean>) {
   });
 
   const url = `http://${host}:${port}`;
-  const where = cards ? `数据来源：${cards.source}（${cards.file}）` : '暂无回放数据：页面会引导先创建策略（holdwell 技能）再回放';
-  process.stdout.write(`\n策略观测台已启动：${url}\n${where}\n导出 3:4 视频需要支持 WebCodecs 的 Chrome。\nCtrl+C 结束。\n\n`);
+  process.stdout.write(
+    `\n策略观测台已启动：${url}\n卡片数据每次请求现解析：export 后刷新浏览器即生效。\n导出 3:4 视频需要支持 WebCodecs 的 Chrome。\nCtrl+C 结束。\n\n`,
+  );
 
   return {
-    data: { url, dir, cards: cards?.file ?? null, cardsSource: cards?.source ?? null },
+    data: { url, dir },
     summary: `dashboard 已启动：${url}`,
   };
 }

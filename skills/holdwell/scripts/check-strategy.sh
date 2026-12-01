@@ -63,6 +63,15 @@ for junk in package.json node_modules src; do
   [[ -e "$DIR/$junk" ]] && err "$DIR 混入了 $junk（skill 目录不允许包结构）"
 done
 
+# 合成快照：CLI 默认拒绝，门禁这里显式放行但大声告知（数字无投资含义）
+SYN=()
+LATEST_SNAP=$(ls -1 "$OUT/snapshots" 2>/dev/null | tail -1)
+if [[ -n "$LATEST_SNAP" && -f "$OUT/snapshots/$LATEST_SNAP/meta.json" ]] \
+   && python3 -c "import json,sys; sys.exit(0 if json.load(open('$OUT/snapshots/$LATEST_SNAP/meta.json'))['provider']=='synthetic-fixture' else 1)" 2>/dev/null; then
+  SYN=(--allow-synthetic)
+  echo "  ! 当前快照是合成数据（fixture）：门禁只验证链路，数字无投资含义，不可用于任何投资判断"
+fi
+
 step "1. 池子是否落在快照里"
 SNAP=$(ls -1 "$OUT/snapshots" 2>/dev/null | tail -1)
 if [[ -z "$SNAP" ]]; then
@@ -82,10 +91,10 @@ fi
 "${CLI[@]}" strategy validate || err "strategy validate 失败"
 
 step "2. 出单预演 --dry（不落盘）"
-"${CLI[@]}" order build --strategy "$STR" --week "$WEEK" --as-of "$ASOF" --dry || err "dry build 失败（信号层或 schema 有问题）"
+"${CLI[@]}" order build --strategy "$STR" --week "$WEEK" --as-of "$ASOF" --dry "${SYN[@]}" || err "dry build 失败（信号层或 schema 有问题）"
 
 step "3. 正式出单 + 校验"
-if "${CLI[@]}" order build --strategy "$STR" --week "$WEEK" --as-of "$ASOF"; then
+if "${CLI[@]}" order build --strategy "$STR" --week "$WEEK" --as-of "$ASOF" "${SYN[@]}"; then
   ORDER="$OUT/orders/$WEEK/$STR.json"
   [[ -f "$ORDER" ]] || err "预期产物不存在: $ORDER"
   "${CLI[@]}" order validate --file "$ORDER" || err "order validate 失败（结构/仓位/哈希）"
@@ -94,10 +103,10 @@ else
 fi
 
 step "4. 12 周回放 frozen"
-"${CLI[@]}" replay --strategy "$STR" --from 2026-W37 --weeks 12 --snapshot "$ASOF" || err "frozen 回放失败"
+"${CLI[@]}" replay --strategy "$STR" --from 2026-W37 --weeks 12 --snapshot "$ASOF" "${SYN[@]}" || err "frozen 回放失败"
 
 step "5. 12 周回放 experiment（对照）"
-"${CLI[@]}" replay --strategy "$STR" --from 2026-W37 --weeks 12 --snapshot "$ASOF" --params experiment || echo "  ! experiment 未跑通（可先留空 variants）" >&2
+"${CLI[@]}" replay --strategy "$STR" --from 2026-W37 --weeks 12 --snapshot "$ASOF" "${SYN[@]}" --params experiment || echo "  ! experiment 未跑通（可先留空 variants）" >&2
 
 step "6. 四数汇总（最近两次回放）"
 python3 - "$STR" "$OUT" <<'PY' || true
@@ -120,7 +129,7 @@ print('\n  提醒：provider 为 synthetic-fixture 时，上述数字只能证�
 PY
 
 step "7. 全策略回放 + 导出（避免看板只剩被测策略）"
-if "${CLI[@]}" replay --from 2026-W37 --weeks 12 --snapshot "$ASOF" 2>&1 | tail -3; then
+if "${CLI[@]}" replay --from 2026-W37 --weeks 12 --snapshot "$ASOF" "${SYN[@]}" 2>&1 | tail -3; then
   if "${CLI[@]}" report export >/dev/null 2>&1; then
     echo "  已刷新导出数据（$OUT/dashboard/cards.json）"
   else

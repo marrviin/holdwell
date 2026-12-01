@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { momentum, volatility, sha256, markToMarket } from '@holdwell/core';
-import { num, required, str } from '../io/args.js';
+import { bool, num, required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { loadLedgerState, loadSnapshot, writeJson, seriesUntil } from '../io/store.js';
+import { assertNotSynthetic, loadLedgerState, loadSnapshot, writeJson, seriesUntil } from '../io/store.js';
 import { outPath } from '../io/paths.js';
 import { paramsOf, resolveStrategy } from '../lib/resolve.js';
 
@@ -13,6 +13,7 @@ export async function cmdUniverse(sub: string | null, flags: Record<string, stri
   if (sub === 'scan') {
     const file = required(flags, 'file');
     const { snapshot, warning } = loadSnapshot(str(flags, 'as-of'));
+    assertNotSynthetic(snapshot.meta, bool(flags, 'allow-synthetic'));
     const top = num(flags, 'top', 10)!;
     const minAmount = num(flags, 'min-amount', 5e7)!;
     const lookback = num(flags, 'lookback', 20)!;
@@ -71,6 +72,7 @@ export async function cmdUniverse(sub: string | null, flags: Record<string, stri
   const resolved = await resolveStrategy(key, variant);
   const params = paramsOf(resolved, variant);
   const { snapshot, warning } = loadSnapshot(str(flags, 'as-of'));
+  assertNotSynthetic(snapshot.meta, bool(flags, 'allow-synthetic'));
 
   const ledger = loadLedgerState(resolved.risk.capital);
   const equity = markToMarket(ledger, snapshot.barsByCode, snapshot.asOf);

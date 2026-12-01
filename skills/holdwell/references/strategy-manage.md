@@ -28,7 +28,7 @@
 
 ## 重跑门禁
 
-改完 `strategy.ts`、`strategy.yaml`、`universe.yaml` 中任何一个，都要重走一遍 `references/strategy-create.md` 第 6 节的三重门禁（`bash skills/holdwell/scripts/check-strategy.sh <dir> <week> <as-of>`），不能只跑 `validate`。
+改完 `strategy.ts`、`strategy.yaml`、`universe.yaml` 中任何一个，都要重走一遍 `references/strategy-create.md` 第 6 节的三重门禁（`bash ~/.claude/skills/holdwell/scripts/check-strategy.sh <策略目录> <week> <as-of>`，skill 装在别处就换对应路径），不能只跑 `validate`。
 
 ## 什么时候该建新策略
 

@@ -3,6 +3,7 @@ import { isoWeek, sha256, validateOrderConstraints, validateOrderStructure, type
 import { bool, required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import {
+  assertNotSynthetic,
   loadLedgerState,
   loadRisk,
   loadSnapshot,
@@ -10,7 +11,7 @@ import {
   readYaml,
   writeJson,
 } from '../io/store.js';
-import { outPath } from '../io/paths.js';
+import { outputLabel, outPath } from '../io/paths.js';
 import { paramsOf, resolveStrategy } from '../lib/resolve.js';
 import { composeOrder } from '../lib/compose.js';
 
@@ -34,6 +35,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
   const params = paramsOf(resolved, variant);
 
   const { snapshot, warning } = loadSnapshot(str(flags, 'as-of'));
+  assertNotSynthetic(snapshot.meta, bool(flags, 'allow-synthetic'));
   const week = str(flags, 'week') ?? isoWeek(snapshot.asOf);
   if (!/^\d{4}-W\d{2}$/.test(week)) throw new CliError(`--week 格式应为 2026-W48，收到 ${week}`);
 
@@ -52,6 +54,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
     ledger,
     validUntilTradingDays: cycle.validUntilTradingDays ?? 4,
     holidays: calendar.holidays ?? [],
+    log: (m) => process.stderr.write(`  · ${m}\n`),
   });
 
   if (result.errors.length > 0) {
@@ -101,7 +104,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
     strategy: resolved.yaml.id,
     data: {
       dry,
-      file: dry ? null : `.output/orders/${week}/${file}`,
+      file: dry ? null : outputLabel('orders', week, file),
       orderId: result.order.orderId,
       week,
       instructions: n,

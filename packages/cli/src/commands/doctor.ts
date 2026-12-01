@@ -31,7 +31,7 @@ export async function cmdDoctor() {
   }
 
   const snaps = listSnapshots();
-  check('snapshots', snaps.length > 0, snaps.length ? `${snaps.length} 个：${snaps.slice(-3).join(', ')}` : '无快照，先 holdwell data fixture');
+  check('snapshots', snaps.length > 0, snaps.length ? `${snaps.length} 个：${snaps.slice(-3).join(', ')}` : '无快照：先 holdwell data ingest 灌真实行情（仅验链路可 data fixture，需用户同意）');
   const latest = snaps.at(-1);
   const snap = latest ? loadSnapshot(latest).snapshot : null;
 
