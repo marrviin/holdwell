@@ -30,7 +30,7 @@ export default function BoardFooter({
         </span>
       </div>
       <div className="truncate text-[11px] leading-5 opacity-30">
-        全部曲线基于本地快照回放，未接真实行情；页面为策略可执行性与纪律校验用途，不构成投资建议。
+        全部曲线基于本地快照回放；页面为策略可执行性与纪律校验用途，不构成投资建议。
       </div>
     </div>
   );

@@ -23,7 +23,7 @@ export default defineStrategy({
     id: 'd01',
     name: '演示 · 20 日动量',
     version: '0.1.0',
-    description: '合成数据演示：池内 20 日动量最高者持有，动量转负空仓',
+    description: '真实行情片段演示：池内 20 日动量最高者持有，动量转负空仓',
     cadence: 'sunday-2100',
   },
   select(ctx): Selection[] {
