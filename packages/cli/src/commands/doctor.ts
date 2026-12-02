@@ -75,11 +75,25 @@ export async function cmdDoctor() {
   }
 
   const failed = checks.filter((c) => !c.pass);
+  // 全新工作区本来就没有配置/快照/策略，这不是"装坏了"，别吓用户
+  const fresh = snaps.length === 0 && listStrategyDirs().length === 0 && failed.every((f) =>
+    ['config/risk.yaml', 'config/cycle.yaml', 'snapshots'].includes(f.name),
+  );
+  if (fresh) {
+    return {
+      data: {
+        workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir },
+        checks,
+        fresh: true,
+      },
+      summary: `全新工作区（${L.scope}：${L.root}）：还没有配置/快照/策略，这是正常起点。下一步：holdwell init . → 取行情并 data ingest → 建策略（或让 holdwell 技能带你走）`,
+    };
+  }
   if (failed.length > 0) {
     throw new CliError(`自检发现 ${failed.length} 项问题：${failed.map((f) => `${f.name}(${f.detail})`).join('; ')}`);
   }
   return {
-    data: { workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir }, checks },
+    data: { workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir }, checks, fresh: false },
     summary: `自检通过 ${checks.length} 项（${L.scope}：${L.root}）`,
   };
 }

@@ -4,6 +4,7 @@
 
 ```bash
 npm i -g @holdwell/cli
+holdwell demo             # 内置真实行情片段，30 秒出 1 张卡的画布（离线、不联网）
 holdwell doctor
 holdwell dashboard        # http://127.0.0.1:8090
 ```
@@ -41,7 +42,7 @@ holdwell report export && holdwell dashboard
 
 ## 关于数据
 
-包内**不带任何示例或演示数据**：首次 `holdwell dashboard` 是空画布 + 建策略引导。行情必须来自真实检索（日 K、前复权），`data verify` 会拦重复交易日、价格越界、疑似未复权的跳空。
+包内只带一份**内置真实行情片段**（510300 / 510500 / 000001，2026-09-01..2026-11-30 日收盘，`holdwell demo` 用），不联网、可直接跑通整条链路；除此之外不带任何示例策略或数据，首次 `holdwell dashboard` 是空画布 + 建策略引导。真实使用时的行情必须来自检索（日 K、前复权），`data verify` 会拦重复交易日、价格越界、疑似未复权的跳空。
 
 ## 关于导出视频
 

@@ -30,6 +30,8 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 - npm 报 404（包未发布或镜像同步延迟）→ 改用仓库源码安装：`git clone git@github.com:marrviin/holdwell.git /tmp/holdwell-src && cd /tmp/holdwell-src && corepack enable && pnpm install && pnpm --filter @holdwell/cli build && cd packages/cli && npm link`（装完 `holdwell --version` 验证；失败就全程用 `/tmp/holdwell-src/bin/holdwell`，并设 `HOLDWELL_BIN=/tmp/holdwell-src/bin/holdwell`）
 - 国内镜像（npmmirror）同步有延迟，报 404 时加 `--registry=https://registry.npmjs.org` 再试，仍 404 才走上面仓库源码兜底
 
+装完先自证一下：`holdwell doctor` 输出「全新工作区…这是正常起点」就说明装好了（这条不算失败）；只有 `command not found` 或 `node < 22` 才算没装好。
+
 装好后**永远只用 `holdwell <group> <sub>`**，不要写 `./bin/holdwell` 或任何仓库路径——那是本仓库开发时才用的形式（开发时设 `HOLDWELL_BIN=./bin/holdwell`）。
 
 ## 用户的一句话怎么走（默认主流程）
@@ -50,7 +52,8 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 | --- | --- | --- | --- |
 | 「帮我创建一个投资策略，规则是 ETF 动量轮动，回测两个月」 | 上面七步全走 | 1 张策略卡 + 回放四数 + 画布地址 | 10–20 分钟（取决于数据检索次数） |
 | 「帮我装 holdwell，先看看观测台长什么样」 | 装 CLI → `holdwell dashboard` | `http://127.0.0.1:8090`，**空画布 + 建策略引导**（包里没有演示卡） | 30 秒 |
-| 「没有真实数据，先用假数据把链路跑通」 | `data fixture` → `scaffold`（池子改成快照里真有的代码）→ 后续每条命令加 `--allow-synthetic` | 1 张卡，所有数字带「合成、无投资含义」 | 5 分钟 |
+| 「先跑个能看的」 | `holdwell demo`（内置演示策略 + 合成行情，一条命令走完出单/9 周回放/导出） | 1 张卡 + 可直接 `holdwell dashboard` 看画布导出 | 1 分钟 |
+| 「没有真实数据，要自己搭链路」 | `data fixture` → `scaffold`（池子改成快照里真有的代码）→ 后续每条命令加 `--allow-synthetic` | 1 张卡，所有数字带「合成、无投资含义」 | 5 分钟 |
 
 三个容易被误解的点：`dashboard` 不带演示策略（空画布是正常的）；`data fixture` 之后默认拒绝（必须 `--allow-synthetic`）；8 张卡是画布硬上限。
 
@@ -102,7 +105,7 @@ holdwell strategy list     # 策略数与画布卡片数一致
 ## 参考
 
 - `references/strategy-create.md` — 造新策略的完整流程：行情从哪来、行情表格式、否决条件、假设卡、五件套、三重门禁、禁止项。
-- `references/data-acquire.md` — 怎么用金融数据检索能力取日线、区间怎么定、三级校验、禁止编价格。
+- `references/data-acquire.md` — 怎么用金融数据检索能力取日线、区间怎么定、三级校验、禁止编价格，以及**多条策略怎么共用一份快照**（按 as-of 存、按代码共享、不重复灌）。
 - `references/strategy-manage.md` — 查/改已有策略：describe 看什么字段、改参数与改池子的步骤、重跑门禁。
 - `references/board.md` — 上画布与导 3:4 视频：三步命令、三个会踩的点、四条验收。
 - `references/api-contract.md` — `StrategyContext` / `Selection` / `DraftInstruction` 全字段、买入预算模板、校验会怎么拒你。

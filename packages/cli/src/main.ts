@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { bool, parseArgs } from './io/args.js';
-import { CliError, exitCodeFor, print, runCommand } from './io/envelope.js';
+import { CliError, exitCodeFor, print, runCommand, type Envelope } from './io/envelope.js';
 import { cmdData } from './commands/data.js';
 import { cmdUniverse } from './commands/universe.js';
 import { cmdOrder } from './commands/order.js';
@@ -11,6 +11,7 @@ import { cmdStrategy } from './commands/strategy.js';
 import { cmdDoctor } from './commands/doctor.js';
 import { cmdDashboard } from './commands/dashboard.js';
 import { cmdInit } from './commands/init.js';
+import { cmdDemo } from './commands/demo.js';
 
 const HELP = `holdwell — 策略单操盘工具
 
@@ -26,6 +27,7 @@ ${[
   ['report export', '导出前端数据'],
   ['strategy list|validate|describe|scaffold', '策略 skill 管理'],
   ['dashboard --port 8090', '启动前端观测台（运行时注入 cards.json）'],
+  ['demo [--days 200] [--weeks 9]', '一键跑通演示（合成数据）：init→演示策略→出单→回放→导出画布数据'],
   ['doctor', '环境自检'],
 ].map(([cmd, desc]) => `  ${cmd!.padEnd(46)}${desc}`).join('\n')}
 
@@ -62,8 +64,10 @@ async function main() {
     init: cmdInit as never,
   };
 
-  let env;
-  if (cmd === 'doctor') {
+  let env: Envelope;
+  if (cmd === 'demo') {
+    env = await runCommand('demo', () => cmdDemo(flags));
+  } else if (cmd === 'doctor') {
     env = await runCommand('doctor', () => cmdDoctor());
   } else if (cmd in table) {
     env = await runCommand(`${cmd} ${sub ?? ''}`.trim(), () => table[cmd]!(sub, flags) as never);

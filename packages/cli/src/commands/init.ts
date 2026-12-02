@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { bool, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { HOLDWELL_DIR, WORKSPACE_MARKER, layoutFor } from '../io/layout.js';
+import { HOLDWELL_DIR, WORKSPACE_MARKER, layoutFor, resetLayoutCache } from '../io/layout.js';
 
 /** 默认口径：与仓库 config/ 保持一致，新工作区开箱可跑 */
 const RISK_YAML = `# 账户与执行口径：本工作区所有策略共用
@@ -154,6 +154,8 @@ export async function cmdInit(sub: string | null, flags: Record<string, string |
       2,
     );
   }
+
+  resetLayoutCache();
 
   return {
     data: {
