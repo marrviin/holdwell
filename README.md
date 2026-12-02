@@ -1,163 +1,90 @@
 # holdwell
 
-投资策略的**策略单工厂**：每个策略是一个 skill，每周日晚上产出一张可执行的策略单；所有操盘动作只能通过这张单落地；任意 12 周回看用同一套引擎重放。
+**对 AI 助手说一句话，你的投资想法就能变成一张可执行、可回测、可复盘的策略单。**
 
-三条设计底线，都写死在代码里而不是靠自觉：
+「帮我创建一个投资策略，规则是 ETF 动量轮动，回测两个月」——十分钟后你会得到：一个完整的策略、真实的回测数字、一张画布卡片，以及一份下周照着执行的策略单。整个过程你只需要在几个关键决策上点头。
 
-1. **策略单是唯一交易入口**——缺字段、qty/amount 同时出现、出现「择机/关注/视情况」等词，schema 直接拒绝。
-2. **快照固化，回放不回查网络**——检索结果落成带 digest 的快照，回放按 as-of 截断，杜绝前视偏差。
-3. **实盘与回放同一代码路径**——都走 `composeOrder`，不存在「回测能跑、实盘不行」。
+> ⚠️ holdwell 是策略研究与纪律工具，所有产出基于历史数据回测，**不构成任何投资建议**。合成数据验证的结果更是明确标注"无投资含义"。
 
-## 快速开始（skill 优先）
+## 它能帮你做什么
 
-大多数用户的入口是 **skill**，不是 CLI：装好 skill 后，安装 CLI、建工作区、灌数据、造策略、上画布全部由 agent 按 skill 引导完成。
+| 你说 | 你会得到 | 耗时 |
+| --- | --- | --- |
+| 「帮我创建一个投资策略，规则是 XX，回测两个月」 | 策略代码 + 回测收益/最大回撤/仓位/成交四数 + 画布卡片 + 策略单 | 10–20 分钟 |
+| 「把我的成交记录灌进去，看看这个策略跑得怎么样」 | 真实行情入库 → 校验 → 回放 → 上画布 | 取决于数据量 |
+| 「s03 现在什么参数？这只票为什么没选上？」 | 参数留档、每个标的的入选/落选理由 | 秒级 |
+| 「帮我调一下阈值，用新参数回放对比」 | frozen/experiment 双版本对照回放，谁好谁坏一目了然 | 1–2 分钟 |
+| 「上画布，导个视频发朋友圈」 | 3:4 竖版观测台视频（1080×1440，带音轨） | 秒级 |
+
+新手不想动脑也可以：「帮我装 holdwell，先看看观测台长什么样」——30 秒装好，看到空画布和建策略引导。
+
+## 特点
+
+**🎯 一切操盘动作只能落在策略单上**
+想买什么、卖什么、为什么买、止损止盈设多少——全部写进一张带哈希的策略单。代码里直接下单的写法会被拒绝。冲动交易、口头指令、事后改主意，在这里都没有容身之处。
+
+**🔬 新策略必须过三重门禁**
+可证伪假设 → 策略五件套 → 加载校验 + 出单预演 + 12 周回放对照，任何一步不过就不许交付。你听到的每个回测数字都是引擎真跑出来的，不是编的。
+
+**📸 快照固化，杜绝"回测作弊"**
+行情数据入库时固化成带 digest 的快照，回放只读快照、严格按时间截断——策略永远看不到"未来"的价格，杜绝前视偏差。
+
+**♻️ 实盘与回放是同一套引擎**
+出单和回放走同一份代码。不存在"回测能跑、实盘跑不了"。
+
+**🚫 假数据进不来**
+合成数据只用于验证链路，出单/回放/结算对它默认拒绝。agent 也没有编造价格的容身之地——所有行情必须来自真实检索。每次交付你都会被告知：数字是多少、判定依据是什么、下一步建议。
+
+**🖼️ 观测台画布**
+所有策略的回放结果落成一张画布：策略卡、净值曲线、指数对照，右上角一键导出 3:4 竖版视频。
+
+## 三分钟上手
+
+需要：node ≥ 22 + 一个支持 skills 的 AI 助手（Claude Code 等）。
 
 ```bash
-git clone git@github.com:marrviin/holdwell.git
+git clone https://github.com/marrviin/holdwell.git
 mkdir -p ~/.claude/skills && cp -R holdwell/skills/holdwell ~/.claude/skills/
 ```
 
-然后对 agent（Claude Code 等）说：
+然后对你的助手说任意一句：
 
-- 「帮我装 holdwell」→ 按 skill 第 0 节装 CLI（npm 上就是 `@holdwell/cli`）、init 工作区、自检
-- 「加一个策略，20 日动量取前 1」→ 走造策略分流：假设卡 → 五件套 → 三重门禁
-- 「s03 现在什么参数 / 这只票为什么没选上」→ 走管策略分流
-- 「上画布 / 导个视频」→ 走画布分流
-- 「数据缺了 / 灌一批行情」→ 走数据分流
+- 「帮我装 holdwell，先看看观测台长什么样」——最短路径
+- 「帮我创建一个投资策略，规则是 ETF 动量轮动，回测两个月」——完整链路
+- 「没有真实数据，先用假数据把链路跑通」——5 分钟体验（产出会标注合成）
 
-**数据环节 agent 必须先问你要真实行情**（检索日 K、取前复权、落 markdown 文件后 ingest），只有你明确同意才允许用合成数据验链路——CLI 对合成快照默认拒绝出单/回放，防止假数字悄悄混进决策。
+## 数据从哪来
 
-不用 agent 也可以：`npm i -g @holdwell/cli`，然后照下面「命令」一节手动走。要求 node ≥ 22。
+你不用操心：agent 会用宿主环境的金融检索能力（豆包金融数据检索、WorkBuddy 腾讯自选股等）逐只取日 K 线（前复权），落盘后由 CLI 解析、去重、固化成快照。**holdwell 自己不接任何数据源、不联网**——这保证了每个回放数字都能追溯到"当时灌进去的是什么"。交易日历以基准指数序列为准，入库时自动做重复、越界、跳空校验。
 
-## 工作区
+也可以完全手动：`holdwell data ingest --code 510300 --file 510300.md`，命令清单见 [docs/commands.md](docs/commands.md)。
 
-`holdwell` 从 cwd 向上找工作区，命中即停：
-
-| 作用域 | 触发条件 | 目录 |
-| --- | --- | --- |
-| `project` | 任一上层有 `.holdwell/holdwell.yaml`，或有 `.git` / `package.json` | `<项目>/.holdwell/{config,strategies,data,output}` |
-| `global` | 以上都没有 | `~/.holdwell/{config,strategies,data,output}` |
-| `legacy` | 任一上层有 `pnpm-workspace.yaml` + `packages/strategies` | 旧仓库布局兼容 |
-
-```bash
-holdwell init            # 当前项目 → .holdwell/（幂等，已有文件不覆盖）
-holdwell init --global   # 固定初始化 ~/.holdwell
-```
-
-工作区**不需要 `npm install`**：策略里的 `@holdwell/core` 由 CLI 加载时注入（发布版随包带 `dist/core.js`），策略与回放引擎永远共用同一份实现。gitignore 规则由 `init` 自动追加：`output/` 里可重建的不入库，`orders` / `fills` / `ledger` / `review` 四条证据链入库——**不要整目录忽略 `.holdwell`**，否则策略和 config 会一起丢掉。
-
-## 行情数据
-
-数据由 agent 侧检索、CLI 固化，**CLI 本身不联网**：
+## 你的工作区长这样
 
 ```
-检索日 K 线（东财/新浪行情页或行情 MCP，取前复权）
-→ 每只标的一个 markdown 文件（510300.md），表头认「交易日期/开盘/最高/最低/收盘/成交量/成交额」等别名
-→ holdwell data ingest --code 510300 --file 510300.md     （或 ingest-batch --dir 整目录）
-→ holdwell data verify --as-of 2026-11-27                 （重复交易日/越界/跳空检测）
+.holdwell/
+├── config/          风险口径、周期定义、休市日
+├── strategies/      你的策略，一个目录一个：SKILL.md / strategy.yaml / strategy.ts / universe.yaml / changelog.yaml
+├── data/            原始行情落盘
+└── output/          策略单、成交回报、账本、回放结果（证据链，可提交 git）
 ```
 
-检索时取**前复权**序列；`data verify` 用单日跳空 > 12% 兜底检测未复权。交易日历以基准序列为准，未覆盖的未来日期按工作日估算（可用 `config/calendar.yaml` 补休市日）。快照 meta 记录 provider、查询原文与 digest，任何回放数字都能追溯。
+- 每个策略有**私有标的池**，互不污染，"谁选得好"可归因
+- `frozen` 参数验证期内锁定，试新想法走 `experiment` 通道单独回放
+- 任意 12 周可以随时重放，和实盘共用同一套引擎
 
-合成数据（`data fixture`）只用于验证链路，`universe` / `order build` / `replay` / `settle` 对它**默认拒绝**，需显式 `--allow-synthetic`。
+## 常见问题
 
-## 命令
+**观测台打开是空的？** 正常——包里不带演示数据，画布会引导你先建策略。跑完一次回放 + `report export`，刷新页面就有卡片。
 
-| 命令 | 作用 |
-| --- | --- |
-| `init [dir] [--global]` | 创建/补齐工作区，生成 config 与空策略目录 |
-| `data fixture` | 合成快照（仅验链路，后续命令需 `--allow-synthetic`） |
-| `data ingest --file --code --as-of` | 单只入库：解析 markdown 表 → 按交易日去重 → 写快照 |
-| `data ingest-batch --dir --as-of` | 批量入库：目录里文件名以 6 位代码开头 |
-| `data verify --as-of [--gap 0.12]` | 重复交易日、价格越界、覆盖度、单日跳空、基准口径 |
-| `data list` | 快照清单 |
-| `universe scan --file --as-of` | 候选名单打分排序（流动性/波动/动量），产出建议池 |
-| `universe build --strategy --as-of` | 选标的留档，附 paramsHash 与信号理由 |
-| `order build --strategy --week --as-of [--dry]` | 生成策略单 + manifest |
-| `order validate --file` | 结构 / 纪律 / 哈希三重校验 |
-| `order list --week` | 本周策略单清单 |
-| `settle --week` | 按下一交易日开盘价成交，更新账本与净值 |
-| `replay --weeks 12 [--from]` | 12 周回放，与实盘共用 `composeOrder` |
-| `report export` | 导出到 `output/export`，dashboard 读这里的 JSON |
-| `dashboard [--port 8090]` | 起观测台；卡片数据热更新，export 后刷新即可 |
-| `strategy list / validate / describe / scaffold` | 策略 skill 的扫描 / 真加载校验 / 查看 / 骨架 |
-| `doctor` | 环境与配置自检 |
+**回测数字可信吗？** 数字本身是引擎真实计算的；但基于历史数据的回测永远不等于未来收益。真实行情灌入前，所有合成数据的产出都会被 CLI 强制标注。
 
-所有命令支持 `--json`（stdout 只有信封 JSON，日志走 stderr）。退出码：`0` 成功、`1` 运行时错误、`2` 产物不合规、`3` 数据不足、`4` 用法错误。
+**为什么我的策略单被拒绝了？** 大概率是纪律校验：缺字段、qty/amount 冲突、出现「视情况/逢低」这类模糊表述。报错信息会告诉你改哪里。
 
-每周操盘循环：周日晚上 `universe build` → `order build` → `order validate`；收盘后 `settle --week`；随时 `replay` 回看。
+**画布最多几张卡？** 8 张是一行两列 × 四行的硬上限。更多策略可以另起一个工作区分开看。
 
-## 策略 skill
+## 它是怎么工作的（一句话版）
 
-`.holdwell/strategies` 下每个子目录是一个策略 skill，**不是 npm 包**（不许有 `package.json`/`node_modules`/`src`）：
+CLI（`@holdwell/cli`）负责一切确定性计算——数据固化、信号计算、出单校验、结算回放；AI 助手负责需要智能的部分——理解你的想法、写策略、检索行情、解读结果。两者通过 JSON 信封和严格退出码通信，AI 没有任何绕过纪律的后门。
 
-```
-s01-etf-momentum/
-├── SKILL.md          何时用 / 一条命令 / 参数 / 禁止事项
-├── strategy.yaml     id / version / cadence / risk / params(frozen|experiment)
-├── universe.yaml     本策略私有候选池（不与其它策略共享）
-├── strategy.ts       export default defineStrategy({ meta, select, build })
-├── changelog.yaml    每次改参数或逻辑必须落一条
-└── fixtures/         单测用的历史片段
-```
-
-- 池子归策略私有：`universe.yaml` 写「可交易范围」，`select` 里的阈值写「这周买谁」，人工只定范围不做决定。
-- 策略只能 `import` `@holdwell/core` 与 node 内置模块；core 由 CLI 运行时别名注入，用户装什么版本都不影响口径。
-- `frozen` 参数在验证期内不许改；试新参数走 `params.experiment` 单独回放。
-
-新策略必须过三重门禁才能交付：`strategy validate`（真加载）→ `order build --dry`（预演）→ 12 周回放（frozen + experiment 对照）。一键跑：
-
-```bash
-bash ~/.claude/skills/holdwell/scripts/check-strategy.sh <策略目录> <week> <as-of>
-```
-
-写新策略的完整手册在 `skills/holdwell/references/`：strategy-create（假设卡 → 五件套 → 门禁）、api-contract（ctx/Selection/DraftInstruction 全字段）、worked-example（s01 逐段拆解）、pitfalls（已踩过的坑）、strategy-manage（改参数/改池子）、board（画布与 3:4 视频导出）。
-
-## 当前策略
-
-8 个策略信号方向彼此独立（区间动量 / 均值回归 / 事件突破 / 族内价差 / 波动压缩 / 均线趋势 / 月末效应 / 缩量），可同池并行回放对比。**下表全部基于合成快照，数字没有投资含义**：
-
-| 策略 | 机制 | 12 周（合成） |
-| --- | --- | --- |
-| s01 ETF 动量轮动 | 宽池 22 只，流动性/波动率筛 → 20 日动量取前 1 | −2.00% / MDD 2.65% |
-| s02 均线超跌反转 | 偏离 N 日均线最深者买入，回归即卖 | −0.21% / MDD 1.54% |
-| s03 量价突破 | 20 日新高 + 量能 1.5x 双条件 | +0.03% / MDD 0.02%（2 笔成交，未过可执行性） |
-| s04 配对相对强弱 | 5 个族内比相对强弱，持强者 | −0.54% / MDD 0.83% |
-| s05 波动压缩 | 波动率收敛后押方向 | +0.71% / MDD 0.87% |
-| s06 均线趋势 | 多均线多头排列跟随 | +0.75% / MDD 2.10% |
-| s07 月末效应 | 月末窗口的季节性 | −0.89% / MDD 1.28% |
-| s08 缩量探底 | 缩量后的超跌反弹 | −1.82% / MDD 1.98% |
-
-判对错必须先灌真实行情。
-
-## 本仓库开发
-
-本仓库自己就是一份 project 工作区（`.holdwell/`），与用户装 CLI 后的形态完全一致。
-
-```bash
-corepack enable && pnpm install
-./bin/holdwell doctor            # 自检（工作区按 cwd 解析，与发布版一致）
-pnpm typecheck && pnpm test
-./bin/holdwell strategy validate
-```
-
-仓库布局：`packages/core`（类型与计算，零 IO）· `packages/cli`（操盘工具）· `packages/web`（观测前端，构建产物随 CLI 分发）· `skills/holdwell`（agent 元技能）· `.holdwell/`（工作区与策略）。
-
-## 发布
-
-```bash
-pnpm --filter @holdwell/cli build      # 先构建 web，再 esbuild 出 dist/main.js + dist/core.js，复制 dashboard/
-cd packages/cli
-npm pack --dry-run                     # 核实清单（dist / dashboard，不含示例数据）
-npm publish --access public --registry=https://registry.npmjs.org
-```
-
-- `@holdwell/core` 保持 `private` 不单独发布，避免「用户装错版本、口径分叉」。
-- `dashboard` 支持导出 3:4 视频（1080×1440，需支持 WebCodecs 的 Chrome，否则回退 WebM）。
-- 版本变更记得同步 bump `packages/cli/package.json`。
-
-## 当前限制
-
-- 交易日历未覆盖未来时，执行日按工作日估算（会告警）。
-- 多策略共用 `config/risk.yaml` 的初始资金，但结算按策略各自独立虚拟账户；跨策略资金分配未做。
-- 回放的胜率/归因字段留空，需 `settle` + `review` 补齐。
+想了解细节或参与开发，见 [docs/development.md](docs/development.md)。
