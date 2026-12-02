@@ -41,8 +41,6 @@ interface ExportState {
   frame: number;
   total: number;
   done?: boolean;
-  /** 导出成功但没带音轨时的提示（浏览器不支持 AAC 编码时会出现无声视频） */
-  note?: string;
   error?: string;
 }
 
@@ -277,16 +275,7 @@ export default function App() {
           setExp({ running: true, progress: p, frame, total }),
       });
       downloadBlob(`holdwell-board-3x4-${data.runId}.${res.ext}`, res.blob);
-      setExp({
-        running: false,
-        progress: 1,
-        frame: res.frames,
-        total: res.frames,
-        done: true,
-        note: res.hasAudio
-          ? undefined
-          : "这条视频没有音轨：当前浏览器不支持 AAC 编码（Safari/Firefox 常见）或音效资源未加载，换 Chrome / Edge 重导即可带音效",
-      });
+      setExp({ running: false, progress: 1, frame: res.frames, total: res.frames, done: true });
       setTimeout(() => setExp(null), 2600);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -577,11 +566,6 @@ export default function App() {
             {exp.done && (
               <div className="mt-2 text-[11px] opacity-45">
                 已保存到下载目录：{days.length} 个交易日 · 1080×1440 MP4
-              </div>
-            )}
-            {exp.done && exp.note && (
-              <div className="mt-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-4 text-amber-200/90">
-                {exp.note}
               </div>
             )}
           </div>
