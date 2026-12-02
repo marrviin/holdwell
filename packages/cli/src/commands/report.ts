@@ -305,10 +305,25 @@ export async function cmdReport(flags: Record<string, string | boolean>) {
         });
       }
 
+      // 指数卡与策略卡同源：从快照里读上证指数（000001），没有就退回基准
+      const indexCode = barsByCode.has('000001')
+        ? '000001'
+        : barsByCode.has('000300')
+          ? '000300'
+          : '';
+      const indexBars = (barsByCode.get(indexCode) ?? []).filter(
+        (b) => (!days[0] || b.date >= days[0]) && (!days.at(-1) || b.date <= days.at(-1)!),
+      );
+      const index =
+        indexBars.length > 0
+          ? { code: indexCode, name: namesByCode.get(indexCode) ?? '指数', days: indexBars }
+          : null;
+
       const payload = {
         runId: latest,
         fromWeek: summary.fromWeek,
         weeks: summary.weeks,
+        index,
         cards,
       };
       for (const t of targets) writeJson(join(t, 'cards.json'), payload);

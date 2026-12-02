@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion } from "motion/react";
 import NumberTicker from "@/components/NumberTicker";
 import EquityChart from "@/components/EquityChart";
@@ -8,22 +8,15 @@ import { alignIndexToDays } from "@/lib/index-align";
 const UP = "#ef5350"; // 红涨
 const DOWN = "#00D492"; // 绿跌
 
-interface IndexData {
-  name: string;
-  code: string;
-  close: number;
-  pct: number;
-  daily: { date: string; equity: number }[];
-}
-
-/** 左栏指数卡片：默认上证指数，跟随回放日期逐日推进 */
+/** 左栏指数卡片：数据来自回放快照（cards.json 的 index 段），不联网 */
 export default function IndexCard({
-  secid = "1.000001",
+  index,
   day,
   days,
   onPct,
 }: {
-  secid?: string;
+  /** 快照里的指数序列（上证指数 000001，缺省回退基准） */
+  index?: { code: string; name: string; days: { date: string; close: number }[] } | null;
   /** 当前回放到的交易日 */
   day: string | null;
   /** 回放交易日序列：指数只在这串日期上取点，与右侧卡片严格同长同序 */
@@ -31,36 +24,13 @@ export default function IndexCard({
   /** 指数涨跌幅上报（背景色调跟随此值） */
   onPct?: (pct: number) => void;
 }) {
-  const [data, setData] = useState<IndexData | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    fetch(
-      `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=1&end=20500101&lmt=120`,
-    )
-      .then((r) => r.json())
-      .then((j) => {
-        const d = j?.data;
-        if (!d?.klines?.length) throw new Error("no klines");
-        const daily = d.klines.map((s: string) => {
-          const [date, close] = s.split(",");
-          return { date, equity: +close };
-        });
-        setData({
-          name: d.name,
-          code: `${d.market === 1 ? "SH" : "SZ"}${d.code}`,
-          close: daily.at(-1)!.equity,
-          pct: 0,
-          daily,
-        });
-      })
-      .catch(() => setFailed(true));
-  }, [secid]);
+  const name = index?.name ?? "指数";
+  const code = index?.code ?? "";
 
   // 与右侧策略卡片一致：对齐到回放交易日（x 轴固定、长度一致），由 upTo 控制逐日推进
-  const windowDaily = data
+  const windowDaily = index?.days.length
     ? alignIndexToDays(
-        data.daily.map((d) => ({ date: d.date, close: d.equity })),
+        index.days.map((d) => ({ date: d.date, close: d.close })),
         days,
       )
     : undefined;
@@ -83,13 +53,9 @@ export default function IndexCard({
       transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
       className="glass-card flex h-full flex-col p-3"
     >
-      {failed ? (
-        <div className="h-[110px] flex items-center text-xs opacity-60">
-          指数数据加载失败
-        </div>
-      ) : !data ? (
-        <div className="h-[110px] flex items-center text-xs opacity-60">
-          加载中…
+      {!index || !index.days.length ? (
+        <div className="h-[110px] flex items-center text-xs opacity-60 leading-5">
+          指数数据缺失：先 holdwell data ingest --code 000001（或基准 000300）再回放
         </div>
       ) : !windowDaily?.length ? (
         <div className="h-[110px] flex items-center text-xs opacity-60">
@@ -101,13 +67,9 @@ export default function IndexCard({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="w-[7px] h-[7px] rounded-full shrink-0 bg-emerald-400 animate-breathe" />
-                <span className="text-sm font-semibold truncate">
-                  {data.name}
-                </span>
+                <span className="text-sm font-semibold truncate">{name}</span>
               </div>
-              <div className="text-[11px] font-mono opacity-50">
-                {data.code}
-              </div>
+              <div className="text-[11px] font-mono opacity-50">{code}</div>
             </div>
             <div
               className="text-right shrink-0 font-mono tabular-nums"

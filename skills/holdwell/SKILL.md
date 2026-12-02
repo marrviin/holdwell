@@ -32,6 +32,28 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 
 装好后**永远只用 `holdwell <group> <sub>`**，不要写 `./bin/holdwell` 或任何仓库路径——那是本仓库开发时才用的形式（开发时设 `HOLDWELL_BIN=./bin/holdwell`）。
 
+## 用户的一句话怎么走（默认主流程）
+
+典型开场：**「帮我创建一个投资策略，策略规则是 ETF 动量轮动，并回测两个月效果」**。这句话里已经给了信号类型和回测长度，剩下的是把它落成一条能过门禁的链——七步，跳一步就会断：
+
+1. **先声明确认**（一句话，不要长篇）：池子候选（ETF 3–5 只，给一版让用户勾）、换仓频率（默认周日 21:00）、回测区间（两个月 ≈ 9 个 ISO 周）、基准（默认 `000300`）。用户点头再动手。
+2. **定池子**：ETF 动量轮动就选宽基/行业 ETF，池子归本策略私有写进 `universe.yaml`，每只都要能说出为什么在池里。
+3. **取数据**（用户不提供行情表，数据由 agent 自己取）：按 `references/data-acquire.md` 用金融数据检索能力逐只取日线 → 存 `data/raw/<code>.md` → `holdwell data ingest` → 基准单独取一份。**绝不编价格**。
+4. **写五件套**：`strategy.yaml`（frozen/experiment 都给）、`strategy.ts`（`select` 排序、`build` 先卖后买，买方只给 `amount`）、`universe.yaml`、`SKILL.md`、`changelog.yaml`。细节见 `references/strategy-create.md` 第 3–5 节。
+5. **三重门禁**：`bash <skill 目录>/scripts/check-strategy.sh <dir> <week> <as-of>`，或按 `strategy-create.md` 第 6 节手动跑 validate → dry build → 正式出单 → 12 周回放。
+6. **回测用户要的长度**：说“两个月”就 `replay --from 2026-W40 --weeks 9 --snapshot <asOf>`，不要拿 12 周的数糊过去；报数时报这段的口径。
+7. **上画布**：全量回放 → `report export --from-date <首日> --to-date <asOf>` → `holdwell dashboard`，附地址与卡片位置；要视频就点右上角「导出 3:4」。
+
+## 新装用户不知道说什么，让他挑一句
+
+| 用户说 | 会发生什么 | 他会看到 | 耗时 |
+| --- | --- | --- | --- |
+| 「帮我创建一个投资策略，规则是 ETF 动量轮动，回测两个月」 | 上面七步全走 | 1 张策略卡 + 回放四数 + 画布地址 | 10–20 分钟（取决于数据检索次数） |
+| 「帮我装 holdwell，先看看观测台长什么样」 | 装 CLI → `holdwell dashboard` | `http://127.0.0.1:8090`，**空画布 + 建策略引导**（包里没有演示卡） | 30 秒 |
+| 「没有真实数据，先用假数据把链路跑通」 | `data fixture` → `scaffold`（池子改成快照里真有的代码）→ 后续每条命令加 `--allow-synthetic` | 1 张卡，所有数字带「合成、无投资含义」 | 5 分钟 |
+
+三个容易被误解的点：`dashboard` 不带演示策略（空画布是正常的）；`data fixture` 之后默认拒绝（必须 `--allow-synthetic`）；8 张卡是画布硬上限。
+
 ## 你要做哪件事
 
 | 用户这么说 | 走哪条 | 读哪份（读完照做） |
@@ -39,7 +61,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 | 加一个策略 / 写个新信号 / 回测这个想法 / 把 XX 做成策略 | 造新策略 | `references/strategy-create.md` |
 | s03 现在什么参数 / 帮我调阈值 / 这只票为什么没选上 / 改下池子 / 重新验一遍 | 管已有策略 | `references/strategy-manage.md` |
 | 上画布 / 看看卡片 / 导个 3:4 视频 / 时间轴不齐 / 卡片掉出画框 | 上画布与出片 | `references/board.md` |
-| 数据缺了 / doctor 报错 / 灌一批行情 | 数据与诊断 | `references/strategy-create.md` 的「行情从哪来」→「行情表格式」→ `references/strategy-manage.md` 的「改标的池」→ 本文末「收尾」 |
+| 数据缺了 / 灌一批行情 / 某只票没数据 | 取行情数据 | `references/data-acquire.md` → `references/strategy-manage.md` 的「改标的池」 |
 
 两件事落在同一句里（“加个策略然后上画布看”）就按顺序做两条，先跑完门禁再上画布。
 
@@ -53,6 +75,21 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 
 另一个前提：策略产出的操盘动作**只能**落进策略单，代码里直接下单的写法一律不合法。
 
+**holdwell 自己不接任何外部数据源**：CLI 不联网、技能不内置行情接口，所有行情都必须由宿主环境里的金融检索能力（豆包金融数据检索、WorkBuddy 腾讯自选股等）取回、落成 markdown、再 `data ingest`。左栏的上证指数卡也吃同一份快照——每次回放前要灌 `000001`（没有就回退基准 `000300`，两者都没有时卡片显示“指数数据缺失”）。
+
+## 卡住了怎么读报错（每条都能自己救）
+
+| 看到的提示 | 真实原因 | 下一步 |
+| --- | --- | --- |
+| `工作区还没初始化…先在项目目录跑 holdwell init .` | 当前目录没有 `.holdwell/holdwell.yaml`，scaffold 会把策略写到别处 | 先 `holdwell init .`，再 scaffold |
+| `还没有快照：holdwell data ingest 灌真实行情` | 工作区没数据 | 按 `references/data-acquire.md` 取日线 → ingest（先取标的池，再取 `000001`） |
+| `还没有策略：先 holdwell strategy scaffold…` | 空工作区 | 走 `references/strategy-create.md`；scaffold 只是骨架，信号要自己写 |
+| `未知策略 "sXX"：当前还没有策略` | 目录没建或 id 打错 | `holdwell strategy list` 看真实 id；没有就先 scaffold |
+| `池内 N/N 个代码在快照里没有数据…本轮必然 0 条指令` | 池子和快照对不上（常见于刚灌了一只票就想跑三只的池子） | 补齐其它代码，或先把池子改成快照里已有的；`doctor` 的 `pool-data` 同源告警 |
+| `指数数据缺失：先 holdwell data ingest --code 000001…` | 快照里既没 `000001` 也没基准 `000300`，左栏卡片没有数据源 | 灌 `000001`（或基准），再 `report export`；画布不认识外部行情接口 |
+| `没有可导出的回放结果，先执行 holdwell replay` | 没跑回放或回放失败 | `replay` 后再 `report export` |
+| 画布一片空白 + 三步引导（说明画布是空的正常） | `cards.json` 里 `cards: []` | 按屏幕上的三步走：建策略 → 灌行情 → replay + export |
+
 ## 收尾（每次交付都要跑，两条都过才算完）
 
 ```bash
@@ -65,6 +102,7 @@ holdwell strategy list     # 策略数与画布卡片数一致
 ## 参考
 
 - `references/strategy-create.md` — 造新策略的完整流程：行情从哪来、行情表格式、否决条件、假设卡、五件套、三重门禁、禁止项。
+- `references/data-acquire.md` — 怎么用金融数据检索能力取日线、区间怎么定、三级校验、禁止编价格。
 - `references/strategy-manage.md` — 查/改已有策略：describe 看什么字段、改参数与改池子的步骤、重跑门禁。
 - `references/board.md` — 上画布与导 3:4 视频：三步命令、三个会踩的点、四条验收。
 - `references/api-contract.md` — `StrategyContext` / `Selection` / `DraftInstruction` 全字段、买入预算模板、校验会怎么拒你。

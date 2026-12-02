@@ -39,6 +39,14 @@ async function buildOrder(flags: Record<string, string | boolean>) {
   const week = str(flags, 'week') ?? isoWeek(snapshot.asOf);
   if (!/^\d{4}-W\d{2}$/.test(week)) throw new CliError(`--week 格式应为 2026-W48，收到 ${week}`);
 
+  // 池内代码在快照里没有数据时，结果必然是"0 条指令"，这里必须说清楚为什么
+  const poolCodes = (resolved.universe?.items ?? []).map((i) => i.code);
+  const missingCodes = poolCodes.filter((c) => !snapshot.barsByCode.has(c));
+  const poolWarning =
+    missingCodes.length === 0
+      ? null
+      : `池内 ${missingCodes.length}/${poolCodes.length} 个代码在快照 ${snapshot.asOf} 里没有数据（${missingCodes.join(', ')}）${missingCodes.length === poolCodes.length ? '，本轮必然 0 条指令：先 holdwell data ingest 灌这些代码，或把池子换成快照里已有的' : '，这些标的本轮不会被选中'}`;
+
   const ledger = loadLedgerState(resolved.risk.capital);
   const cycle = readYaml<{ validUntilTradingDays: number }>('config/cycle.yaml');
   const calendar = readYaml<{ holidays?: string[] }>('config/calendar.yaml');
@@ -115,6 +123,7 @@ async function buildOrder(flags: Record<string, string | boolean>) {
     },
     warnings: [
       ...(warning ? [warning] : []),
+      ...(poolWarning ? [poolWarning] : []),
       ...result.warnings,
       ...(snapshot.meta.provider === 'synthetic-fixture' ? ['快照为合成数据，仅验证链路'] : []),
     ],

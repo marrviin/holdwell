@@ -1119,7 +1119,7 @@ function drawFooter(
   });
   text(
     ctx,
-    "全部曲线基于本地快照回放，未接真实行情；页面为策略可执行性与纪律校验用途，不构成投资建议。",
+    "全部曲线基于本地快照回放；页面为策略可执行性与纪律校验用途，不构成投资建议。",
     r.x,
     r.y + 64,
     { size: 11, color: "rgba(244,244,245,0.28)" },
@@ -1127,28 +1127,16 @@ function drawFooter(
   ctx.restore();
 }
 
-/** 指数序列：导出时单独取一次；失败就画占位，不阻塞导出 */
-async function fetchIndex(): Promise<
-  { name: string; code: string; daily: { date: string; equity: number }[] } | null
-  > {
-  try {
-    const r = await fetch(
-      "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000001&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=1&end=20500101&lmt=120",
-    );
-    const j = await r.json();
-    const d = j?.data;
-    if (!d?.klines?.length) return null;
-    return {
-      name: d.name,
-      code: `${d.market === 1 ? "SH" : "SZ"}${d.code}`,
-      daily: d.klines.map((s: string) => {
-        const [date, close] = s.split(",");
-        return { date, equity: +close };
-      }),
-    };
-  } catch {
-    return null;
-  }
+/** 指数序列：与策略卡同源，来自 cards.json 的 index 段；没有再画占位 */
+function snapshotIndex(
+  data: CardsData,
+): { name: string; code: string; daily: { date: string; equity: number }[] } | null {
+  if (!data.index?.days.length) return null;
+  return {
+    name: data.index.name,
+    code: data.index.code,
+    daily: data.index.days.map((d) => ({ date: d.date, equity: d.close })),
+  };
 }
 
 export interface ExportOptions {
@@ -1387,7 +1375,7 @@ export async function exportBoardVideo(o: ExportOptions): Promise<ExportResult> 
   if (!days.length) throw new Error("没有可回放的交易日");
 
   const layout: BoardLayout = buildLayout(data.cards.map((c) => c.strategy));
-  const rawIndex = await fetchIndex();
+  const rawIndex = snapshotIndex(data);
   // 指数与卡片同长同序：只取回放交易日，窗口外的行情不画
   const index = rawIndex
     ? {

@@ -58,10 +58,18 @@ export interface StrategyCard {
   events: EventItem[];
 }
 
+export interface IndexSeries {
+  code: string;
+  name: string;
+  days: { date: string; close: number }[];
+}
+
 export interface CardsData {
   runId: string;
   fromWeek: string;
   weeks: number;
+  /** 上证指数（或基准）日线，来自回放快照 */
+  index?: IndexSeries | null;
   cards: StrategyCard[];
 }
 

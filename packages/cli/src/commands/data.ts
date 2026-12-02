@@ -278,7 +278,12 @@ export async function cmdData(sub: string | null, flags: Record<string, string |
         const meta = JSON.parse(readFileSync(join(outPath('snapshots', asOf), 'meta.json'), 'utf8')) as SnapshotMeta;
         return { asOf, provider: meta.provider, rows: meta.rows, codes: meta.codes.length, digest: meta.digest.slice(0, 19) };
       });
-      return { data: rows, summary: `${rows.length} 个快照` };
+      return {
+        data: rows,
+        summary: rows.length
+          ? `${rows.length} 个快照`
+          : '还没有快照：holdwell data ingest 灌真实行情（没有行情表就让金融数据检索能力取、落 data/raw/<code>.md）',
+      };
     }
 
     default:

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import { readYaml } from '../io/store.js';
-import { outputLabel, strategiesLabel, strategiesRoot } from '../io/paths.js';
+import { layout, outputLabel, strategiesLabel, strategiesRoot } from '../io/paths.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
 
 export async function cmdStrategy(sub: string | null, flags: Record<string, string | boolean>) {
@@ -12,7 +12,9 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
       const entries = listStrategyDirs();
       return {
         data: entries,
-        summary: entries.map((e) => `${e.dir}(${e.id} v${e.version})`).join('  '),
+        summary: entries.length
+          ? entries.map((e) => `${e.dir}(${e.id} v${e.version})`).join('  ')
+          : '还没有策略：先 holdwell strategy scaffold --id s01 --sid s01 --name 示例，或按 holdwell 技能引导创建',
       };
     }
 
@@ -29,7 +31,7 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
       const key = str(flags, 'strategy');
       const all = listStrategyDirs();
       const entries = key ? all.filter((e) => e.dir === key || e.id === key) : all;
-      if (key && entries.length === 0) throw new CliError(`未知策略 ${key}`, 4);
+      if (key && entries.length === 0) throw new CliError(`未知策略 ${key}（当前没有策略，先 scaffold）`, 4);
       const failed: string[] = [];
       for (const e of entries) {
         try {
@@ -39,10 +41,27 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
         }
       }
       if (failed.length) throw new CliError(`策略校验未通过：${failed.join('; ')}`, 2);
-      return { data: { checked: entries.length }, summary: `${entries.length} 个策略均可加载` };
+      return {
+        data: { checked: entries.length },
+        summary: entries.length
+          ? `${entries.length} 个策略均可加载`
+          : '没有可校验的策略：先 holdwell strategy scaffold（或按 holdwell 技能创建）',
+      };
     }
 
     case 'scaffold': {
+      // 没 init 就跑 scaffold 会把策略悄悄写到 ~/.holdwell，用户会以为丢了
+      const ws = layout();
+      const markerOk =
+        ws.scope === 'legacy' ||
+        existsSync(join(ws.baseDir, 'holdwell.yaml')) ||
+        existsSync(join(ws.baseDir, 'fin.yaml'));
+      if (!markerOk) {
+        throw new CliError(
+          `工作区还没初始化（当前会写到 ${strategiesLabel('')}）：先在项目目录跑 holdwell init .，再 scaffold`,
+          4,
+        );
+      }
       const id = required(flags, 'id');
       const dir = join(strategiesRoot(), id);
       if (existsSync(dir)) throw new CliError(`目录已存在: ${strategiesLabel(id)}`);

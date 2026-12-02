@@ -293,6 +293,48 @@ export default function App() {
   if (error) return <div className="p-8 text-sm opacity-60">{error}</div>;
   if (!data) return <div className="p-8 text-sm opacity-60">加载中…</div>;
 
+  if (!data.cards.length)
+    return (
+      <div className="relative h-screen w-screen overflow-hidden bg-background text-foreground">
+        <div className="mx-auto flex h-full max-w-[760px] flex-col justify-center gap-4 p-8">
+          <div className="glass-card space-y-4 p-6">
+            <div className="text-lg font-semibold">观测台还没有数据</div>
+            <div className="text-xs leading-5 opacity-60">
+              画布是空的是正常的：包里不带演示策略，holdwell 也不内置任何行情接口。
+            </div>
+            <ol className="space-y-3 text-[13px] leading-6">
+              <li>
+                <span className="font-semibold">1. 建策略</span>
+                <div className="opacity-70">
+                  跟 holdwell 技能说一句「帮我创建 ETF 动量轮动策略，回测两个月」；或
+                  <span className="font-mono"> holdwell strategy scaffold --id s01 --sid s01 --name 示例</span>
+                </div>
+              </li>
+              <li>
+                <span className="font-semibold">2. 灌行情</span>
+                <div className="opacity-70">
+                  由金融数据检索能力取日线、落成
+                  <span className="font-mono"> data/raw/&lt;code&gt;.md</span>（标的池 + 指数
+                  <span className="font-mono"> 000001</span>），再
+                  <span className="font-mono"> holdwell data ingest --code 510300 --file data/raw/510300.md</span>
+                </div>
+              </li>
+              <li>
+                <span className="font-semibold">3. 回放并出图</span>
+                <div className="opacity-70">
+                  <span className="font-mono">holdwell replay --from 2026-W40 --weeks 9 --snapshot &lt;asOf&gt;</span>
+                  →<span className="font-mono"> holdwell report export</span> → 刷新本页
+                </div>
+              </li>
+            </ol>
+            <div className="text-[11px] leading-5 opacity-45">
+              没有真实行情只能验链路：data fixture 之后所有命令要加 --allow-synthetic，数字无投资含义。
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
   const dragCount = Object.keys(positions).length;
 
   return (
@@ -336,7 +378,7 @@ export default function App() {
           />
 
           <CanvasNode id="index" rect={rectOf("index")} onMove={onMove}>
-            <IndexCard day={day} days={days} onPct={setIndexPct} />
+            <IndexCard index={data.index} day={day} days={days} onPct={setIndexPct} />
           </CanvasNode>
 
           <CanvasNode id="leaderboard" rect={rectOf("leaderboard")} onMove={onMove}>

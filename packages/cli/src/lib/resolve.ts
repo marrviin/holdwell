@@ -57,7 +57,12 @@ export async function resolveStrategy(
   const entries = listStrategyDirs();
   const hit = entries.find((e) => e.dir === key || e.id === key);
   if (!hit) {
-    throw new CliError(`未知策略 "${key}"，可选: ${entries.map((e) => e.dir).join(', ') || '(空)'}`);
+    throw new CliError(
+      entries.length
+        ? `未知策略 "${key}"，可选: ${entries.map((e) => e.dir).join(', ')}`
+        : `未知策略 "${key}"：当前还没有策略，先 holdwell strategy scaffold（或按 holdwell 技能创建）`,
+      4,
+    );
   }
   const cached = cache.get(`${hit.dir}:${variant}`);
   if (cached) return cached;
