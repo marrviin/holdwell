@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1440px;overflow:hidden}
+  body{background:#030407;color:#eef1f6;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+
+  .aura{position:absolute;inset:0;
+    background:
+      radial-gradient(760px 520px at 8% -12%,rgba(230,60,55,.16),transparent 62%),
+      radial-gradient(700px 520px at 102% 108%,rgba(20,180,130,.14),transparent 62%),
+      radial-gradient(500px 400px at 88% 0%,rgba(240,180,70,.08),transparent 60%)}
+  .mesh{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.026) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px);
+    background-size:54px 54px;
+    -webkit-mask-image:radial-gradient(circle at 50% 34%,#000 22%,transparent 80%)}
+  .scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+
+  /* ---------- HUD 顶栏 ---------- */
+  .hud{position:absolute;left:40px;right:40px;top:34px;display:flex;justify-content:space-between;align-items:flex-end}
+  .hud .l{display:flex;align-items:baseline;gap:14px}
+  .hud h1{font-size:26px;font-weight:600;letter-spacing:2px}
+  .hud .tag{font-size:8px;letter-spacing:4.2px;color:#4b525d;font-weight:600;transform:translateY(-2px)}
+  .hud .r{display:flex;align-items:flex-end;gap:18px}
+  .hud .dt{text-align:right;padding-bottom:3px}
+  .hud .dt b{display:block;font-size:12.5px;font-weight:500;color:#aeb6c2;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+  .hud .dt i{display:block;font-style:normal;font-size:8px;color:#464c56;letter-spacing:2px;margin-top:5px}
+  .hud .ratio{font-size:46px;font-weight:600;line-height:.8;letter-spacing:-2.2px;font-variant-numeric:tabular-nums;color:#eab449;text-shadow:0 0 30px rgba(234,180,73,.45)}
+  .hud .ratio s{text-decoration:none;font-size:18px;color:#3d434d;letter-spacing:0;font-weight:500;margin-left:2px}
+
+  .ruler{position:absolute;left:40px;right:40px;top:100px;height:9px;border-top:1px solid rgba(255,255,255,.07)}
+  .ruler i{position:absolute;top:0;width:1px;height:4px;background:rgba(255,255,255,.13)}
+  .ruler i:nth-child(5n+1){height:7px;background:rgba(255,255,255,.26)}
+
+  .dist{position:absolute;left:40px;right:40px;top:118px;height:4px;display:flex;gap:2px}
+  .dist i{height:100%;border-radius:1px}
+
+  /* ---------- 盘面 ---------- */
+  .map{position:absolute;left:40px;top:138px;width:1000px;height:1150px}
+  .tile{position:absolute;border-radius:4px;overflow:hidden;padding:0;background-clip:padding-box}
+  .tile .in{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px 18px}
+  .bloom{position:absolute;inset:-8%;border-radius:22px;filter:blur(46px);opacity:.42;z-index:0}
+  .tile .scanline{position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px);opacity:.9}
+  .tile .glowline{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);opacity:.75}
+  .tile .hd{display:flex;align-items:center;gap:9px;z-index:3}
+  .tile .nm{font-size:15px;font-weight:560;letter-spacing:.8px;color:rgba(255,255,255,.97)}
+  .tile .cd{font-size:8.5px;letter-spacing:1.4px;color:rgba(255,255,255,.3);font-variant-numeric:tabular-nums}
+  .tile .wt{margin-left:auto;font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.34);font-variant-numeric:tabular-nums;margin-right:44px}
+  .tile .body{flex:1;display:flex;flex-direction:column;justify-content:center;z-index:3}
+  .tile .ch{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:#fff;line-height:.88;letter-spacing:-.02em;text-shadow:0 2px 26px rgba(0,0,0,.35)}
+  .tile .ch s{text-decoration:none;font-size:.3em;letter-spacing:0;opacity:.7;margin-left:1px;font-weight:500;vertical-align:.42em}
+  .tile .sub{margin-top:11px;font-size:9.5px;color:rgba(255,255,255,.42);letter-spacing:.4px;font-variant-numeric:tabular-nums}
+  .tile .foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:9px;color:rgba(255,255,255,.32);letter-spacing:.5px;z-index:3;font-variant-numeric:tabular-nums}
+  .tile svg.sp{position:absolute;left:0;right:0;bottom:0;width:100%;z-index:1;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 42%)}
+
+  /* 通过 */
+  .tile.ok{box-shadow:0 0 0 1.2px rgba(240,190,80,.9) inset,0 0 44px -8px rgba(240,190,80,.55),0 0 110px -26px rgba(240,190,80,.4),inset 0 0 90px rgba(255,210,120,.07)}
+  .tile.ok .rank{position:absolute;right:14px;top:14px;z-index:4;display:flex;align-items:center;gap:5px}
+  .tile.ok .rank b{font-size:8px;letter-spacing:1.6px;color:#f0c25c;font-weight:600}
+  .tile.ok .rank u{text-decoration:none;width:5px;height:5px;border-radius:50%;background:#f0c25c;box-shadow:0 0 10px #f0c25c}
+  /* 淘汰 */
+  .tile.no{box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;filter:saturate(.62) brightness(.86)}
+  .tile.no .veil{position:absolute;inset:0;background:rgba(6,8,12,.14);z-index:2}
+  .tile.no .dots{position:absolute;inset:0;z-index:2;
+    background-image:radial-gradient(rgba(255,255,255,.09) .8px,transparent .8px);background-size:7px 7px;opacity:.5}
+  .tile.no .nm,.tile.no .ch,.tile.no .sub,.tile.no .foot,.tile.no .cd{color:rgba(255,255,255,.52)}
+  .tile.no .ch{text-shadow:none}
+  .tile.no .x{position:absolute;right:14px;top:14px;z-index:4;font-size:9px;letter-spacing:1.5px;color:#7b828d}
+
+  /* ---------- HUD 底栏 ---------- */
+  .bot{position:absolute;left:40px;right:40px;bottom:34px}
+  .rules{display:flex;gap:0;margin-bottom:13px;font-size:9px;color:#666d78;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+  .rules span{padding:0 15px;border-left:1px solid rgba(255,255,255,.09)}
+  .rules span:first-child{padding-left:0;border-left:0}
+  .rules b{color:#cdd3dc;font-weight:560;margin-left:5px}
+  .rules em{font-style:normal;color:#3f454f;margin-right:8px;letter-spacing:1.5px;font-size:8px}
+  .line{display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#454b55;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:12px;align-items:center}
+  .legend s{text-decoration:none;display:flex;align-items:center;gap:5px}
+  .legend u{text-decoration:none;width:14px;height:5px;border-radius:1px;display:block}
+</style>
+</head>
+<body>
+<div class="aura"></div><div class="mesh"></div><div class="scan"></div>
+
+<div class="hud">
+  <div class="l"><h1>选股盘面</h1><span class="tag">PULSE / BOARD</span></div>
+  <div class="r">
+    <div class="dt"><b>2026-11-30 收盘</b><i>UNIVERSE · ETF-CORE</i></div>
+    <div class="ratio">7<s>/11</s></div>
+  </div>
+</div>
+
+<div class="ruler" id="ruler"></div>
+<div class="dist" id="dist"></div>
+<div class="map" id="map"></div>
+
+<div class="bot">
+  <div class="rules">
+    <span><em>R1</em>20日均成交额<b>≥ 4亿</b></span>
+    <span><em>R2</em>20日动量<b>&gt; 0</b></span>
+    <span><em>R3</em>20日波动<b>≤ 45%</b></span>
+    <span><em>R4</em>上限<b>20 只</b></span>
+  </div>
+  <div class="line">
+    <div class="legend">
+      <s><u style="background:linear-gradient(90deg,#5c1414,#e33b31)"></u>涨</s>
+      <s><u style="background:#1d2027"></u>平 ±0.3%</s>
+      <s><u style="background:linear-gradient(90deg,#0a5743,#16ad81)"></u>跌</s>
+      <s style="color:#eab449">◈ 金边 = 通过筛选</s>
+    </div>
+    <div>面积 ∝ 成交额 · 点阵 = 被淘汰 · 行情 2026-11-30 收盘</div>
+  </div>
+</div>
+
+<script>
+const tiles = [{"code": "159915", "name": "创业板ETF", "chg": 3.48, "amt": 225.6, "ok": true, "reason": "", "rank": 1, "x": 0, "y": 0, "w": 525.0, "h": 605.0, "ma": 1.8, "mom": 4.6, "vol": 29}, {"code": "588000", "name": "科创50", "chg": 3.59, "amt": 188.1, "ok": true, "reason": "", "rank": 2, "x": 525.0, "y": 0, "w": 475.0, "h": 605.0, "ma": 2.2, "mom": 5.1, "vol": 33}, {"code": "518880", "name": "黄金ETF", "chg": 0.01, "amt": 41.1, "ok": true, "reason": "", "rank": 6, "x": 0, "y": 605.0, "w": 228.4, "h": 545.0, "ma": 0.4, "mom": 1.2, "vol": 18}, {"code": "512480", "name": "半导体", "chg": 10.05, "amt": 22.8, "ok": true, "reason": "", "rank": 3, "x": 228.4, "y": 605.0, "w": 323.1, "h": 278.7, "ma": 9.4, "mom": 18.7, "vol": 41}, {"code": "512880", "name": "证券ETF", "chg": -0.4, "amt": 21.0, "ok": false, "reason": "动量 -2.1%", "rank": 0, "x": 228.4, "y": 883.7, "w": 323.1, "h": 266.3, "ma": -1.6, "mom": -2.1, "vol": 26}, {"code": "512760", "name": "芯片ETF", "chg": 10.02, "amt": 8.5, "ok": true, "reason": "", "rank": 4, "x": 551.6, "y": 605.0, "w": 172.1, "h": 304.0, "ma": 9.1, "mom": 19.4, "vol": 44}, {"code": "512690", "name": "酒ETF", "chg": -0.23, "amt": 5.7, "ok": false, "reason": "动量 -0.8%", "rank": 0, "x": 723.7, "y": 605.0, "w": 276.3, "h": 152.0, "ma": -2.4, "mom": -0.8, "vol": 22}, {"code": "513100", "name": "纳指ETF", "chg": 2.56, "amt": 5.7, "ok": true, "reason": "", "rank": 5, "x": 723.7, "y": 757.0, "w": 276.3, "h": 152.0, "ma": 3.1, "mom": 6.8, "vol": 24}, {"code": "512660", "name": "军工ETF", "chg": 3.9, "amt": 5.3, "ok": true, "reason": "", "rank": 7, "x": 551.6, "y": 909.0, "w": 167.5, "h": 241.0, "ma": 1.2, "mom": 3.4, "vol": 31}, {"code": "512010", "name": "医药ETF", "chg": -0.26, "amt": 3.9, "ok": false, "reason": "成交额 3.9亿 < 4亿", "rank": 0, "x": 719.0, "y": 909.0, "w": 141.5, "h": 241.0, "ma": -3.8, "mom": -4.2, "vol": 27}, {"code": "159928", "name": "消费ETF", "chg": 0.0, "amt": 3.8, "ok": false, "reason": "动量 -0.5%", "rank": 0, "x": 860.5, "y": 909.0, "w": 139.5, "h": 241.0, "ma": -1.9, "mom": -0.5, "vol": 19}];
+const map = document.getElementById('map');
+
+// 顶部刻度尺
+document.getElementById('ruler').innerHTML =
+  Array.from({length:41},(_,i)=>`<i style="left:${i*25}px"></i>`).join('');
+
+function heat(chg){
+  const a = Math.abs(chg);
+  if (a < 0.3) return 'linear-gradient(158deg,#232730 0%,#12141a 100%)';
+  const t = Math.min(a/10, 1);
+  if (chg > 0){
+    const r = Math.round(92 + t*150), g = Math.round(18 + t*42), b = Math.round(18 + t*32);
+    const r2 = Math.round(r*.42), g2 = Math.round(g*.5), b2 = Math.round(b*.55);
+    return `linear-gradient(158deg,rgb(${r},${g},${b}) 0%,rgb(${r2},${g2},${b2}) 100%)`;
+  }
+  const r = Math.round(9 + t*14), g = Math.round(86 + t*95), b = Math.round(66 + t*65);
+  const r2 = Math.round(r*.5), g2 = Math.round(g*.45), b2 = Math.round(b*.45);
+  return `linear-gradient(158deg,rgb(${r},${g},${b}) 0%,rgb(${r2},${g2},${b2}) 100%)`;
+}
+
+function spark(t){
+  const n=30, W=100, H=100;
+  let seed = parseInt(t.code,10)||7;
+  const rnd=()=> (seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  let v=0, pts=[];
+  for(let i=0;i<n;i++){ v += (rnd()-0.47)*0.3 + (t.chg/100)*(i/n)*0.6; pts.push(v); }
+  const mn=Math.min(...pts), mx=Math.max(...pts), rg=(mx-mn)||1;
+  const d = pts.map((p,i)=>`${i?'L':'M'}${(i/(n-1)*W).toFixed(2)},${(H-((p-mn)/rg)*H*0.7-H*0.15).toFixed(2)}`).join(' ');
+  const c = t.chg>=0?'rgba(255,170,160,.55)':'rgba(130,235,200,.55)';
+  return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${Math.min(t.h*0.66,460)}px;opacity:.62">
+    <path d="${d} L${W},${H} L0,${H} Z" fill="${t.chg>=0?'rgba(255,110,100,.10)':'rgba(60,200,155,.10)'}"/>
+    <path d="${d}" fill="none" stroke="${c}" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+let ups=0,downs=0,flats=0;
+tiles.forEach(t=>{ if(Math.abs(t.chg)<0.3) flats++; else if(t.chg>0) ups++; else downs++ });
+document.getElementById('dist').innerHTML =
+  `<i style="width:${ups/tiles.length*100}%;background:linear-gradient(90deg,#7a1a1a,#e33b31)"></i>
+   <i style="width:${flats/tiles.length*100}%;background:#2a2f38"></i>
+   <i style="width:${downs/tiles.length*100}%;background:linear-gradient(90deg,#0a5743,#16ad81)"></i>`;
+
+const TOT = tiles.reduce((a,b)=>a+b.amt,0);
+function fmt(chg){ const a=Math.abs(chg).toFixed(2); return (chg>0?'+':chg<0?'-':'')+a; }
+
+map.innerHTML = tiles.map(t=>{
+  const s = Math.sqrt(t.w*t.h);
+  const big = s>470, tall = t.h/t.w>1.7, mid = s>330, tiny = s<=230;
+  const txt = fmt(t.chg);
+  const len = txt.length + 0.4;           // 含 %
+  const byW = (t.w-56) / (len*0.74);
+  const byH = (t.h-4) * 0.46;
+  const chs = Math.max(20, Math.min(big?180:mid?112:72, byW, byH));
+  const pad = tiny?10:16;
+  const showSub = t.h>210 && t.w>150;
+  const showFoot = t.h>150 && t.w>130;
+  const bodyStyle = big ? 'justify-content:flex-start;padding-top:4%' : (tall ? 'justify-content:center' : '');
+  const base = t.chg>=0.3 ? `rgba(${Math.min(240,90+Math.abs(t.chg)*14)},40,34,` : Math.abs(t.chg)<0.3 ? 'rgba(70,80,95,' : 'rgba(16,160,120,';
+  return `<div class="tile ${t.ok?'ok':'no'}" style="left:${t.x}px;top:${t.y}px;width:${t.w-4}px;height:${t.h-4}px;background:${heat(t.chg)}">
+    <i class="bloom" style="background:${base}${Math.abs(t.chg)<0.3?'0.12':'0.30'})"></i>
+    ${t.ok?spark(t):''}
+    ${t.ok?'':'<i class="veil"></i><i class="dots"></i>'}
+    <i class="scanline"></i>
+    <i class="glowline"></i>
+    <div class="in" style="padding:${pad}px ${pad+2}px">
+      <div class="hd"><span class="nm" style="font-size:${tiny?10.5:big?24:mid?17:14}px">${t.name}</span>${t.w>160?`<span class="cd">${t.code}</span>`:''}${big?`<span class="wt">权重 ${(t.amt/TOT*100).toFixed(1)}%</span>`:''}</div>
+      <div class="body" style="${bodyStyle}">
+        <div class="ch" style="font-size:${chs}px">${txt}${t.w>150?'<s>%</s>':''}</div>
+        ${showSub?`<div class="sub">距MA20 ${t.ma>0?'+':''}${t.ma}% · 动量 ${t.mom>0?'+':''}${t.mom}%</div>`:''}
+      </div>
+      ${showFoot?`<div class="foot"><span>${t.ok?'成交 '+t.amt+'亿':'<span style="color:rgba(255,255,255,.55)">✕ '+t.reason+'</span>'}</span><span>${t.ok?'波动 '+t.vol+'%':''}</span></div>`:''}
+    </div>
+    ${t.ok?`<div class="rank"><b>${String(t.rank).padStart(2,'0')}</b><u></u></div>`:`<div class="x">OUT</div>`}
+  </div>`;
+}).join('');
+
+</script>
+</body>
+</html>

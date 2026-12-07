@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1440px;overflow:hidden}
+  body{background:#05060a;color:#e9ecf2;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+  .bg{position:absolute;inset:0;background:
+      radial-gradient(900px 640px at 12% -10%,rgba(180,45,45,.08),transparent 60%),
+      radial-gradient(780px 580px at 110% 108%,rgba(14,125,95,.08),transparent 60%)}
+  .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(circle at 50% 36%,#000 26%,transparent 84%)}
+
+  .head{position:absolute;left:40px;right:40px;top:36px;display:flex;justify-content:space-between;align-items:flex-start}
+  .t1{font-size:21px;font-weight:600;letter-spacing:.4px}
+  .t1 em{font-style:normal;font-size:8px;letter-spacing:3.4px;color:#575d68;display:block;margin-top:9px;font-weight:500}
+  .t2{text-align:right;padding-top:1px}
+  .date{font-size:13px;font-weight:500;color:#a7adba;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+  .pass{margin-top:7px;font-size:10px;color:#6a717c}
+  .pass b{color:#e9b449;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .bar{position:absolute;left:40px;right:40px;top:98px;height:3px;border-radius:2px;display:flex;overflow:hidden;gap:2px}
+  .bar i{height:100%;border-radius:2px}
+
+  .map{position:absolute;left:40px;top:116px;width:1000px;height:1206px;display:grid;grid-template-columns:repeat(4,244px);grid-template-rows:repeat(3,398px);gap:8px}
+
+  .tile{position:relative;border-radius:8px;overflow:hidden;padding:14px 15px 13px;display:flex;flex-direction:column;justify-content:center;border:1px solid rgba(255,255,255,.05)}
+  .tile .hd{display:flex;flex-direction:column;gap:3px;z-index:2;position:absolute;left:15px;top:14px}
+  .tile .nm{font-size:13.5px;font-weight:530;letter-spacing:.4px;color:rgba(255,255,255,.95)}
+  .tile .cd{font-size:8.5px;color:rgba(255,255,255,.32);font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .tile .ch{font-size:34px;font-weight:600;line-height:.9;letter-spacing:-1.4px;color:#fff;font-variant-numeric:tabular-nums;z-index:2}
+  .tile .ch small{font-size:14px;font-weight:500;letter-spacing:0;margin-left:1px;opacity:.75}
+  .tile .ch{display:flex;flex-direction:column;gap:11px;margin-top:2px}
+  .tile .meta{font-size:9px;color:rgba(255,255,255,.4);letter-spacing:.2px;font-variant-numeric:tabular-nums;display:flex;gap:7px;align-items:center}
+  .tile .meta s{text-decoration:none;color:rgba(255,255,255,.18)}
+  .tile .ft{font-size:9px;color:rgba(255,255,255,.36);letter-spacing:.2px;z-index:2;position:absolute;left:15px;bottom:13px;right:15px}
+  .spark{position:absolute;left:15px;right:15px;bottom:40px;height:74px;z-index:1;opacity:.42}
+  .tile .ft .why{color:rgba(255,255,255,.5)}
+
+  .tile.ok{border:1.3px solid rgba(232,178,72,.66);box-shadow:0 0 24px rgba(232,178,72,.10),inset 0 1px 0 rgba(255,255,255,.06)}
+  .tile.ok:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.5px;background:linear-gradient(180deg,#f0c463,#a9761f);z-index:3}
+  .tile.no{filter:saturate(.36) brightness(.8)}
+  .tile.no:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.13) 0 5px,transparent 5px 12px);z-index:1}
+
+.gloss{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 42%,transparent 70%);pointer-events:none;z-index:2}
+  .mk{position:absolute;right:11px;top:11px;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8.5px;z-index:4;font-weight:600}
+  .mk.ok{background:rgba(232,178,72,.13);border:1px solid rgba(232,178,72,.42);color:#f0c463}
+  .mk.no{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);color:#8a919c}
+
+  .note{position:relative;border-radius:8px;padding:16px 15px 15px;background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column}
+  .note h4{font-size:10.5px;font-weight:540;color:#c3c9d2;letter-spacing:.6px;margin-bottom:11px}
+  .note .row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.055);font-size:9.5px}
+  .note .row:last-child{border-bottom:0}
+  .note .row .l{color:#8d949f}
+  .note .row .r{color:#b9737a;font-size:8.5px;letter-spacing:.1px}
+  .note .sum{font-size:9px;color:#5c626d;letter-spacing:.2px;margin-top:auto}
+  .note .pbar{height:5px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;margin-bottom:8px}
+  .note .pbar i{display:block;height:100%;background:linear-gradient(90deg,#a9761f,#f0c463);border-radius:3px}
+  .note .pnum{display:flex;justify-content:space-between;margin-bottom:14px;font-variant-numeric:tabular-nums}
+  .note .pnum b{color:#e9b449;font-weight:600;font-size:10px}
+  .note .stat{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:10px;font-variant-numeric:tabular-nums}
+  .note .stat em{font-style:normal;font-size:13px;font-weight:600;margin-right:4px}
+  .note .tip{font-size:8.5px;color:#4e545e}
+
+  .foot{position:absolute;left:40px;right:40px;bottom:40px}
+  .rules{display:flex;gap:7px;margin-bottom:13px}
+  .chip{font-size:9px;padding:5px 9px;border-radius:5px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.06);color:#7f8691;letter-spacing:.2px;white-space:nowrap}
+  .chip b{color:#c4cad3;font-weight:520}
+  .line{display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#525863;letter-spacing:.2px}
+  .legend{display:flex;gap:8px;align-items:center}
+  .sw{width:18px;height:6px;border-radius:1.5px}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="grid"></div>
+
+<div class="head">
+  <div class="t1">选股盘面<em>PULSE BOARD · UNIVERSES</em></div>
+  <div class="t2">
+    <div class="date">2026-11-30 收盘</div>
+    <div class="pass">通过 <b>7</b> / 11 · 池 etf-core</div>
+  </div>
+</div>
+<div class="bar" id="bar"></div>
+<div class="map" id="map"></div>
+
+<div class="foot">
+  <div class="rules">
+    <span class="chip">① 20日均成交额 <b>≥ 4亿</b></span>
+    <span class="chip">② 20日动量 <b>&gt; 0</b></span>
+    <span class="chip">③ 20日年化波动 <b>≤ 45%</b></span>
+    <span class="chip">④ 上限 <b>20 只</b> · 按动量降序</span>
+  </div>
+  <div class="line">
+    <div class="legend">
+      <span class="sw" style="background:linear-gradient(90deg,#8f2222,#c0392b)"></span>涨
+      <span class="sw" style="background:#333942"></span>平 ±0.3%
+      <span class="sw" style="background:linear-gradient(90deg,#0f7a5c,#1c9c78)"></span>跌
+      <span style="margin-left:9px;color:#e9b449">▌金边 = 通过筛选</span>
+    </div>
+    <div>块面积等权 · 斜纹 = 未通过 · 行情 2026-11-30 收盘，20 日指标为示意</div>
+  </div>
+</div>
+
+<script>
+const tiles = [{"code": "159915", "name": "创业板ETF", "chg": 3.48, "amt": 225.6, "ok": true, "reason": "", "ma": 1.8, "mom": 4.6, "vol": 29}, {"code": "588000", "name": "科创50", "chg": 3.59, "amt": 188.1, "ok": true, "reason": "", "ma": 2.2, "mom": 5.1, "vol": 33}, {"code": "518880", "name": "黄金ETF", "chg": 0.01, "amt": 41.1, "ok": true, "reason": "", "ma": 0.4, "mom": 1.2, "vol": 18}, {"code": "512480", "name": "半导体", "chg": 10.05, "amt": 22.8, "ok": true, "reason": "", "ma": 9.4, "mom": 18.7, "vol": 41}, {"code": "512880", "name": "证券ETF", "chg": -0.4, "amt": 21.0, "ok": false, "reason": "动量 -2.1%", "ma": -1.6, "mom": -2.1, "vol": 26}, {"code": "512760", "name": "芯片ETF", "chg": 10.02, "amt": 8.5, "ok": true, "reason": "", "ma": 9.1, "mom": 19.4, "vol": 44}, {"code": "512690", "name": "酒ETF", "chg": -0.23, "amt": 5.7, "ok": false, "reason": "动量 -0.8%", "ma": -2.4, "mom": -0.8, "vol": 22}, {"code": "513100", "name": "纳指ETF", "chg": 2.56, "amt": 5.7, "ok": true, "reason": "", "ma": 3.1, "mom": 6.8, "vol": 24}, {"code": "512660", "name": "军工ETF", "chg": 3.9, "amt": 5.3, "ok": true, "reason": "", "ma": 1.2, "mom": 3.4, "vol": 31}, {"code": "512010", "name": "医药ETF", "chg": -0.26, "amt": 3.9, "ok": false, "reason": "成交额 3.9亿 < 4亿", "ma": -3.8, "mom": -4.2, "vol": 27}, {"code": "159928", "name": "消费ETF", "chg": 0.0, "amt": 3.8, "ok": false, "reason": "动量 -0.5%", "ma": -1.9, "mom": -0.5, "vol": 19}];
+const map = document.getElementById('map');
+
+function color(chg){
+  const a = Math.abs(chg);
+  if (a < 0.3) return 'linear-gradient(158deg,#3a4049,#242830)';
+  if (chg > 0){
+    if (a >= 5) return 'linear-gradient(158deg,#c9423c,#7d1d1d)';
+    if (a >= 2) return 'linear-gradient(158deg,#ab3535,#6d1c1c)';
+    return 'linear-gradient(158deg,#872a2a,#551919)';
+  }
+  if (a >= 1) return 'linear-gradient(158deg,#1a8564,#0d4536)';
+  return 'linear-gradient(158deg,#186a53,#0f4032)';
+}
+
+let ups=0,downs=0,flats=0;
+tiles.forEach(t=>{ if(Math.abs(t.chg)<0.3) flats++; else if(t.chg>0) ups++; else downs++ });
+document.getElementById('bar').innerHTML =
+  `<i style="width:${ups/tiles.length*100}%;background:linear-gradient(90deg,#8f2222,#c0392b)"></i>
+   <i style="width:${flats/tiles.length*100}%;background:#333942"></i>
+   <i style="width:${downs/tiles.length*100}%;background:linear-gradient(90deg,#0f7a5c,#1c9c78)"></i>`;
+
+function spark(t){
+  const W=216,H=74,n=26;
+  let seed = parseInt(t.code,10)||1;
+  const rnd = ()=> (seed = (seed*1103515245+12345)%2147483648)/2147483648;
+  let v=0, pts=[];
+  for(let i=0;i<n;i++){
+    v += (rnd()-0.48)*0.32 + (t.mom/100)*(i/n)*0.55;
+    pts.push(v);
+  }
+  const mn=Math.min(...pts), mx=Math.max(...pts), rng=(mx-mn)||1;
+  const d = pts.map((p,i)=>{
+    const x = i/(n-1)*W;
+    const y = H - ((p-mn)/rng)*(H*0.78) - H*0.11;
+    return `${i?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const c = t.chg>=0 ? 'rgba(255,150,150,.9)' : 'rgba(120,220,190,.9)';
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <path d="${d} L${W},${H} L0,${H} Z" fill="${t.chg>=0?'rgba(255,120,120,.10)':'rgba(80,200,160,.10)'}"/>
+    <path d="${d}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
+const out = tiles.filter(t=>!t.ok);
+map.innerHTML = tiles.map(t=>`
+  <div class="tile ${t.ok?'ok':'no'}" style="background:${color(t.chg)}">
+    <i class="gloss"></i>${t.ok||true?spark(t):''}
+    <div class="hd"><span class="nm">${t.name}</span><span class="cd">${t.code}</span></div>
+    <div class="ch"><div>${t.chg>0?'+':''}${t.chg.toFixed(2)}<small>%</small></div>
+      <div class="meta">距MA20 ${t.ma>0?'+':''}${t.ma}%<s>·</s>20日动量 ${t.mom>0?'+':''}${t.mom}%</div></div>
+    <div class="ft">${t.ok?'成交 '+t.amt+'亿 <s>·</s> 波动 '+t.vol+'%':'<span class="why">✕ '+t.reason+'</span>'}</div>
+    <div class="mk ${t.ok?'ok':'no'}">${t.ok?'✓':'✕'}</div>
+  </div>`).join('') + `
+  <div class="note">
+    <div>
+      <h4>今日淘汰 · ${out.length} 只</h4>
+      ${out.map(o=>`<div class="row"><span class="l">${o.name}</span><span class="r">${o.reason}</span></div>`).join('')}
+    </div>
+    <div class="sum">
+      <div class="pbar"><i style="width:${(tiles.filter(t=>t.ok).length/tiles.length*100).toFixed(0)}%"></i></div>
+      <div class="pnum"><span>通过率 <b>${(tiles.filter(t=>t.ok).length/tiles.length*100).toFixed(0)}%</b></span><span>上一日 55%</span></div>
+      <div class="stat">
+        <span><em style="color:#e06060">${tiles.filter(t=>t.chg>=3).length}</em>大涨</span>
+        <span><em style="color:#c97070">${tiles.filter(t=>t.chg>0.3&&t.chg<3).length}</em>上涨</span>
+        <span><em style="color:#8a919c">${tiles.filter(t=>Math.abs(t.chg)<=0.3).length}</em>平</span>
+        <span><em style="color:#4fae8e">${tiles.filter(t=>t.chg<-0.3).length}</em>下跌</span>
+      </div>
+      <div class="tip">连续 3 日未通过 → 自动移出候选池</div>
+    </div>
+  </div>`;
+</script>
+</body>
+</html>

@@ -13,4 +13,12 @@ export default defineConfig({
   server: {
     port: 8090,
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        pulse: path.resolve(__dirname, "pulse.html"),
+      },
+    },
+  },
 });

@@ -1,7 +1,7 @@
 ---
 name: holdwell
 version: 2.0.0
-description: "holdwell 策略单工具的元技能，四件事都从这里进：①从可证伪假设出发造一个新策略（strategies/<id>-<slug>/ 五件套 + validate/dry build/12 周回放三重门禁）；②查询、改参数、改标的池、重跑门禁已有策略；③把回放结果上观测台画布并导出 3:4 视频；④补行情数据、看 doctor 诊断。用户说“加一个策略 / 写个新信号 / 回测这个想法”走①；说“s03 现在什么参数 / 帮我调一下阈值 / 这只票为什么没选上”走②；说“上画布 / 看看卡片 / 导个视频 / 版式不对”走③；说“数据缺了 / doctor 报错 / 灌一批行情”走④。"
+description: "holdwell 策略单工具的元技能，五件事都从这里进：①从可证伪假设出发造一个新策略（strategies/<id>-<slug>/ 五件套 + validate/dry build/12 周回放三重门禁）；②查询、改参数、改标的池、重跑门禁已有策略；③把回放结果上观测台画布并导出 3:4 视频；④做选股：建候选池 + 写筛选规则 + 出选股结果，并上独立的「选股盘面」看板（8091）导出 3:4 视频；⑤补行情数据、看 doctor 诊断。用户说“加一个策略 / 写个新信号 / 回测这个想法”走①；说“s03 现在什么参数 / 帮我调一下阈值 / 这只票为什么没选上”走②；说“上画布 / 看看卡片 / 导个视频 / 版式不对”走③；说“帮我选股 / 筛一批票 / 建个选股池 / 盘面 / treemap / 看哪只没过”走④；说“数据缺了 / doctor 报错 / 灌一批行情”走⑤。"
 metadata:
   requires:
     bins: ["node", "python3"]
@@ -53,6 +53,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 | 「帮我创建一个投资策略，规则是 ETF 动量轮动，回测两个月」 | 上面七步全走 | 1 张策略卡 + 回放四数 + 画布地址 | 10–20 分钟（取决于数据检索次数） |
 | 「帮我装 holdwell，先看看观测台长什么样」 | 装 CLI → `holdwell dashboard` | `http://127.0.0.1:8090`，**空画布 + 建策略引导**（包里没有演示卡） | 30 秒 |
 | 「先跑个能看的」 | `holdwell demo`（内置演示策略 + 合成行情，一条命令走完出单/9 周回放/导出） | 1 张卡 + 可直接 `holdwell dashboard` 看画布导出 | 1 分钟 |
+| 「帮我选股：候选池是这几只 ETF，规则是 20 日动量 > 0 且成交额过 2 亿」 | 建 csv → 写 screen.yaml → `screen run` → `screen replay` → `pulse` | `http://127.0.0.1:8091` 的 treemap 盘面，可导 3:4 视频 | 5–10 分钟 |
 | 「没有真实数据，要自己搭链路」 | `data fixture` → `scaffold`（池子改成快照里真有的代码）→ 后续每条命令加 `--allow-synthetic` | 1 张卡，所有数字带「合成、无投资含义」 | 5 分钟 |
 
 三个容易被误解的点：`dashboard` 不带演示策略（空画布是正常的）；`data fixture` 之后默认拒绝（必须 `--allow-synthetic`）；8 张卡是画布硬上限。
@@ -64,6 +65,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 | 加一个策略 / 写个新信号 / 回测这个想法 / 把 XX 做成策略 | 造新策略 | `references/strategy-create.md` |
 | s03 现在什么参数 / 帮我调阈值 / 这只票为什么没选上 / 改下池子 / 重新验一遍 | 管已有策略 | `references/strategy-manage.md` |
 | 上画布 / 看看卡片 / 导个 3:4 视频 / 时间轴不齐 / 卡片掉出画框 | 上画布与出片 | `references/board.md` |
+| 帮我选股 / 筛一批票 / 建个选股池 / 看哪只没过规则 / 盘面 / 热力图 | 选股与盘面 | `references/screen.md` |
 | 数据缺了 / 灌一批行情 / 某只票没数据 | 取行情数据 | `references/data-acquire.md` → `references/strategy-manage.md` 的「改标的池」 |
 
 两件事落在同一句里（“加个策略然后上画布看”）就按顺序做两条，先跑完门禁再上画布。
@@ -108,6 +110,7 @@ holdwell strategy list     # 策略数与画布卡片数一致
 - `references/data-acquire.md` — 怎么用金融数据检索能力取日线、区间怎么定、三级校验、禁止编价格，以及**多条策略怎么共用一份快照**（按 as-of 存、按代码共享、不重复灌）。
 - `references/strategy-manage.md` — 查/改已有策略：describe 看什么字段、改参数与改池子的步骤、重跑门禁。
 - `references/board.md` — 上画布与导 3:4 视频：三步命令、三个会踩的点、四条验收。
+- `references/screen.md` — 选股与选股盘面：候选池 csv、screen.yaml 的 12 个字段与算子、run/explain/replay、`pulse` 盘面（8091）、`--write-universe` 接进策略、六个会踩的坑。
 - `references/api-contract.md` — `StrategyContext` / `Selection` / `DraftInstruction` 全字段、买入预算模板、校验会怎么拒你。
 - `references/pitfalls.md` — 已踩过的坑清单（重复 K 线、ETF 无 OHLC、整数手、空单、日期越界）。
 - `references/worked-example.md` — s01 从假设到代码的逐段拆解，套模板时照这个来。

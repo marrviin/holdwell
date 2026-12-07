@@ -12,6 +12,8 @@ import { cmdDoctor } from './commands/doctor.js';
 import { cmdDashboard } from './commands/dashboard.js';
 import { cmdInit } from './commands/init.js';
 import { cmdDemo } from './commands/demo.js';
+import { cmdScreen } from './commands/screen.js';
+import { cmdPulse } from './commands/pulse.js';
 
 const HELP = `holdwell — 策略单操盘工具
 
@@ -26,7 +28,9 @@ ${[
   ['replay --from 2026-W37 --weeks 12', '回看任意 12 周（共享同一引擎）'],
   ['report export', '导出前端数据'],
   ['strategy list|validate|describe|scaffold', '策略 skill 管理'],
-  ['dashboard --port 8090', '启动前端观测台（运行时注入 cards.json）'],
+  ['screen run|explain|replay|list', '选股筛选：按规则算今天的池子 / 解释为何没进 / 逐日回放'],
+  ['dashboard --port 8090', '启动策略观测台（运行时注入 cards.json）'],
+  ['pulse --port 8091', '启动选股盘面看板（独立于 dashboard，读 .output/pulse/pulse.json）'],
   ['demo [--days 200] [--weeks 9]', '一键跑通演示（合成数据）：init→演示策略→出单→回放→导出画布数据'],
   ['doctor', '环境自检'],
 ].map(([cmd, desc]) => `  ${cmd!.padEnd(46)}${desc}`).join('\n')}
@@ -61,6 +65,8 @@ async function main() {
     report: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdReport(flags)) as never,
     strategy: cmdStrategy as never,
     dashboard: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdDashboard(flags)) as never,
+    screen: cmdScreen as never,
+    pulse: ((_sub: string | null, flags: Record<string, string | boolean>) => cmdPulse(flags)) as never,
     init: cmdInit as never,
   };
 

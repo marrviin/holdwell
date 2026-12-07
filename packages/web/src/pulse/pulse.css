@@ -1,0 +1,568 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+.pb-root {
+  position: relative;
+  background: #030407;
+  color: #eef1f6;
+  font-family: "Geist Variable", ui-sans-serif, -apple-system, "PingFang SC", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  transform-origin: top left;
+}
+
+.pb-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(760px 520px at 8% -12%, rgba(230, 60, 55, 0.16), transparent 62%),
+    radial-gradient(700px 520px at 102% 108%, rgba(20, 180, 130, 0.14), transparent 62%),
+    radial-gradient(500px 400px at 88% 0%, rgba(240, 180, 70, 0.08), transparent 60%);
+}
+.pb-mesh {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.026) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.026) 1px, transparent 1px);
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(circle at 50% 34%, #000 22%, transparent 80%);
+  mask-image: radial-gradient(circle at 50% 34%, #000 22%, transparent 80%);
+}
+
+/* ---------- HUD 顶栏 ---------- */
+.pb-hud {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 34px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.pb-hud-l {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.pb-hud h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  margin: 0;
+}
+.pb-tag {
+  font-size: 8px;
+  letter-spacing: 4.2px;
+  color: #4b525d;
+  font-weight: 600;
+  transform: translateY(-2px);
+}
+.pb-hud-r {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.pb-dt {
+  text-align: right;
+  padding-bottom: 3px;
+}
+.pb-dt b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #aeb6c2;
+  letter-spacing: 0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.pb-dt i {
+  display: block;
+  font-style: normal;
+  font-size: 8px;
+  color: #464c56;
+  letter-spacing: 2px;
+  margin-top: 5px;
+}
+.pb-ratio {
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -2.2px;
+  font-variant-numeric: tabular-nums;
+  color: #eab449;
+  text-shadow: 0 0 30px rgba(234, 180, 73, 0.45);
+}
+.pb-ratio s {
+  text-decoration: none;
+  font-size: 18px;
+  color: #3d434d;
+  letter-spacing: 0;
+  font-weight: 500;
+  margin-left: 2px;
+}
+
+.pb-ruler {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 100px;
+  height: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pb-ruler i {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.13);
+}
+.pb-ruler i:nth-child(5n + 1) {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.pb-dist {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 118px;
+  height: 4px;
+  display: flex;
+  gap: 2px;
+}
+.pb-dist i {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 盘面 ---------- */
+.pb-map {
+  position: absolute;
+}
+.pb-tile {
+  position: absolute;
+  border-radius: 4px;
+  overflow: hidden;
+  background-clip: padding-box;
+  transition:
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 320ms ease;
+}
+.pb-bloom {
+  position: absolute;
+  inset: -8%;
+  border-radius: 22px;
+  filter: blur(46px);
+  opacity: 0.42;
+  z-index: 0;
+}
+.pb-scanline {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
+}
+.pb-glowline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  opacity: 0.75;
+  z-index: 3;
+}
+.pb-spark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 42%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 42%);
+}
+.pb-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 12, 0.14);
+  z-index: 2;
+}
+.pb-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 0.8px, transparent 0.8px);
+  background-size: 7px 7px;
+  opacity: 0.5;
+}
+
+.pb-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+}
+.pb-hd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pb-nm {
+  font-weight: 560;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.97);
+}
+.pb-cd {
+  font-size: 8.5px;
+  letter-spacing: 1.4px;
+  color: rgba(255, 255, 255, 0.3);
+  font-variant-numeric: tabular-nums;
+}
+.pb-wt {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.34);
+  font-variant-numeric: tabular-nums;
+  margin-right: 44px;
+}
+.pb-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pb-ch {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #fff;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.35);
+}
+.pb-ch s {
+  text-decoration: none;
+  font-size: 0.3em;
+  opacity: 0.7;
+  margin-left: 1px;
+  font-weight: 500;
+  vertical-align: 0.42em;
+}
+.pb-sub {
+  margin-top: 11px;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
+}
+.pb-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.32);
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 通过 */
+.pb-tile.pb-ok {
+  box-shadow:
+    0 0 0 2px rgba(242, 192, 84, 0.95) inset,
+    0 0 0 1px rgba(242, 192, 84, 0.85),
+    0 0 42px -2px rgba(240, 190, 80, 0.6),
+    0 0 120px -18px rgba(240, 190, 80, 0.55),
+    inset 0 0 110px rgba(255, 210, 120, 0.1);
+  animation: pb-breathe 3.2s ease-in-out infinite;
+}
+@keyframes pb-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(242,192,84,.85) inset, 0 0 0 1px rgba(242,192,84,.7), 0 0 34px -2px rgba(240,190,80,.45), 0 0 100px -18px rgba(240,190,80,.4), inset 0 0 100px rgba(255,210,120,.07); }
+  50% { box-shadow: 0 0 0 2px rgba(242,192,84,1) inset, 0 0 0 1px rgba(242,192,84,.95), 0 0 56px 0 rgba(240,190,80,.72), 0 0 150px -12px rgba(240,190,80,.6), inset 0 0 130px rgba(255,210,120,.14); }
+}
+.pb-rank {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pb-rank b {
+  font-size: 8px;
+  letter-spacing: 1.6px;
+  color: #f0c25c;
+  font-weight: 600;
+}
+.pb-rank u {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f0c25c;
+  box-shadow: 0 0 10px #f0c25c;
+  animation: pb-pulse 1.8s ease-in-out infinite;
+}
+@keyframes pb-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* 淘汰 */
+.pb-tile.pb-no {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  filter: saturate(0.62) brightness(0.86);
+  opacity: 0.86;
+  transition: opacity 300ms ease, filter 300ms ease;
+}
+.pb-out {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 4;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #7b828d;
+}
+
+/* ---------- HUD 底栏 ---------- */
+.pb-bot {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 34px;
+}
+.pb-rules {
+  display: flex;
+  margin-bottom: 13px;
+  font-size: 9px;
+  color: #7d858f;
+  letter-spacing: 0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.pb-rules span {
+  padding: 0 15px;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+}
+.pb-rules span:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.pb-rules em {
+  font-style: normal;
+  color: #3f454f;
+  margin-right: 8px;
+  letter-spacing: 1.5px;
+  font-size: 8px;
+}
+.pb-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8px;
+  color: #5d646e;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.pb-legend {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.pb-legend s {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pb-legend u {
+  text-decoration: none;
+  width: 14px;
+  height: 5px;
+  border-radius: 1px;
+  display: block;
+}
+
+/* 导出用的静态模式：关掉所有 CSS 动画，交给 canvas 逐帧画 */
+.pb-static * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ================= 页面外壳（只在浏览器里用，不参与导出） ================= */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #05060a;
+}
+body {
+  font-family: "Geist Variable", -apple-system, "PingFang SC", sans-serif;
+  color: #d7dce4;
+  overflow: hidden;
+}
+
+.pa-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(900px 600px at 50% -10%, rgba(60, 80, 130, 0.16), transparent 70%),
+    #05060a;
+}
+
+.pa-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pa-stage > div {
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 40px 120px -30px rgba(0, 0, 0, 0.9);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pa-bar {
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  background: rgba(10, 12, 17, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  position: relative;
+}
+.pa-bar button {
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfd6e0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+  font-family: inherit;
+}
+.pa-bar button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.pa-bar button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pa-export {
+  color: #f0c25c !important;
+  border-color: rgba(240, 194, 92, 0.42) !important;
+  background: rgba(240, 194, 92, 0.1) !important;
+  min-width: 126px;
+}
+.pa-export:hover:not(:disabled) {
+  background: rgba(240, 194, 92, 0.18) !important;
+}
+
+.pa-range {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+.pa-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #eab449;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(234, 180, 73, 0.6);
+}
+
+.pa-date {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6px;
+  color: #9aa3b0;
+  min-width: 138px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pa-date s {
+  text-decoration: none;
+  font-size: 10px;
+  color: #4d545f;
+}
+
+.pa-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.pa-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #eab449, #f7dc8a);
+  transition: width 120ms linear;
+}
+
+.pa-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  color: #8892a0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.pa-empty h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #e6ebf2;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.pa-empty pre {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd3dd;
+  font-family: "Geist Mono Variable", monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.pa-empty code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(240, 194, 92, 0.12);
+  color: #f0c25c;
+  font-family: "Geist Mono Variable", monospace;
+}
