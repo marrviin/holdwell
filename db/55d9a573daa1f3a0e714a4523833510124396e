@@ -1,0 +1,549 @@
+packages/ui/src/hooks/use-mobile.ts
+  s_61390b08abf861::t_e2333afe93ab68 1-19
+packages/ui/src/components/separator.tsx
+  s_61390b08abf861::t_686249435c8e62 2
+  s_61390b08abf861::t_e2333afe93ab68 1,3-22
+packages/desktop/src/renderer/src/settings/main.tsx
+  s_61390b08abf861::t_b8ede5e8945d93 1-10,13-18
+  s_61390b08abf861::t_5f4ca10395e160 11-12
+packages/desktop/src/main/tray-icon.ts
+  s_0ab5d536ba62ea::t_2012dff94f305c 1,3-10
+  s_0ab5d536ba62ea::t_c3f3d03a969111 2
+  s_0ab5d536ba62ea::t_885eb4ff86899c 11-12
+.agents/skills/migrate-radix-to-base/display-misc.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-410
+packages/desktop/src/preload/index.ts
+  s_61390b08abf861::t_0b9113db23fdc3 9-19
+  s_61390b08abf861::t_28e673fbaef1a9 1,3-4
+  s_61390b08abf861::t_e1127ac1dc7508 2,20
+  s_61390b08abf861::t_fd08358ac2ff55 5
+  s_61390b08abf861::t_5823947bc4d92e 6-8
+packages/desktop/electron.vite.config.ts
+  s_61390b08abf861::t_80eca6a273d7a3 15-23
+  s_61390b08abf861::t_fde1d5f0028c14 1-14,24-26
+.agents/skills/shadcn/assets/showcase/state-matrix.tsx
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-72
+packages/desktop/src/renderer/settings.html
+  s_61390b08abf861::t_21374e70ef2ab1 1-4,6-15
+  s_61390b08abf861::t_337a5ed321df06 5
+packages/electron-kit/tsconfig.json
+  s_61390b08abf861::t_f92d9f581136fb 1-4,7-9
+  s_61390b08abf861::t_6858886d0b9d6d 5-6
+packages/electron-kit/src/mcp-server.ts
+  s_61390b08abf861::t_da6f22fee6eba0 1,4
+  s_61390b08abf861::t_f0f148e7c888c5 40
+  s_61390b08abf861::t_8258058b1e1bbb 2-3,6-39,41-173
+  s_61390b08abf861::t_457cc1b892877d 5
+package.json
+  s_61390b08abf861::t_41e4583f6e6aad 14-16
+  s_61390b08abf861::t_dd651aa9526c0c 1-11,17-18
+  s_61390b08abf861::t_1958316905fdc9 12-13
+packages/desktop/tsconfig.web.json
+  s_61390b08abf861::t_afe6485f8620b3 1-12
+packages/electron-kit/src/command-registry.ts
+  s_61390b08abf861::t_187c5002277e8a 1-53
+packages/ui/package.json
+  s_61390b08abf861::t_8a6acd3f1b568f 1-19,21-22,25-36
+  s_61390b08abf861::t_e93e2b7cad5063 23
+  s_61390b08abf861::t_686249435c8e62 24
+  s_0ab5d536ba62ea::t_6c3d883e382bc0 20
+packages/desktop/src/renderer/src/layouts/main-layout.tsx
+  s_61390b08abf861::t_812f08979e900f 17-19
+  s_61390b08abf861::t_46fdd8b7fdc53b 67,70
+  s_61390b08abf861::t_58d47210df8b52 58-59,88-89
+  s_61390b08abf861::t_cfbdad2c5d69df 136-137,154-174
+  s_61390b08abf861::t_f308f15761daa8 2,6-14,23-25,29,31,40-41,127,129-131,134-135,139-141,175-178,180,184-185,187
+  s_61390b08abf861::t_7bac486f8173be 54,56
+  s_61390b08abf861::t_bffeb1cdc9ce3e 91-92,117-118,120
+  s_61390b08abf861::t_8be3126f79bd9a 138,145-146,152
+  s_61390b08abf861::t_1ac09aff3ab95a 42-43,46,60-66,72,74-76,86
+  s_61390b08abf861::t_055da2bd285aff 55,71
+  s_61390b08abf861::t_3d95c3a5a1b5e0 77-85
+  s_61390b08abf861::t_ae68d7599e409a 103-105,122-123,125-126
+  s_61390b08abf861::t_713d8349f16b51 73
+  s_61390b08abf861::t_747c476ab42e65 106,111-115
+  s_61390b08abf861::t_6fbc3c8e35ad94 47-50,52-53
+  s_61390b08abf861::t_ecddcb5c823bf0 90,93-96,99
+  s_61390b08abf861::t_9c00767b68a1bd 4,15,27,128,133
+  s_61390b08abf861::t_1e71e63b69bbaf 142-143
+  s_61390b08abf861::t_c86122f4ea2fbb 144
+  s_61390b08abf861::t_ab6e1c2c697a90 179
+  s_61390b08abf861::t_501f087581c624 181-183
+  s_61390b08abf861::t_26ae523ba9f419 101,109
+  s_61390b08abf861::t_c832e53ed7fd8a 37
+  s_61390b08abf861::t_389a1be9e74d0e 33,35
+  s_61390b08abf861::t_0bc8d3d2ec5fe6 108,110,116,119,121
+  s_61390b08abf861::t_bb792aadae272e 147-148,150-151
+  s_61390b08abf861::t_cfc8594d21bd51 1
+  s_61390b08abf861::t_e3206fe332bced 3
+  s_61390b08abf861::t_9e6cef8fafea62 5
+  s_61390b08abf861::t_002589aee1c167 16
+  s_61390b08abf861::t_ed12e66661cc72 20-22
+  s_61390b08abf861::t_205bf898eb02f7 26
+  s_61390b08abf861::t_8e6c665f1de4ad 28
+  s_61390b08abf861::t_95371fd83c128c 30
+  s_61390b08abf861::t_53176da531b18c 32
+  s_61390b08abf861::t_f235c32f44629f 34
+  s_61390b08abf861::t_4547166e11396c 36
+  s_61390b08abf861::t_f5005115758b1a 38-39
+  s_61390b08abf861::t_fc3ca644118f79 44-45
+  s_61390b08abf861::t_1c1f6c77d717d6 51
+  s_61390b08abf861::t_cb6c682b62ba89 57
+  s_61390b08abf861::t_88ecea5fa8d9ce 68-69
+  s_61390b08abf861::t_fec11c77365f99 87
+  s_61390b08abf861::t_3fee52d9f53fa8 97-98
+  s_61390b08abf861::t_ef2712aa254271 100
+  s_61390b08abf861::t_c3fdb5944d2ef9 102
+  s_61390b08abf861::t_636d7481392b01 107
+  s_61390b08abf861::t_af127dd28bbbba 124
+  s_61390b08abf861::t_b5e20a520d5683 132
+  s_61390b08abf861::t_09037ce8c5b7b3 149
+  s_61390b08abf861::t_7cb0d48b1df1c1 153
+  s_61390b08abf861::t_7bd690aa17d557 186
+packages/desktop/src/main/tray.ts
+  s_0ab5d536ba62ea::t_3e47156d142115 17-19
+  s_0ab5d536ba62ea::t_81b444cc78eb3f 3-8,16,20-23,30,33-36,40,42-43,47-48,51,53
+  s_0ab5d536ba62ea::t_4a2530ed44f399 26
+  s_0ab5d536ba62ea::t_a3bd13e320bba3 15,54-56,59,61,64-74,76,79-80,91-93,96
+  s_0ab5d536ba62ea::t_d5ee80867a40a7 1-2
+  s_0ab5d536ba62ea::t_8d7f3b458581d1 9-14
+  s_0ab5d536ba62ea::t_33008eb45b178e 24-25
+  s_0ab5d536ba62ea::t_a5e8bd897cdbad 27-29
+  s_0ab5d536ba62ea::t_741082f4c2bae9 31-32
+  s_0ab5d536ba62ea::t_4552d2c14819e9 37-39
+  s_0ab5d536ba62ea::t_962bb0eb155347 41
+  s_0ab5d536ba62ea::t_4f39706e71f331 44-46
+  s_0ab5d536ba62ea::t_41bfcb5d31185f 49-50
+  s_0ab5d536ba62ea::t_f8d5d942c9eae7 52
+  s_0ab5d536ba62ea::t_3c229a55a8fedd 57-58
+  s_0ab5d536ba62ea::t_a5c8dd089562d2 60
+  s_0ab5d536ba62ea::t_ea22beb2d0ebd1 62-63
+  s_0ab5d536ba62ea::t_43d17eb1a3ec37 75
+  s_0ab5d536ba62ea::t_d36191da4a94a1 77-78
+  s_0ab5d536ba62ea::t_e30be3a86472da 81-83,88-90
+  s_0ab5d536ba62ea::t_23ef0c2800b010 94-95
+  s_0ab5d536ba62ea::t_7a579aad9daaee 84-87
+docs/MCP.md
+  s_61390b08abf861::t_8622be3f85f62b 2,4-38,41-45,47-48,63-75
+  s_61390b08abf861::t_b553918501fd0a 62
+  s_61390b08abf861::t_039191f43f46cb 49-53,55-60
+  s_61390b08abf861::t_aaf0089994ba6b 1
+  s_61390b08abf861::t_24f12d0d749982 3
+  s_61390b08abf861::t_847b86b4904f34 39-40
+  s_61390b08abf861::t_2f9d2993512b57 46
+  s_61390b08abf861::t_2a2ad542017124 54
+  s_61390b08abf861::t_bed7d2111f6a7a 61
+.agents/skills/shadcn/agents/openai.yml
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-5
+.agents/skills/shadcn/rules/composition.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-222
+.agents/skills/migrate-radix-to-base/wrapper-shapes.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-110
+.agents/skills/shadcn/rules/icons.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-101
+.agents/skills/shadcn/cli.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-291
+CLAUDE.md
+  s_61390b08abf861::t_9d9aa1704463ab 72
+  s_61390b08abf861::t_b0731cdc7390af 50-53
+  s_61390b08abf861::t_d2d64637791fd0 32
+  s_61390b08abf861::t_53a4cc8cf36c7a 1-2,4-24,26-28,31,33-49,54-63,67-68,75-76
+  s_61390b08abf861::t_4f6f209515bcc7 29-30
+  s_0ab5d536ba62ea::t_906b85b76a8f2d 69
+  s_0ab5d536ba62ea::t_7de3cba29c958a 64-66
+  s_61390b08abf861::t_f2f1fd80083f57 70
+  s_61390b08abf861::t_15330cdd474fd8 25
+  s_61390b08abf861::t_cc04f7ff3c4a1e 71
+  s_61390b08abf861::t_1aac4b72222a86 73-74
+  s_61390b08abf861::t_d196de3ef3f3c6 3
+docs/REUSE.md
+  s_61390b08abf861::t_6633c3cb6df037 1-14
+  s_61390b08abf861::t_b3db077a1ac22b 15
+packages/electron-kit/package.json
+  s_61390b08abf861::t_7ec3216a5147a4 1-23
+.dependency-cruiser.cjs
+  s_61390b08abf861::t_f1428e325a087e 38
+  s_61390b08abf861::t_7065d7598ff863 1-16,18-37,39-44
+  s_61390b08abf861::t_930d2408a5bd18 17
+packages/electron-kit/src/token-store.ts
+  s_61390b08abf861::t_d93a23adb1c8b1 1-34
+packages/desktop/tsconfig.node.json
+  s_61390b08abf861::t_2eafb454612354 5-6
+  s_61390b08abf861::t_dbad33b57929f6 1-4,7-9
+docs/design.md
+  s_61390b08abf861::t_1a64a1a4d54559 59-60,62
+  s_61390b08abf861::t_b8345bf83ca505 96,100
+  s_61390b08abf861::t_b0846b7226e4ad 48
+  s_61390b08abf861::t_30db6d4c9bbc1d 1-12,14,16,23-39,43,46,49-58,63-73
+  s_61390b08abf861::t_2b90046e43fe2b 61
+  s_61390b08abf861::t_c4398590199280 13,15,21
+  s_61390b08abf861::t_34eeb058784d29 18-20
+  s_61390b08abf861::t_a4a0edd730ae8e 40-42
+  s_61390b08abf861::t_18f63207213b9c 44-45
+  s_61390b08abf861::t_4d0bf4bcfd244e 17,22
+  s_61390b08abf861::t_a4d8fc37766875 74-78,81-94
+  s_61390b08abf861::t_f432e3dae5f15c 95,97,99
+  s_61390b08abf861::t_e29ffda629d7df 47
+  s_61390b08abf861::t_0271ed8c904653 105
+  s_61390b08abf861::t_874cad599c6252 79-80
+  s_61390b08abf861::t_69b326a0077aa9 98
+  s_61390b08abf861::t_9ab67ea0e38da5 101-104
+  s_61390b08abf861::t_d2c5673289be09 106-107
+packages/ui/src/components/tooltip.tsx
+  s_61390b08abf861::t_e2333afe93ab68 1-3,5-65
+  s_61390b08abf861::t_686249435c8e62 4
+README.md
+  s_61390b08abf861::t_504cc4bea4db75 31
+  s_61390b08abf861::t_452bea556cfdb9 22
+  s_61390b08abf861::t_b32085423f129f 19,21
+  s_61390b08abf861::t_a8327e239154c8 2-18,20,23-30,32-43
+  s_61390b08abf861::t_36a2882945abe4 1
+packages/ui/src/components/skeleton.tsx
+  s_61390b08abf861::t_e2333afe93ab68 2-13
+  s_61390b08abf861::t_686249435c8e62 1
+.agents/skills/migrate-radix-to-base/overlays.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-459
+.agents/skills/shadcn/assets/showcase/preview-states.css
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-14
+.gitignore
+  s_61390b08abf861::t_7302a6d1fe88a1 23-25
+  s_61390b08abf861::t_d2ee3425dc8f79 1-22
+packages/desktop/src/renderer/index.html
+  s_61390b08abf861::t_6480a3d1c9affa 1-4,6-15
+  s_61390b08abf861::t_b8da557a03df58 5
+packages/desktop/src/renderer/src/app.tsx
+  s_61390b08abf861::t_7516dfe7384aa5 25-26
+  s_61390b08abf861::t_535e8b542ef1b5 29-33
+  s_61390b08abf861::t_46dada2c25a5da 67-72
+  s_61390b08abf861::t_a48c61d8e2ada0 63-64,66,79-84,94
+  s_61390b08abf861::t_3c84ec8692a03f 78,85-88,91-93
+  s_61390b08abf861::t_521ce06953a305 5-11,15-16,18,39-59,62,95,97,104-105,107-121
+  s_61390b08abf861::t_f9ca3abbaf9259 99-103
+  s_61390b08abf861::t_005aab488e698a 65,73-77
+  s_61390b08abf861::t_3726f48d0b8758 28
+  s_61390b08abf861::t_518dfc20583778 2-4
+  s_61390b08abf861::t_e1aeeea3bbce30 12-14
+  s_61390b08abf861::t_b8d5490f20932c 17
+  s_61390b08abf861::t_b5cf34e8b0a20d 19-24
+  s_61390b08abf861::t_538270e5738c3e 27
+  s_61390b08abf861::t_258ed2f507c441 34-38
+  s_61390b08abf861::t_289fe114e73a4a 60-61
+  s_61390b08abf861::t_39aa6433d07c66 89-90
+  s_61390b08abf861::t_55bb4a64711e4f 96
+  s_61390b08abf861::t_be1ad058562b60 98
+  s_61390b08abf861::t_880ac4e0f2dfb2 106
+  s_61390b08abf861::t_f535be02df3b6d 122-124
+  s_0ab5d536ba62ea::t_db3b50582216bd 1,125
+packages/electron-kit/src/index.ts
+  s_61390b08abf861::t_6c9419ac5d5863 1,6-7
+  s_61390b08abf861::t_cbdb01bd71ac1d 2-5
+packages/desktop/src/main/connectors.ts
+  s_61390b08abf861::t_4f902de997f199 69-72,91,93,95-96,98
+  s_61390b08abf861::t_e97bd9c5a44d09 4-5,7-9,11-12,15,17,21-23,26-28,31-34,36,38-41,43-47,53-54,57-60,63-64,66-67,77,80,82-83,86-87,100,102,105
+  s_61390b08abf861::t_6e486e7db93fb4 1-3
+  s_61390b08abf861::t_a7d507b7de7a36 6
+  s_61390b08abf861::t_bb4d92d0d90200 10
+  s_61390b08abf861::t_59c410e64bba48 13-14
+  s_61390b08abf861::t_42de32689c9bff 16
+  s_61390b08abf861::t_bfc4016fe0fb4e 18-20
+  s_61390b08abf861::t_de45d15f46f584 24-25
+  s_61390b08abf861::t_78c74deed5b24f 29-30
+  s_61390b08abf861::t_6d76a109d9d6e8 35
+  s_61390b08abf861::t_1dd0c7a85c18dd 37
+  s_61390b08abf861::t_579d29c2ba9fc2 42
+  s_61390b08abf861::t_aa67e68ca2df33 48-52
+  s_61390b08abf861::t_65e0bf15f7d94e 55-56
+  s_61390b08abf861::t_58a13c0deb7357 61-62
+  s_61390b08abf861::t_2888537366f30d 65
+  s_61390b08abf861::t_0a7f4448c95325 68
+  s_61390b08abf861::t_81c86f5d492d54 73-76
+  s_61390b08abf861::t_4f405fee9327b2 78-79
+  s_61390b08abf861::t_8f25d5004d369a 81
+  s_61390b08abf861::t_0a59202a5dc491 84-85
+  s_61390b08abf861::t_c67d93f4c4b164 88-90
+  s_61390b08abf861::t_04841c259a2a3f 92
+  s_61390b08abf861::t_2856403aa8682f 94
+  s_61390b08abf861::t_4d994f0ff15398 97
+  s_61390b08abf861::t_b69496de048335 99
+  s_61390b08abf861::t_2e29bc78f946b3 101
+  s_61390b08abf861::t_f1542b31a42658 103-104
+tsconfig.base.json
+  s_61390b08abf861::t_3de3461dd50623 1-15
+packages/desktop/package.json
+  s_61390b08abf861::t_bf8fa5547f96e6 1-13,17,20-25,27-34
+  s_61390b08abf861::t_9712f5c1aeffc2 15
+  s_61390b08abf861::t_d1f972581302b0 16
+  s_61390b08abf861::t_d11d05d7e90e72 14,18-19
+  s_61390b08abf861::t_5033e806427401 26
+.agents/skills/shadcn/rules/forms.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-192
+packages/desktop/src/renderer/src/env.d.ts
+  s_61390b08abf861::t_94826511b9314e 1-2,10-13
+  s_61390b08abf861::t_590442c497a380 6
+  s_61390b08abf861::t_c1d9b1ea0d9e8b 14
+  s_61390b08abf861::t_761fe5f1004d33 3
+  s_61390b08abf861::t_d3685dd500c33a 5
+  s_61390b08abf861::t_6c8cdf977bcd19 4
+  s_61390b08abf861::t_c9095303ad5b93 7-9
+.agents/skills/shadcn/registry.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-277
+packages/ui/tsconfig.json
+  s_61390b08abf861::t_9804688756d060 1-11
+packages/ui/src/index.ts
+  s_61390b08abf861::t_d6a57ee38f4147 1
+packages/desktop/src/main/index.ts
+  s_0ab5d536ba62ea::t_7a9dbe21e8dc29 13,25-26,46-53
+  s_61390b08abf861::t_e54d908eb8def2 90,99-103,124
+  s_0ab5d536ba62ea::t_ce3534995d749f 2
+  s_61390b08abf861::t_037f2815696742 19
+  s_61390b08abf861::t_4131031cae917e 17-18,20-21
+  s_0ab5d536ba62ea::t_5e30b5db864f66 135-138,140,142-143,147-148,150-156
+  s_61390b08abf861::t_3d45edfd2106fe 40
+  s_61390b08abf861::t_9c60851c2bfe57 12
+  s_61390b08abf861::t_dc314bf954ec84 104-120,122-123
+  s_61390b08abf861::t_a0168cda2aa85f 32-33
+  s_61390b08abf861::t_b76cf829093d21 36-38
+  s_61390b08abf861::t_37e4c3a66ff4f8 1,10,28-31,34-35,39,43-45,54-67,133,139,141,144-146,149
+  s_0ab5d536ba62ea::t_b2bc627be27090 70-74
+  s_61390b08abf861::t_5bd910fc0b1f59 127
+  s_61390b08abf861::t_837318e5d33733 91-98,121,125
+  s_61390b08abf861::t_72c15c93ddeae8 129-132
+  s_61390b08abf861::t_545372f91d5417 3-9,11,14-16,22-24,27,41-42,68-69,75-89,126,128,134
+.agents/skills/migrate-radix-to-base/class-mapping.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-62
+.agents/skills/migrate-radix-to-base/disclosure.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-353
+.agents/skills/shadcn/customization.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-211
+.agents/skills/migrate-radix-to-base/menus.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-409
+.agents/skills/shadcn/rules/base-vs-radix.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-306
+.agents/skills/shadcn/rules/ui-sdk.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-332
+.agents/skills/shadcn/rules/styling.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-185
+packages/desktop/src/main/settings-window.ts
+  s_61390b08abf861::t_05b36949eb2115 3,5-8,11-13,18-20,23-24,26-27,29,34-35,37,39-40,42
+  s_61390b08abf861::t_554cfccb1dfd55 14-17
+  s_61390b08abf861::t_e1f0235865bc9c 1-2
+  s_61390b08abf861::t_b729af309ff684 4
+  s_61390b08abf861::t_ccb80c6c472546 9-10
+  s_61390b08abf861::t_5d4ae26be0f2d6 21-22
+  s_61390b08abf861::t_93cab8f4201b3c 25
+  s_61390b08abf861::t_d1d2326529d92e 28
+  s_61390b08abf861::t_9cab9588d62af3 30-33
+  s_61390b08abf861::t_0eaf98f8ffa37f 36
+  s_61390b08abf861::t_a3b550b3e55959 38
+  s_61390b08abf861::t_284a22dfb6f6c6 41
+packages/ui/src/styles/theme.css
+  s_61390b08abf861::t_f0be833192e642 55
+  s_61390b08abf861::t_0f5deaab6fea76 20
+  s_61390b08abf861::t_176f45e63467c4 98
+  s_61390b08abf861::t_15cabc1774f5cc 75-78
+  s_61390b08abf861::t_7a98ae62e28672 1-19,21-54,56-74,79-97,99-124
+.agents/skills/shadcn/SKILL.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-299
+packages/ui/src/components/sidebar.tsx
+  s_61390b08abf861::t_d3259183bab3c0 26,274
+  s_61390b08abf861::t_e2333afe93ab68 1-6,8-25,27-273,275-723
+  s_61390b08abf861::t_686249435c8e62 7
+packages/ui/src/components/switch.tsx
+  s_61390b08abf861::t_b5ed21d2acb994 2
+  s_61390b08abf861::t_e93e2b7cad5063 1,3-29
+.agents/skills/migrate-radix-to-base/SKILL.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-173
+.agents/skills/migrate-radix-to-base/consumer-props.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-58
+.agents/skills/migrate-radix-to-base/universal-patterns.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-286
+packages/ui/src/components/sheet.tsx
+  s_61390b08abf861::t_686249435c8e62 3
+  s_61390b08abf861::t_e2333afe93ab68 1-2,4-136
+packages/desktop/src/renderer/src/features/connectors/settings-panel.tsx
+  s_61390b08abf861::t_6dcfc43735b00e 81
+  s_61390b08abf861::t_03c5fe93fd8d54 97-98
+  s_61390b08abf861::t_8a24a683cbb1c7 134-135
+  s_61390b08abf861::t_64cae773329c22 2,4,7-8,15-17,21-24,27-28,30,35-37,42,46,52,54,70,72-73,94-95,99,133,136-137,141-142,144-145
+  s_61390b08abf861::t_011dae626962df 29,77-78,96,115-116,125,138-140
+  s_61390b08abf861::t_9f8f9152858560 105,107-109,111-114,117,126-128,130-132
+  s_61390b08abf861::t_6c30f312ac16e6 43,47-50
+  s_61390b08abf861::t_ee500cd2f2822d 75
+  s_61390b08abf861::t_18f2d35da7ac39 3,5-6,34,56-69,76,87-91,93,100-104,106,110
+  s_61390b08abf861::t_14445ff32d8d10 74
+  s_61390b08abf861::t_8f0abad983f50b 1
+  s_61390b08abf861::t_e4f85d61b755f4 9-14
+  s_61390b08abf861::t_2adbe57ab8c259 18-20
+  s_61390b08abf861::t_bae5d56f5bee64 25-26
+  s_61390b08abf861::t_50e643fdd6e659 31-33
+  s_61390b08abf861::t_dfa7514c320bdb 38-41
+  s_61390b08abf861::t_ac0d2034f39c7b 44-45
+  s_61390b08abf861::t_12f6213309cde3 51
+  s_61390b08abf861::t_7c8eaf7eb328c2 53
+  s_61390b08abf861::t_2799f4db0a942b 55
+  s_61390b08abf861::t_2910b5bc3cbad6 71
+  s_61390b08abf861::t_d3cfc69cda3662 79-80
+  s_61390b08abf861::t_ea9d1467917b34 82-86
+  s_61390b08abf861::t_feb3c581e4daf9 92
+  s_61390b08abf861::t_74dc6bb3daf195 118-120,122-124
+  s_61390b08abf861::t_d249ef588ea0fd 129
+  s_61390b08abf861::t_e40c0e31ea802a 143
+  s_61390b08abf861::t_a6076dc0f5aa1f 146
+  s_61390b08abf861::t_5b8fbdddcbe948 121
+packages/desktop/src/renderer/src/main.tsx
+  s_0ab5d536ba62ea::t_b4efc7140e69fc 4
+  s_61390b08abf861::t_fe4687cd169a04 7-11
+  s_61390b08abf861::t_e964ff1c164343 1-3,5-6,12-16
+.migration/button.md
+  s_0ab5d536ba62ea::t_c6cdbbb4019037 1-29
+packages/desktop/src/renderer/src/settings/app.tsx
+  s_61390b08abf861::t_6455576b06e56a 8
+  s_61390b08abf861::t_0863b7607496ea 57
+  s_61390b08abf861::t_540233611f033e 41-42
+  s_61390b08abf861::t_b472871421c640 16,21,36,82,84-85
+  s_61390b08abf861::t_d1522c085d8d33 39
+  s_61390b08abf861::t_327c6a2b854a22 47-48
+  s_61390b08abf861::t_87c4df63b6cf32 3,13,37-38,40,44-45,52-53,79-80
+  s_61390b08abf861::t_a8fc8535bd8b0b 5-7,9-11,17,19-20,24-27,29,31-32,35,46,49-51,54-56,58-78
+  s_61390b08abf861::t_301e404249a59b 1-2
+  s_61390b08abf861::t_e04a096a6b9cd3 4
+  s_61390b08abf861::t_209287c6c87f28 12
+  s_61390b08abf861::t_e32854840f7b69 14-15
+  s_61390b08abf861::t_bf9d0f2db1a53b 18
+  s_61390b08abf861::t_50fddd21f346df 22-23
+  s_61390b08abf861::t_5adf0fb92421bc 28
+  s_61390b08abf861::t_0e715492a5aee7 30
+  s_61390b08abf861::t_22e98d89ea9c72 33-34
+  s_61390b08abf861::t_ce67fd652ed138 43
+  s_61390b08abf861::t_a8daf64576ef2e 81
+  s_61390b08abf861::t_b63620ca6f8cdd 83
+  s_61390b08abf861::t_86f6c0e64a328e 86
+packages/ui/src/lib/utils.ts
+  s_61390b08abf861::t_21e5f6e661a188 1-6
+packages/ui/components.json
+  s_61390b08abf861::t_de805861122f1e 1,4-17
+  s_61390b08abf861::t_1ba9e8ec426ad1 2
+  s_0ab5d536ba62ea::t_30a1fd2a73b187 19
+  s_61390b08abf861::t_adbb3c156a98f3 3,18
+packages/desktop/src/renderer/src/assets/main.css
+  s_61390b08abf861::t_d70208a1ce53a1 31-35
+  s_61390b08abf861::t_e71cc0fb6636f8 15,51-58
+  s_61390b08abf861::t_18b741c1ea12f5 22-26,28,30,36-38,40-45
+  s_61390b08abf861::t_7b356dfaa20804 7-14
+  s_61390b08abf861::t_f1f85610b2fbf5 49-50
+  s_61390b08abf861::t_d8e434ad25a7f3 46-48
+  s_61390b08abf861::t_f4b2030bb27699 1-5
+  s_61390b08abf861::t_be8e0603b1298a 27,29,39
+  s_61390b08abf861::t_c5b94cdd858a3a 59-65
+  s_61390b08abf861::t_9b01d3afbc9ef6 6
+  s_0ab5d536ba62ea::t_0a3be91ccd37e1 16-21
+pnpm-workspace.yaml
+  s_61390b08abf861::t_4a1412a1831221 5
+  s_61390b08abf861::t_35f7b7f8401f03 1-3,7-10
+  s_61390b08abf861::t_5e4e9d1d6a81a6 4,6
+.agents/skills/shadcn/evals/evals.json
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-156
+packages/desktop/src/main/commands.ts
+  s_61390b08abf861::t_118503cb0c670c 62,64-65,83-84
+  s_61390b08abf861::t_dd099604907969 4,11-16,23-24,26,28-36,38-39,42-48,50-51,55-56,137,139
+  s_61390b08abf861::t_ebf4cfe5514175 54
+  s_0ab5d536ba62ea::t_0c6299973d3a94 68-69,71,76,78-79
+  s_61390b08abf861::t_aa517cc3a3c9e6 122,124-125,128
+  s_61390b08abf861::t_cc7796f2ae633a 108,110-112,115,117-118
+  s_61390b08abf861::t_31c8bf43cb0b04 10,17,22
+  s_61390b08abf861::t_ac887631a16d46 81,87,89-90,92,94-95,98-100,103,105-106,120,126-127,135
+  s_61390b08abf861::t_35028404c2eb01 5-8
+  s_61390b08abf861::t_cf05298067d520 1-3
+  s_61390b08abf861::t_5285f8ca874ef4 9
+  s_61390b08abf861::t_7c681a3943f70d 18-21
+  s_61390b08abf861::t_d135ab91fd8a46 25
+  s_61390b08abf861::t_3b00d79a7c0693 27
+  s_61390b08abf861::t_565b8cd4b130be 37
+  s_61390b08abf861::t_0312ff9fa9bdc4 40-41
+  s_61390b08abf861::t_3415f5523e8a0c 49
+  s_61390b08abf861::t_f89bdc5960d81a 52-53
+  s_61390b08abf861::t_2d243ffebfa365 57-61
+  s_61390b08abf861::t_0c729364003323 63
+  s_0ab5d536ba62ea::t_fbf4af0317139d 70
+  s_0ab5d536ba62ea::t_c4b0ad7b8f44c3 72-75
+  s_0ab5d536ba62ea::t_f3881f0c244236 77
+  s_61390b08abf861::t_6b0675651bdfe1 82
+  s_61390b08abf861::t_817e43d5a8e1a4 85-86
+  s_61390b08abf861::t_c7b5456b233d5c 88
+  s_61390b08abf861::t_d1b709b78f8bd7 91
+  s_61390b08abf861::t_cc98e9975f0561 93
+  s_61390b08abf861::t_0fb17f798816d1 96-97
+  s_61390b08abf861::t_3c7355ac44ba98 101-102
+  s_61390b08abf861::t_790b3f5907d54d 104
+  s_61390b08abf861::t_a4b2e44ab89a98 107
+  s_61390b08abf861::t_c90eedb3590285 109
+  s_61390b08abf861::t_689f75e42d85aa 113-114
+  s_61390b08abf861::t_ae1ea4782c211b 116
+  s_61390b08abf861::t_bc9b8de0f8ba7f 119
+  s_61390b08abf861::t_ffd95754c822c3 121
+  s_61390b08abf861::t_9bc1f68f9ad593 123
+  s_61390b08abf861::t_8275126b76c528 129-134
+  s_61390b08abf861::t_ce43ecd06e0df8 136
+  s_61390b08abf861::t_e36733ac6ea19d 138
+  s_0ab5d536ba62ea::t_ea40817c9110bb 66-67,80
+packages/desktop/src/renderer/src/features/connectors/claude-icon.tsx
+  s_61390b08abf861::t_4760d5e0ab7ad8 1-8
+.agents/skills/migrate-radix-to-base/form-controls.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-390
+packages/ui/src/components/input.tsx
+  s_61390b08abf861::t_686249435c8e62 3
+  s_61390b08abf861::t_e2333afe93ab68 1-2,4-19
+.agents/skills/shadcn/mcp.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-105
+.agents/skills/shadcn/design-system-page.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-268
+.agents/skills/shadcn/rules/chat.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-507
+packages/ui/src/components/button.tsx
+  s_61390b08abf861::t_6a3d937821b649 25
+  s_61390b08abf861::t_eff3464a23175d 38,44
+  s_0ab5d536ba62ea::t_a42a04b8064978 1,40,42
+  s_61390b08abf861::t_06cb4f9a738afc 2-24,26-37,39,41,43,45-50
+.agents/skills/shadcn/assets/showcase/color-pair.tsx
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-126
+.agents/skills/shadcn/scripts/showcase-coverage.mjs
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-53
+.migration/project.md
+  s_0ab5d536ba62ea::t_1bea21e88d412b 1-30
+.agents/skills/shadcn/design-system.md
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-395
+skills-lock.json
+  s_0ab5d536ba62ea::t_eec112ebd5cf30 1-19
+.claude/skills/migrate-radix-to-base
+  s_0ab5d536ba62ea::t_6920cc3707b29a 1
+.claude/skills/shadcn
+  s_0ab5d536ba62ea::t_da65872ce8e82e 1
+packages/ui/src/components/hooks/use-mobile.tsx
+  s_61390b08abf861::t_801dcad5c7ec24 1-19
+pnpm-lock.yaml
+  s_61390b08abf861::t_2b61fed52f6129 1-2882
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db55d9a573daa1f3a0e714a4523833510124396e",
+  "prompts": {},
+  "sessions": {
+    "s_0ab5d536ba62ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5c7184b-f2b3-4817-ac2b-79574cc24a72",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_61390b08abf861": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6ba68fa-2f73-4a31-aba8-40f2c7e020d3",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    }
+  }
+}
