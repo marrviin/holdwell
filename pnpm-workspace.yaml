@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  '@swc/core': true
+
+# pnpm 默认拦截依赖的构建脚本，这里放行 Electron 安装后的二进制下载等
+onlyBuiltDependencies:
+  - electron
+  - esbuild

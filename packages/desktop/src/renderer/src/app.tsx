@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { PlugIcon, SettingsIcon } from "lucide-react";
+
+import { Button } from "@holdwell/ui/components/button";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@holdwell/ui/components/sidebar";
+
+import { MainLayout } from "./layouts/main-layout";
+
+// 占位导航：引入路由后替换为真实业务模块
+const NAV_ITEMS = [{ id: "home", label: "首页" }];
+
+function App() {
+  const [mcpEndpoint, setMcpEndpoint] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState<string | undefined>();
+  const [activeNav, setActiveNav] = useState("home");
+
+  useEffect(() => {
+    void window.holdwell
+      ?.mcpStatus()
+      .then((status) => setMcpEndpoint(status.endpoint));
+    void window.holdwell?.appInfo().then((info) => setAppVersion(info.version));
+    // MCP 启停（设置页开关）推送过来时同步 footer 指示点
+    const unsubscribe = window.holdwell?.onMcpStatusChanged?.((status) =>
+      setMcpEndpoint(status.endpoint),
+    );
+    return () => unsubscribe?.();
+  }, []);
+
+  const toggleDark = () => {
+    document.documentElement.classList.toggle("dark");
+  };
+
+  const sidebar = (
+    <>
+      <SidebarGroup>
+        <SidebarGroupLabel>导航</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {NAV_ITEMS.map((item) => (
+              <SidebarMenuItem key={item.id}>
+                <SidebarMenuButton
+                  isActive={activeNav === item.id}
+                  onClick={() => setActiveNav(item.id)}
+                >
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </>
+  );
+
+  const sidebarFooter = (
+    <div className="flex items-center gap-1 px-2 pb-1">
+      <SidebarMenu className="min-w-0 flex-1">
+        <SidebarMenuItem>
+          {/* hover 才变色，无持久激活态 */}
+          {/* 设置是独立窗口功能，走 command 层（与 MCP tool 共用），不是页内导航 */}
+          <SidebarMenuButton
+            onClick={() =>
+              void window.holdwell?.dispatch("open_settings_window")
+            }
+          >
+            <SettingsIcon />
+            <span>设置</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      {/* MCP 连接状态：指示点叠在图标右上角，绿色已连接 / 灰色未连接 */}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="MCP 连接状态"
+        className="relative shrink-0 text-muted-foreground"
+      >
+        <span className="relative inline-flex">
+          <PlugIcon />
+          <span
+            aria-hidden
+            className={`absolute -right-1 -top-1 size-1.5 rounded-full ${
+              mcpEndpoint ? "bg-success" : "bg-muted-foreground/60"
+            }`}
+          />
+        </span>
+      </Button>
+    </div>
+  );
+
+  return (
+    <MainLayout
+      sidebar={sidebar}
+      sidebarFooter={sidebarFooter}
+      version={appVersion}
+    >
+      <div className="flex h-full flex-col items-center justify-center gap-8">
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight">HoldWell</h1>
+          <p className="text-sm text-muted-foreground">
+            Electron + React + Tailwind + shadcn/ui · pnpm monorepo
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button onClick={toggleDark}>切换主题</Button>
+          <Button variant="outline" onClick={toggleDark}>
+            Outline
+          </Button>
+          <Button variant="ghost" onClick={toggleDark}>
+            Ghost
+          </Button>
+        </div>
+      </div>
+    </MainLayout>
+  );
+}
+
+export default App;

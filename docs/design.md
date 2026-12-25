@@ -1,0 +1,107 @@
+# Desktop 样式规范
+
+适用于 `packages/desktop` 渲染层。通用组件（颜色 token、shadcn 组件）属于 `packages/ui`，本文件只约定桌面端的使用规则；组件本身的规范见 `packages/ui` 的 `components.json` 与 `theme.css`。
+
+## 1. 无边框窗口（macOS）
+
+### 1.1 窗口配置
+
+- macOS 使用 `titleBarStyle: 'hidden'`：系统标题栏隐藏，**红绿灯保留**；其他平台暂时 `default`，自绘窗口控件为待办。
+- 红绿灯位置：`trafficLightPosition: { x: 16, y: 21 }`——顶栏高度 56px（`h-14`），红绿灯高约 12px，y=21 使其垂直居中。
+- 窗口最小尺寸 `minWidth: 960` / `minHeight: 640`，防止布局在极小窗口下崩坏。
+
+### 1.2 红绿灯安全区（对齐 WorkBuddy 的做法）
+
+WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反查核实：窗口配置与 ours 相同（`titleBarStyle:'hidden'`、`trafficLightPosition:{x:16,y:15}`），核心是**一个全局安全区变量，所有让位点从它推导**：
+
+- `main.css` 定义 `--mac-safe`（`:root` 为 0px，`html.mac` 为 **79px**）；`main.tsx` 启动时按 UA 给 `html` 加 `mac` class。新增让位点一律写 `pl-[var(--mac-safe)]` / `ml-[var(--mac-safe)]`，**不要再散落魔法数（pl-20、ml-16）**；需要非 macOS 回退时用 `pl-[max(var(--mac-safe),16px)]`。
+- **sidebar 顶部为两行**（真实量测确认，详见 §7 交互细节）：
+  - 行1（`h-14`，即 56px titlebar）：图标按钮组**右对齐**（右边距 10px），红绿灯区留空仅作拖拽；
+  - 行2：应用名（14px/700）+ 版本号（10px，名称正下方），左内边距 24px；不放 logo。
+- WorkBuddy 的其他让位点（顶栏标题、会话列表 topbar、通知面板展开钮）同样全部 `calc(safe-area ± 常数)` 推导，可参考其命名：`--wb-mac-traffic-light-safe-area`。
+- 红绿灯区域的点击事件由系统接管，网页收不到，不要试图在其上叠加按钮。
+
+### 1.3 拖拽区（app-region）
+
+工具类定义在 `main.css`（Tailwind v4 `@utility`）：
+
+- `app-drag`：可拖拽移动窗口。**整条顶栏默认可拖**（内容区 header + sidebar 顶部），这是窗口移动的唯一入口。
+- `app-no-drag`：拖拽区内所有可交互控件（按钮、输入框、菜单触发器）必须加，否则收不到点击。
+- 规则：
+  - 拖拽区只允许出现在窗口顶部条带（`h-14` header 一行），不要把 `app-drag` 加到内容区、列表、表单上；
+  - 双击拖拽区 = 最大化/还原（系统行为，无需实现）；
+  - 拖拽区内不要放 hover 弹层（tooltip 等）：鼠标停留即触发拖拽判定，体验差；
+  - 浮层组件（dropdown/sheet）走 portal 渲染，天然不受 header 拖拽影响，无需处理。
+
+## 2. 布局
+
+- 布局组件统一放 `layouts/`，入口处选择；布局只管骨架，不含业务语义，业务内容通过 props 注入。
+- 当前默认：`MainLayout`（左侧 sidebar + 右侧内容区）。
+  - sidebar 收起为 **整体隐藏**（`collapsible="offcanvas"`，WorkBuddy 式），不收窄条：收起按钮在 sidebar 顶部行1 右端，展开按钮只在收起后的内容区 header 出现（`SidebarTrigger`，Cmd/Ctrl+B 亦可）。
+  - **内容区 header 分状态**：展开态没有可见 header（只渲染透明 56px 拖拽带，内容直接开始）；收起态渲染 header（border-b，只含展开按钮，**不显示应用名**，左缘 `calc(var(--mac-safe)+16px)` 让位红绿灯）。
+  - sidebar 顶部两行结构见 §1.2：应用名 + 版本号（版本经 preload `appInfo()` 注入），不放 logo。
+  - 内容区 `main` 自身滚动（`flex-1 overflow-auto`），页面内容不要自己再加滚动容器。
+  - **固定 sidebar**（`collapsible={false}`，设置等工具窗口用）：sidebar 不渲染收起按钮与 `SidebarRail`（Rail 点击会翻转 collapsed 状态、误触发内容区展开 header）；宽度用 `sidebarWidth` prop 调窄（设置窗口 `13.5rem`，默认 16rem）。顶部 header 可用 `sidebarHeader` prop 整体替换默认两行结构（如设置窗口的搜索框，输入框加 `app-no-drag`，容器 `pt-12` 避开红绿灯）。**`SidebarProvider` 必须给确定高度（`h-svh`）**：shadcn sidebar 的 `collapsible="none"` 分支是 `h-full` 百分比高度，wrapper 只有 `min-h-svh`（height: auto）时解析不出，sidebar 会塌成内容高度。
+  - **工具窗口内容区顶部 = 固定 header（48px 纯拖拽留白）**：`MainLayoutInset` 在固定模式下渲染真实 header（`h-12`，整条 `app-drag`），**内容面板不设 padding-top**——顶部留白、可拖拽区、对齐线三者重合于这一个元素。对齐契约：侧栏搜索框 `pt-12`(48px) ↔ 内容 header `h-12`(48px)，两侧顶部内容同起于 y=48；主窗口可收起模式仍是透明 `h-14` 拖拽带，互不影响。
+- 页面内容边距建议 `p-4` ～ `p-6`，同一应用内保持一致。
+- **多窗口**：每个独立窗口 = 一个 renderer html 入口（如 `settings.html`，在 `electron.vite.config.ts` 的 `build.rollupOptions.input` 登记）+ 主进程窗口模块（`src/main/<name>-window.ts`，kebab-case，单例：已打开则聚焦）。窗口沿用无边框配置（`titleBarStyle: 'hidden'` + 同款 `trafficLightPosition`），renderer 入口复用 `MainLayout` 并在入口 main.tsx 里加 `html.mac` 类。**窗口宽度不得低于 768px**（shadcn sidebar 在更窄视口走移动端抽屉模式，左侧栏会消失）。打开/聚焦窗口注册为只读 command（如 `open_settings_window`），renderer 经 preload `dispatch` 调用，与 MCP tool 共用 command 层。**跨窗口状态同步走主进程广播**：主进程在状态变化时 `webContents.send` 给所有窗口（如 `mcp:status-changed`），preload 暴露 `onMcpStatusChanged(cb)` 订阅（返回取消订阅函数）——不要靠各窗口轮询或单次查询（主窗口 footer 的 MCP 指示点即此机制的消费者）。
+- **设置窗口视觉基调**（对齐 WorkBuddy 设置页实测，2026-12）：全窗灰底（`--sidebar`，入口 main.tsx 加 `html.settings` 类 + main.css 规则，主窗口保持白底不受影响），**卡片是白色**（`bg-card`）浮起，`rounded-xl px-4 py-3` 无边框无阴影；卡内结构为**左文案右控件**：标题 14px/500 + 描述 14px/50% 两行（描述可以带"未检测到"等状态例外，用语义色）；控制件用 **Switch** 居卡右侧（状态即语义：如连接器开=已写入配置、关=移除配置，MCP 开关标题随状态切换「已启用/已停用」）；区块标签 14px/50%、**与卡片左缘平齐**（不加 ml-缩进），与卡片间距上 20px 下 8px（容器 `gap-2` + 标签 `mt-3`）；侧栏项高 32px 圆角 8px，激活胶囊与搜索框用 `bg-sidebar-accent` 无边框。品牌图标（如 Claude starburst）放卡片左侧 `size-8`，用官方 path + 品牌色，不进 ui 包。
+
+## 3. 主题与颜色
+
+- **只用语义 token**：`bg-background`、`text-foreground`、`bg-primary`、`text-muted-foreground`、`border-border`、`bg-sidebar` 等。禁止裸色值（`text-gray-500`、`bg-zinc-100` 这类）。
+- token 定义在 `packages/ui/src/styles/theme.css`（Tailwind v4 `@theme inline` + CSS 变量），支持 `.dark` class 切换深色模式；切换方式为 `document.documentElement.classList.toggle('dark')`。
+- 圆角体系来自 `--radius`（默认组件用 `rounded-md`），不要自定 `rounded-[3px]` 之类的任意值。
+- 阴影用 token 化的 `shadow-xs` / `shadow-sm`，不自定 box-shadow。
+
+## 4. 字体与字号
+
+- 字号：正文与控件默认 `text-sm`（14px），辅助文字 `text-xs` + `text-muted-foreground`，页面标题 `text-3xl font-semibold tracking-tight`，区块标题 `text-sm font-medium`；版本徽标例外用 `text-[10px]`（对齐 WorkBuddy）。
+- 字体栈：theme.css 的 `--font-sans` 已改为 **PingFang SC 优先**（`'PingFang SC', -apple-system, …`，保证 CJK 渲染一致，对齐 WorkBuddy）；改字体只动 theme.css，不要在页面里覆盖。
+- 文本抗锯齿：main.css 给 `body` 全局 `-webkit-font-smoothing: antialiased`（WebKit 内核下字体更细腻，对齐 WorkBuddy；`-moz-osx-font-smoothing` 一并设置），不要在局部页面重复设置。
+- 图标统一 `lucide-react`，默认 `size-4`（shadcn 组件已内置），不要混用其他图标库；sidebar 收起/展开统一用 `SquarePaddingLeft`。
+
+## 5. 组件使用
+
+- 组件一律从 `@holdwell/ui/components/<name>` 引入，缺的组件在 `packages/ui` 下用 `pnpm dlx shadcn@latest add <name>` 生成，不要手写等价物。
+- 组件基座是 Base UI：多态场景用 `render` prop（如 `<Button render={<a />} nativeButton={false}>`），不用 `asChild`；禁止 import `@radix-ui/*`。
+- Tailwind 类名扫描范围由 desktop 的 `main.css` 中 `@source` 决定（指向 `packages/ui/src`）；ui 包新增组件后样式不生效时先检查这里。
+
+## 6. 文件与命名
+
+- 渲染层文件名 kebab-case（`main-layout.tsx`）；组件名 PascalCase。
+- 业务页面进 `features/<模块>/`，业务级组合组件进 `components/`，`layouts/` 只放布局。
+
+## 7. WorkBuddy 对齐参考（本机实测，2026-12）
+
+从 WorkBuddy 5.13.2（Electron 45）的构建产物提取，作为细节规范的对照基线；后续调细节优先按此表对齐。
+
+| 维度     | WorkBuddy                                                         | HoldWell 现状                         | 结论                                            |
+| -------- | ----------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------- |
+| 窗口     | `titleBarStyle:'hidden'`，`trafficLightPosition:{x:16,y:15}`      | 同左，y:21                            | 一致；y 值使红绿灯在 56px 顶栏内垂直居中，保持  |
+| 安全区   | `--wb-mac-traffic-light-safe-area:79px`，全局单变量推导           | `--mac-safe:79px`（`html.mac`）       | ✅ 已对齐                                       |
+| 顶栏高度 | `--wb-titlebar-height:56px`                                       | `h-14`=56px                           | ✅ 一致                                         |
+| 收起模式 | topbar `--collapsed` 变体，整栏收起                               | `collapsible="offcanvas"` 整体滑出    | ✅ 一致                                         |
+| 字体栈   | `"PingFang SC", -apple-system, ...`（中文优先）                   | ✅ theme.css 已改为 PingFang SC 优先  | ✅ 已对齐                                       |
+| 字号     | 12/13/14/16/18/20/24/28/32（UI 常用 13-14）                       | text-sm(14) 正文、text-xs(12) 辅助    | 保持 shadcn 档位                                |
+| 间距     | `--wb-spacing-*`: 2/4/8/12/16/20/24/32/40/48/64                   | Tailwind 4 的倍数体系                 | 等价，保持                                      |
+| 控件高度 | `--wb-size-control-*`: sm24/md32/lg40/xl48                        | icon-sm 32 / default 36               | 接近，保持                                      |
+| 圆角     | xs2/sm4/md6/lg8/xl12/2xl16                                        | `--radius` 10px 体系（md6/lg10/xl14） | 保持 shadcn 体系                                |
+| 暗色     | `html[data-theme=dark]` + 灰阶 palette（#fafafa↔#141414 等 5 级） | `.dark` class + shadcn oklch token    | 保持 `.dark`（shadcn 生态默认）                 |
+| 品牌色   | green/teal 系（brand-9 `#009273`）                                | 未定（shadcn neutral 灰）             | 定品牌色时参考：主色 teal 系 + 5 级灰阶 palette |
+| 图标     | 16px 线性 SVG                                                     | lucide `size-4`(16px)                 | ✅ 一致                                         |
+
+要点提炼：WorkBuddy 的规范核心是"**一个常量 + calc 推导**"（安全区）、"**成对 token**"（每类尺寸给全档位），以及中文优先的字体栈。这三点已吸收；其余差异属实现风格，不强求一致。
+
+### 交互细节（真实 UI 量测，2026-12-25，CDP 截图 + DOM 几何）
+
+以下数字从运行中的 WorkBuddy 5.13.2 真实界面量测（非 CSS 推测），HoldWell 已按此对齐：
+
+- **sidebar 顶部为两行**（此前"单行"的推断是错的）：
+  - **行1（56px titlebar）**：图标按钮组**右对齐**（32×32、圆角 8px、间距 4px、右边距 10px），红绿灯区留空拖拽。WorkBuddy 三个按钮（收起/搜索/筛选）x=140/176/228；HoldWell 仅收起按钮，x≈213（同右缘）。
+  - **行2（y=64 起）**：应用名 **14px/700、黑 90%**（x=24），**版本号 10px/400、黑 50% 紧贴名称正下方**（y=84），左内边距 24px。名称行右侧是"发现应用"下拉（HoldWell 暂无对应功能，未实现）。
+- **内容区展开态没有 header bar**：页面内容直接开始（WorkBuddy 首页如此）；仅在 sidebar 收起后出现主顶栏，且**只包含展开按钮**（不显示应用名），按钮左缘 = `calc(var(--mac-safe) + 16px)`（红绿灯右缘再留 16px+ 间距）。HoldWell：展开态渲染透明 56px 拖拽带，收起态渲染 header。
+- **收起/展开按钮**：两处统一 lucide `SquarePaddingLeft` 图标；ghost + iconOnly。**只有收起按钮有 tooltip**（bottom + 快捷键提示 ⌘B）；展开按钮无 tooltip。`TooltipProvider` 全局 `delay=400`——hover 停留 400ms 才弹出，避免扫过即弹；新加 tooltip 一律走 Provider 延迟，不要单独设置。WorkBuddy 收起态把 actions 集群经 portal 移入主顶栏（`data-titlebar-entry="expand"`），另有 hover-peek 变体（未实现）；其图标是自绘 16px 实心面板 glyph（`SidebarToggleGlyph`），HoldWell 保持 lucide 体系。
+- **收起动效**：`width` 收敛 + 右侧裁切（0.3s + standard easing），内容不滑过红绿灯。**教训：宽度过渡和内容钉位（`sidebar-inner` 绝对定位 + 定宽）必须是双向常驻规则，不能挂在收起态选择器上**——否则展开瞬间规则失效、内容回流重排，右对齐的图标会从红绿灯底下滑出来。配套：收起态隐藏 SidebarRail、切换时复位容器 scrollLeft（否则残留滚动会让内容左移越过红绿灯）。
+- **动效 token**：duration 档位 instant .1s / fast .15s / base .2s / gentle .3s / slow .4s，easing standard(=ease-in-out)/emphasized/decelerate——后续做动效时按此档位用 Tailwind 的 duration-_/ease-_。
+- **层级**：topbar z-index 101，浮层 portal 在其上；HoldWell shadcn 体系 z-50 起步，保持。

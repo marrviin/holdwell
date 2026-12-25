@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@holdwell/ui/styles/theme.css';
+
+/* shadcn 组件源码在 ui 包里，显式纳入类名扫描 */
+@source '../../../../../ui/src';
+
+/* Electron 无边框窗口：区域拖拽与控件可交互 */
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* 文本抗锯齿（仅 macOS 生效）：字体更细腻，与 WorkBuddy 一致 */
+body {
+  -webkit-font-smoothing: antialiased; /* Chrome / Safari / Edge 等 WebKit/Blink 内核 */
+  -moz-osx-font-smoothing: grayscale; /* Firefox */
+}
+
+/* sidebar 收起/展开动画：宽度收敛 + 从右缘裁切（对齐 WorkBuddy），两个方向都生效——
+   内容（sidebar-inner）常驻钉在容器左缘并保持定宽，无论收起还是展开都不会重排/滑过红绿灯。
+   未分层规则优先于组件的 left 位移与宽度工具类。 */
+[data-slot='sidebar-container'][data-side='left'] {
+  width: var(--sidebar-width);
+  overflow: hidden;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-slot='sidebar-container'][data-side='left'] > [data-slot='sidebar-inner'] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+}
+[data-slot='sidebar-gap'] {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 收起态：宽度归零、去掉位移与右边框 */
+.group[data-collapsible='offcanvas'] [data-slot='sidebar-container'][data-side='left'] {
+  left: 0;
+  width: 0;
+  border-width: 0;
+}
+/* 收起态隐藏边缘 rail：offcanvas 下无尺寸调整意义，且其溢出会撑大 scrollWidth */
+.group[data-collapsible='offcanvas'] [data-slot='sidebar-rail'] {
+  display: none;
+}
+
+/* macOS 红绿灯安全区（对齐 WorkBuddy）：所有让位内容从 calc(var(--mac-safe)) 起排；
+   html.mac 由 main.tsx 在启动时根据 UA 设置。非 macOS 为 0px。 */
+:root {
+  --mac-safe: 0px;
+}
+html.mac {
+  --mac-safe: 79px;
+}
+
+/* 设置窗口基调（对齐 WorkBuddy 设置页实测）：全窗灰底（--sidebar），设置卡片为白色浮起；
+   html.settings 由 settings/main.tsx 设置，仅作用于设置窗口，不影响主窗口的白底 */
+html.settings body,
+html.settings [data-slot='sidebar-inset'] {
+  background: var(--sidebar);
+}
