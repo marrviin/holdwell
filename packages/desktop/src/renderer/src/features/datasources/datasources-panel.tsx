@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DatabaseIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { DatabaseIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
 import {
@@ -80,19 +80,7 @@ function DatasourcesPanel({
 
   return (
     <>
-      <ContentHeader title="总览">
-        <Button
-          size="sm"
-          onClick={() => {
-            setNewName("");
-            setDialogError(null);
-            setDialogOpen(true);
-          }}
-        >
-          <PlusIcon />
-          新建数据库
-        </Button>
-      </ContentHeader>
+      <ContentHeader title="总览"></ContentHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {error ? (

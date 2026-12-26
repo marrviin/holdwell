@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { FolderOpenIcon } from "lucide-react";
+
 import { Button } from "@holdwell/ui/components/button";
 
 import { cleanDispatchError } from "@/lib/dispatch";
@@ -21,6 +23,7 @@ function SkillsPanel() {
   const [skills, setSkills] = useState<SkillTargetStatus[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   const refresh = () => {
     void window.holdwell
@@ -45,6 +48,18 @@ function SkillsPanel() {
     }
   };
 
+  const revealDir = async () => {
+    setRevealing(true);
+    setError(null);
+    try {
+      await window.holdwell?.dispatch("reveal_skill_dir");
+    } catch (e) {
+      setError(cleanDispatchError(e));
+    } finally {
+      setRevealing(false);
+    }
+  };
+
   const bundledReady = skills?.some((s) => s.bundledAvailable) ?? false;
 
   return (
@@ -62,9 +77,17 @@ function SkillsPanel() {
             </div>
           </div>
           {bundledReady ? (
-            <span className="ml-auto text-sm leading-normal text-foreground/50">
-              内置技能就绪
-            </span>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="ml-auto"
+              disabled={revealing}
+              onClick={() => void revealDir()}
+              aria-label="打开内置技能目录"
+              title="打开内置技能目录"
+            >
+              <FolderOpenIcon className="size-4" />
+            </Button>
           ) : (
             <span className="ml-auto text-sm leading-normal text-destructive">
               未找到内置技能

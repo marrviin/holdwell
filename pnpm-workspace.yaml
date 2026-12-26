@@ -7,6 +7,8 @@ allowBuilds:
   bufferutil: false
   edgedriver: false
   electron: true
+  # electron-builder 的传递依赖（Windows Squirrel 安装器用，mac 打包不需要其构建脚本）
+  electron-winstaller: false
   esbuild: true
   geckodriver: false
   kerberos: false

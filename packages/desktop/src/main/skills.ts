@@ -3,7 +3,7 @@ import { cp, mkdir, rename } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { app } from "electron";
+import { app, shell } from "electron";
 
 /**
  * Agent 技能安装：把内置技能目录（打包时随应用分发，见 electron-builder.yml
@@ -76,11 +76,8 @@ async function trashTargetDir(agent: string): Promise<string | null> {
   if (!existsSync(targetDir)) return null;
   const trashDir = join(SKILL_TARGETS[agent].skillsDir, ".trash");
   await mkdir(trashDir, { recursive: true });
-  const stamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace("T", "-")
-    .slice(0, 15);
+  // 毫秒级时间戳防同秒内多次操作撞名
+  const stamp = new Date().toISOString().replace(/\D/g, "");
   const trashedAs = join(trashDir, `${SKILL_PACKAGE}-${stamp}`);
   await rename(targetDir, trashedAs);
   return trashedAs;
@@ -116,4 +113,14 @@ export async function uninstallSkill(agent: string): Promise<{
   const targetDir = targetDirOf(agent);
   const trashPath = await trashTargetDir(agent);
   return { agent, targetDir, removed: trashPath !== null, trashPath };
+}
+
+/** 在 Finder 中打开内置技能源目录（用户可直接查看/编辑技能内容） */
+export function revealBundledSkillDir(): { bundledDir: string } {
+  const bundledDir = resolveBundledSkillsDir();
+  if (!existsSync(bundledDir)) {
+    throw new Error(`内置技能源不存在（${bundledDir}）`);
+  }
+  shell.showItemInFolder(bundledDir);
+  return { bundledDir };
 }

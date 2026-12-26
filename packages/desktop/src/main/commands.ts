@@ -11,7 +11,7 @@ import {
   type McpConnectionInfo,
 } from "./connectors";
 import { getAppearance, setAppearance, type ThemeMode } from "./appearance";
-import { installSkill, listSkills, uninstallSkill } from "./skills";
+import { installSkill, listSkills, revealBundledSkillDir, uninstallSkill } from "./skills";
 import {
   configureDatasourcesCache,
   invalidateDatasourcesCache,
@@ -230,6 +230,14 @@ export function registerAppCommands(
       const { agent } = input as { agent: string };
       return uninstallSkill(agent);
     },
+  });
+
+  registry.register({
+    name: "reveal_skill_dir",
+    description:
+      "[技能] 在 Finder 中打开 HoldWell 内置技能源目录（打包后为应用 resources 内的 skills/holdwell），可直接查看/编辑技能内容",
+    readOnly: false,
+    handler: () => revealBundledSkillDir(),
   });
 
   // ---- 数据源管理（~/.holdwell/data/ 的 SQLite 库；SQL 仅只读连接执行） ----

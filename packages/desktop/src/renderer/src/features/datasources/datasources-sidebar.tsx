@@ -1,11 +1,23 @@
 import { useState } from "react";
 import {
+  CheckIcon,
   ChevronRightIcon,
   DatabaseIcon,
+  PlusIcon,
   SearchIcon,
   SquareTerminalIcon,
 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@holdwell/ui/components/alert-dialog";
 import {
   SidebarInput,
   SidebarTrigger,
@@ -29,6 +41,40 @@ import {
 
 import type { DbInfo, TableLite } from "./types";
 import { TASK_CATEGORY_LABEL, type TaskInfo } from "../tasks/types";
+
+/** 新建入口的提示词模板：复制给已连接 HoldWell 的 agent 执行，<> 为占位符 */
+const NEW_DB_PROMPT = `请用 HoldWell 完成一次建库操作：
+1. db_create_database 新建数据库，库名 <name>（仅限字母、数字、-、_）
+2. meta_set_database 设置库的中文名 <title> 与描述 <description>
+3. db_list_databases 确认建库成功`;
+
+const NEW_TASK_PROMPT = `请在 HoldWell 注册一个数据任务并验证：
+1. 编写脚本保存到 ~/.holdwell/tasks/scripts/<id>.sh，
+   进度按行输出 [progress] done=<n> total=<total> note=<说明>
+2. 向 ~/.holdwell/tasks/tasks.db 的 task 表写入注册记录：
+   id=<kebab-case>、name=<中文名>、category="data"、
+   command="/bin/bash"、args=["scripts/<id>.sh"]，timeout_secs 按需
+3. task_run 试运行，task_status 确认 ok，task_logs 检查输出`;
+
+/** 组内末尾固定的「新建」菜单项，样式与普通菜单一致 */
+function NewItemRow({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton onClick={onClick}>
+        <PlusIcon className="size-3.5 shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">
+          {label}
+        </span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
 
 /** 任务状态点：运行中呼吸闪烁，成功/失败用对应语义色 */
 function taskDotClass(task: TaskInfo): string {
@@ -109,6 +155,22 @@ function DatasourcesSidebar({
   const [query, setQuery] = useState("");
   // 记录被手动展开的库，默认全部收起；搜索时强制展开以便命中可见
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  /** 新建入口对话框：展示提示词供复制（null = 关闭） */
+  const [promptDialog, setPromptDialog] = useState<{
+    title: string;
+    text: string;
+  } | null>(null);
+  // 复制后按钮短暂显示「已复制」，再关闭对话框让用户看到反馈
+  const [copied, setCopied] = useState(false);
+  const copyAndClose = () => {
+    if (!promptDialog) return;
+    void navigator.clipboard.writeText(promptDialog.text);
+    setCopied(true);
+    setTimeout(() => {
+      setCopied(false);
+      setPromptDialog(null);
+    }, 900);
+  };
   const { state } = useSidebar();
   const kw = query.trim().toLowerCase();
 
@@ -136,11 +198,6 @@ function DatasourcesSidebar({
             <SidebarTrigger className="app-no-drag" aria-label="展开侧边栏" />
           ) : null}
           <span className="text-sm font-semibold">数据源</span>
-          {dbs ? (
-            <span className="ml-auto text-xs text-muted-foreground">
-              {dbs.length} 个库
-            </span>
-          ) : null}
         </header>
         <div className="px-2 pb-1">
           <div className="relative">
@@ -228,9 +285,15 @@ function DatasourcesSidebar({
               })}
               {dbs && dbs.length === 0 ? (
                 <li className="px-2 py-4 text-sm text-foreground/50">
-                  还没有数据库，在右侧「总览」创建
+                  还没有数据库，点击下方「新建数据库」或右侧「总览」创建
                 </li>
               ) : null}
+              <NewItemRow
+                label="新建数据库"
+                onClick={() =>
+                  setPromptDialog({ title: "新建数据库", text: NEW_DB_PROMPT })
+                }
+              />
             </SidebarMenu>
           </SidebarGroup>
           {/* 任务按类别分组（data=数据任务，后续形态加类别即可），点击进任务详情 */}
@@ -260,6 +323,15 @@ function DatasourcesSidebar({
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     ))}
+                  <NewItemRow
+                    label="新建数据任务"
+                    onClick={() =>
+                      setPromptDialog({
+                        title: "新建数据任务",
+                        text: NEW_TASK_PROMPT,
+                      })
+                    }
+                  />
                 </SidebarMenu>
               </SidebarGroup>
             ))
@@ -270,11 +342,53 @@ function DatasourcesSidebar({
                 <li className="px-2 py-1 text-xs text-foreground/40">
                   还没有任务
                 </li>
+                <NewItemRow
+                  label="新建数据任务"
+                  onClick={() =>
+                    setPromptDialog({
+                      title: "新建数据任务",
+                      text: NEW_TASK_PROMPT,
+                    })
+                  }
+                />
               </SidebarMenu>
             </SidebarGroup>
           )}
         </nav>
       </div>
+
+      {/* 新建入口：展示提示词，复制给 agent 执行 */}
+      <AlertDialog
+        open={promptDialog !== null}
+        onOpenChange={(o) => {
+          if (!o) setPromptDialog(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{promptDialog?.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              复制提示词发给已连接 HoldWell 的 agent，即可完成创建。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <pre className="max-h-56 overflow-auto rounded-lg bg-muted/50 px-3 py-2.5 font-mono text-xs leading-5 whitespace-pre-wrap text-foreground/80">
+            {promptDialog?.text}
+          </pre>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={copyAndClose} disabled={copied}>
+              {copied ? (
+                <>
+                  <CheckIcon />
+                  已复制
+                </>
+              ) : (
+                "复制"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </aside>
   );
 }

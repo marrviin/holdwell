@@ -121,6 +121,7 @@ agent 典型闭环：`task_run {id:"demo-collect"}` → 拿 runId → 轮询 `ta
 - 执行器 spawn 时 `env: { ...process.env, ...getTaskEnvVars() }`，配置值覆盖同名系统变量（如 `TUSHARE_TOKEN`）
 - 校验在主进程 `setTaskEnv`：键名 `[A-Za-z_][A-Za-z0-9_]*`、不可重复；UI 侧同步提示
 - 命令 `task_env_list` / `task_env_set` 供 UI 与 MCP 共用；MCP 改配置后下次运行即生效（spawn 时读取）
+- ashare 密钥桥接：env `TUSHARE_TOKEN` 为单一事实源；`ashare_common.sh` 的 `ashare_cfg` 运行时合并原 yaml + env token 生成 600 临时配置并 export `ASHARE_CFG`，退出即删；未注入则回退原 yaml（原 yaml 不改）
 
 ## agent 自助建任务 SOP（环境变量约定）
 
@@ -133,6 +134,10 @@ agent 创建任务脚本时**不需要知道密钥值**，只需要键名与读�
 5. `task_run` → `task_status` 轮询进度 → 失败 `task_logs` 取证
 
 执行器 spawn 时 `env: { ...process.env, ...getTaskEnvVars() }`，配置值覆盖同名系统变量；因此脚本无需 source 任何文件、无需硬编码密钥。设置面板（功能→数据源→数据任务）同样写明该约定。
+
+## ashare 预设任务（适配层，只增不改）
+
+原 `ashare-data-pipeline` skill / 脚本 / 两库 / yaml / launchd 均不改动；新增包装脚本 `~/.holdwell/tasks/scripts/ashare_{common,daily,weekly,clean,status}.sh`（引用原脚本原地执行）+ 预设任务：`ashare-daily`（4 阶段）/`ashare-weekly`（7 阶段）/`ashare-clean`/`ashare-status`（只读）/`ashare-expire`（只读 token 剩余时间）。包装层加 mkdir 原子锁（跨任务互斥、pid 清残留）与 `pgrep run_queue.sh` 守卫（exit 4 稍后再试），阶段级 `[progress]`。执行层 SOP 见 sibling skill `ashare-data-tasks`；与 legacy watchdog 共存时序：日更放在当日队列接管完成（`.queue.done_今日` 存在）后跑零冲突。
 
 ## 本期范围与后续
 

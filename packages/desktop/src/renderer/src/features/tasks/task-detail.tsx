@@ -170,9 +170,14 @@ function TaskDetail({ task }: { task: TaskInfo }) {
             停止
           </Button>
         ) : (
-          <Button size="sm" onClick={() => void act("task_run")}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="运行任务"
+            title="运行"
+            onClick={() => void act("task_run")}
+          >
             <PlayIcon />
-            运行
           </Button>
         )}
       </ContentHeader>

@@ -8,6 +8,9 @@ files:
   - package.json
 asar: true
 
+# 直接用 node_modules/electron 的本地 dist，跳过 electron zip 下载/校验（境内网络从 github 拉会超时）
+electronDist: node_modules/electron/dist
+
 # from 相对本配置所在目录（packages/desktop）
 extraResources:
   # 仓库根内置技能源 → Contents/Resources/skills/holdwell（运行时 process.resourcesPath/skills/holdwell）
