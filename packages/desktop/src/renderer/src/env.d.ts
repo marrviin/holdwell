@@ -7,6 +7,9 @@ declare global {
       onMcpStatusChanged: (
         callback: (status: { endpoint: string | null }) => void,
       ) => () => void
+      onSettingsNavigate: (
+        callback: (section: string) => void,
+      ) => () => void
     }
   }
 }

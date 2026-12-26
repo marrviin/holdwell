@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
+import { Bot } from "lucide-react";
+
+import { Button } from "@holdwell/ui/components/button";
 import { Switch } from "@holdwell/ui/components/switch";
 
+import { cleanDispatchError } from "@/lib/dispatch";
 import { ClaudeIcon } from "./claude-icon";
 
 /** 与主进程 connectors.ts 的返回结构对应（renderer 不直接 import main 代码） */
@@ -20,18 +24,13 @@ interface ConnectorsResult {
   connectors: ConnectorStatus[];
 }
 
-function cleanDispatchError(error: unknown): string {
-  return String(error)
-    .replace(/^Error invoking remote method 'commands:dispatch':\s*/, "")
-    .replace(/^Error:\s*/, "");
-}
-
 /** 连接器设置面板（对齐 WorkBuddy 设置页：灰底白卡，卡内标题 14/500 + 描述 14/50%，控制件居右） */
 function ConnectorsPanel() {
   const [result, setResult] = useState<ConnectorsResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [mcpBusy, setMcpBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const refresh = () => {
     void window.holdwell
@@ -67,6 +66,17 @@ function ConnectorsPanel() {
       refresh();
     } finally {
       setMcpBusy(false);
+    }
+  };
+
+  const copyConfig = async () => {
+    setError(null);
+    try {
+      await window.holdwell?.dispatch("copy_mcp_server_config");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch (e) {
+      setError(cleanDispatchError(e));
     }
   };
 
@@ -133,6 +143,26 @@ function ConnectorsPanel() {
           </section>
         );
       })}
+
+      {/* 其他智能体：无自动写入，复制配置片段手动粘贴 */}
+      <section className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
+        <Bot className="size-8 shrink-0 text-foreground/70" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium leading-normal">其他</div>
+          <div className="mt-0.5 truncate text-sm leading-normal text-foreground/50">
+            复制 MCP 配置，粘贴到任意支持 MCP 的智能体
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!result?.endpoint}
+          onClick={() => void copyConfig()}
+          aria-label="复制 MCP server 配置到剪贴板"
+        >
+          {copied ? "已复制" : "复制配置"}
+        </Button>
+      </section>
 
       {error ? (
         <div className="rounded-xl bg-card px-4 py-3 text-sm text-destructive">

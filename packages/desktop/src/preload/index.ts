@@ -17,4 +17,11 @@ contextBridge.exposeInMainWorld('holdwell', {
     ipcRenderer.on('mcp:status-changed', listener)
     return () => ipcRenderer.removeListener('mcp:status-changed', listener)
   },
+  // 订阅设置窗口导航推送（其他窗口要求设置页切到指定分类）
+  onSettingsNavigate: (callback: (section: string) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, section: string) =>
+      callback(section)
+    ipcRenderer.on('settings:navigate', listener)
+    return () => ipcRenderer.removeListener('settings:navigate', listener)
+  },
 })

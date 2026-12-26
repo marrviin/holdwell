@@ -63,3 +63,10 @@ html.settings body,
 html.settings [data-slot='sidebar-inset'] {
   background: var(--sidebar);
 }
+
+/* 滚动条全局弱化：细条 + 透明轨道（macOS 原生滚动条较粗且抢视觉）；
+   滚动一律发生在页面/容器内部，main 本身 overflow-hidden 不出窗口级滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}

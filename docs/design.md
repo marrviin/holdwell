@@ -39,6 +39,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - 当前默认：`MainLayout`（左侧 sidebar + 右侧内容区）。
   - sidebar 收起为 **整体隐藏**（`collapsible="offcanvas"`，WorkBuddy 式），不收窄条：收起按钮在 sidebar 顶部行1 右端，展开按钮只在收起后的内容区 header 出现（`SidebarTrigger`，Cmd/Ctrl+B 亦可）。
   - **内容区 header 分状态**：展开态没有可见 header（只渲染透明 56px 拖拽带，内容直接开始）；收起态渲染 header（border-b，只含展开按钮，**不显示应用名**，左缘 `calc(var(--mac-safe)+16px)` 让位红绿灯）。
+  - **页面级内容进顶部 header**：页面需要把内容放到最顶部 header 区域时，用 `layouts/main-layout.tsx` 导出的 `<HeaderActions side="left" | "right">`（portal 到布局在 header 左/右缘预留的挂载点，容器 `app-no-drag`，其余区域保持可拖拽）——左槽放页面标题，右槽放操作按钮，不要在内容里自己绝对定位到顶部，也不要在内容首行放页面标题/主操作。收起态 header 上它与展开按钮共存。
   - sidebar 顶部两行结构见 §1.2：应用名 + 版本号（版本经 preload `appInfo()` 注入），不放 logo。
   - 内容区 `main` 自身滚动（`flex-1 overflow-auto`），页面内容不要自己再加滚动容器。
   - **固定 sidebar**（`collapsible={false}`，设置等工具窗口用）：sidebar 不渲染收起按钮与 `SidebarRail`（Rail 点击会翻转 collapsed 状态、误触发内容区展开 header）；宽度用 `sidebarWidth` prop 调窄（设置窗口 `13.5rem`，默认 16rem）。顶部 header 可用 `sidebarHeader` prop 整体替换默认两行结构（如设置窗口的搜索框，输入框加 `app-no-drag`，容器 `pt-12` 避开红绿灯）。**`SidebarProvider` 必须给确定高度（`h-svh`）**：shadcn sidebar 的 `collapsible="none"` 分支是 `h-full` 百分比高度，wrapper 只有 `min-h-svh`（height: auto）时解析不出，sidebar 会塌成内容高度。
@@ -46,6 +47,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - 页面内容边距建议 `p-4` ～ `p-6`，同一应用内保持一致。
 - **多窗口**：每个独立窗口 = 一个 renderer html 入口（如 `settings.html`，在 `electron.vite.config.ts` 的 `build.rollupOptions.input` 登记）+ 主进程窗口模块（`src/main/<name>-window.ts`，kebab-case，单例：已打开则聚焦）。窗口沿用无边框配置（`titleBarStyle: 'hidden'` + 同款 `trafficLightPosition`），renderer 入口复用 `MainLayout` 并在入口 main.tsx 里加 `html.mac` 类。**窗口宽度不得低于 768px**（shadcn sidebar 在更窄视口走移动端抽屉模式，左侧栏会消失）。打开/聚焦窗口注册为只读 command（如 `open_settings_window`），renderer 经 preload `dispatch` 调用，与 MCP tool 共用 command 层。**跨窗口状态同步走主进程广播**：主进程在状态变化时 `webContents.send` 给所有窗口（如 `mcp:status-changed`），preload 暴露 `onMcpStatusChanged(cb)` 订阅（返回取消订阅函数）——不要靠各窗口轮询或单次查询（主窗口 footer 的 MCP 指示点即此机制的消费者）。
 - **设置窗口视觉基调**（对齐 WorkBuddy 设置页实测，2026-12）：全窗灰底（`--sidebar`，入口 main.tsx 加 `html.settings` 类 + main.css 规则，主窗口保持白底不受影响），**卡片是白色**（`bg-card`）浮起，`rounded-xl px-4 py-3` 无边框无阴影；卡内结构为**左文案右控件**：标题 14px/500 + 描述 14px/50% 两行（描述可以带"未检测到"等状态例外，用语义色）；控制件用 **Switch** 居卡右侧（状态即语义：如连接器开=已写入配置、关=移除配置，MCP 开关标题随状态切换「已启用/已停用」）；区块标签 14px/50%、**与卡片左缘平齐**（不加 ml-缩进），与卡片间距上 20px 下 8px（容器 `gap-2` + 标签 `mt-3`）；侧栏项高 32px 圆角 8px，激活胶囊与搜索框用 `bg-sidebar-accent` 无边框。品牌图标（如 Claude starburst）放卡片左侧 `size-8`，用官方 path + 品牌色，不进 ui 包。
+- **主窗口仪表类页面的卡片用 shadcn `Card`**（`@holdwell/ui/components/card`，自带 `ring-1 ring-foreground/10` 描边 + 圆角）：数据浏览等主窗口页面统一用 `Card/CardHeader/CardTitle/CardAction/CardContent` 组合，标题/操作按钮用 `CardAction` 右上角槽位，不要手写 `bg-card` 的 section 顶替；设置窗口的面板卡保持上述无边框形态。
 
 ## 3. 主题与颜色
 
@@ -65,6 +67,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 
 - 组件一律从 `@holdwell/ui/components/<name>` 引入，缺的组件在 `packages/ui` 下用 `pnpm dlx shadcn@latest add <name>` 生成，不要手写等价物。
 - 组件基座是 Base UI：多态场景用 `render` prop（如 `<Button render={<a />} nativeButton={false}>`），不用 `asChild`；禁止 import `@radix-ui/*`。
+- Base UI Select 两个坑（踩过）：① `items` prop 只做值→文字映射，弹层仍必须显式渲染 `SelectContent`（Portal/Positioner/Popup）+ `SelectItem`，漏了点击无下拉；② 默认 `alignItemWithTrigger` 会把弹层叠在触发器上（原生菜单式），表单下拉一律传 `alignItemWithTrigger={false}` 改为下方弹出。
 - Tailwind 类名扫描范围由 desktop 的 `main.css` 中 `@source` 决定（指向 `packages/ui/src`）；ui 包新增组件后样式不生效时先检查这里。
 
 ## 6. 文件与命名

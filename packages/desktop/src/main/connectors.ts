@@ -65,6 +65,24 @@ export async function listConnectors(
   ];
 }
 
+/** 生成供任意 MCP 客户端手动粘贴的 server 配置片段（与写入 claude_code 的条目同构） */
+export function mcpServerConfigSnippet(mcp: McpConnectionInfo): string {
+  if (!mcp.endpoint) throw new Error("MCP server 未启动，无法生成配置");
+  return JSON.stringify(
+    {
+      mcpServers: {
+        [SERVER_KEY]: {
+          type: "http",
+          url: mcp.endpoint,
+          headers: { Authorization: `Bearer ${mcp.token}` },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+
 /** 把 HoldWell MCP 写入（enabled=true）或从 Claude Code 用户级配置移除（enabled=false）；写前备份 */
 export async function setClaudeCodeConnector(
   mcp: McpConnectionInfo,

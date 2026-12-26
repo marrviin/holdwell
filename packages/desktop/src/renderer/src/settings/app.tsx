@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PlugIcon, SearchIcon } from "lucide-react";
+import { PlugIcon, SearchIcon, SettingsIcon } from "lucide-react";
 
 import { SidebarInput } from "@holdwell/ui/components/sidebar";
 import {
@@ -13,14 +13,26 @@ import {
 
 import { MainLayout } from "../layouts/main-layout";
 import ConnectorsPanel from "../features/connectors/settings-panel";
+import GeneralPanel from "../features/general/general-panel";
 
 // 设置导航：搜索框按 label 过滤
-const SETTINGS_NAV = [{ id: "connectors", label: "连接器", icon: PlugIcon }];
+const SETTINGS_NAV = [
+  { id: "general", label: "通用", icon: SettingsIcon },
+  { id: "connectors", label: "连接器", icon: PlugIcon },
+];
+
+/** 初始选中的设置分类：优先取打开窗口时 URL 上的 ?section=（校验合法值） */
+function initialSection(): string | undefined {
+  const s = new URLSearchParams(window.location.search).get("section");
+  return SETTINGS_NAV.some((item) => item.id === s) ? s! : undefined;
+}
 
 /** 设置窗口：固定 sidebar（搜索框 header）+ 右侧设置内容 */
 function SettingsApp() {
   const [query, setQuery] = useState("");
-  const [activeNav, setActiveNav] = useState(SETTINGS_NAV[0]?.id);
+  const [activeNav, setActiveNav] = useState(
+    () => initialSection() ?? SETTINGS_NAV[0]?.id,
+  );
 
   useEffect(() => {
     // 菜单被过滤空时回退到第一项，避免内容区停在已隐藏的分类上
@@ -28,6 +40,14 @@ function SettingsApp() {
       setActiveNav(SETTINGS_NAV[0]?.id);
     }
   }, [activeNav]);
+
+  useEffect(() => {
+    // 其他窗口（如主窗口 sidebar 的连接器入口）要求切换分类
+    return window.holdwell?.onSettingsNavigate((section) => {
+      if (SETTINGS_NAV.some((item) => item.id === section))
+        setActiveNav(section);
+    });
+  }, []);
 
   const visibleNav = SETTINGS_NAV.filter((item) =>
     item.label.includes(query.trim()),
@@ -78,7 +98,13 @@ function SettingsApp() {
         </SidebarGroup>
       }
     >
-      {activeNav === "connectors" ? <ConnectorsPanel /> : <div />}
+      {activeNav === "connectors" ? (
+        <ConnectorsPanel />
+      ) : activeNav === "general" ? (
+        <GeneralPanel />
+      ) : (
+        <div />
+      )}
     </MainLayout>
   );
 }

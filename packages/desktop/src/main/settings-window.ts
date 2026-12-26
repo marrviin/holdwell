@@ -3,10 +3,12 @@ import { BrowserWindow } from "electron";
 
 let settingsWindow: BrowserWindow | null = null;
 
-/** 打开（或聚焦已存在的）设置窗口。窗口配置与主窗口保持一致的无边框规范。 */
-export function openSettingsWindow(): void {
+/** 打开（或聚焦已存在的）设置窗口；section 指定要选中的设置分类（如 connectors）。
+ *  窗口配置与主窗口保持一致的无边框规范。 */
+export function openSettingsWindow(section?: string): void {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.focus();
+    if (section) settingsWindow.webContents.send("settings:navigate", section);
     return;
   }
 
@@ -33,9 +35,12 @@ export function openSettingsWindow(): void {
   });
 
   if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html`);
+    const search = section ? `?section=${encodeURIComponent(section)}` : "";
+    void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html${search}`);
   } else {
-    void win.loadFile(join(__dirname, "../renderer/settings.html"));
+    void win.loadFile(join(__dirname, "../renderer/settings.html"), {
+      query: section ? { section } : undefined,
+    });
   }
 
   settingsWindow = win;
