@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { SquarePaddingLeftIcon } from "lucide-react";
 
@@ -36,6 +36,10 @@ export interface MainLayoutProps {
   collapsible?: boolean;
   /** sidebar 宽度（CSS 长度），默认 16rem；工具窗口可调窄（如设置窗口 13.5rem） */
   sidebarWidth?: string;
+  /** 内容区顶部：global = 布局渲染一条全宽拖拽 header（HeaderActions 已移除，
+   *  现仅作拖拽带 + 收起态展开按钮）；none = 布局不出 header，页面自持
+   *  各列独立 header（WorkBuddy 式多列工作区，如数据源）。 */
+  headerMode?: "global" | "none";
   children: ReactNode;
 }
 
@@ -87,24 +91,25 @@ function SidebarCollapseButton() {
   );
 }
 
-/** 右侧内容区：sidebar 整体收起后显示 header（仅展开按钮，让位红绿灯并留间距）。
- *  固定 sidebar（工具窗口）时顶部是 48px 固定 header（纯拖拽留白）：48px = 侧栏搜索框
- *  顶部对齐线（pt-12），拖拽区与顶部空白完全重合；内容区不再设置 padding-top。 */
+/** 右侧内容区：global 模式下顶部渲染一条全宽拖拽 header（收起态含展开按钮）；
+ *  none 模式不出 header，由页面渲染各列独立的 header（含拖拽区）。 */
 function MainLayoutInset({
   children,
   fixedSidebar,
+  headerMode = "global",
 }: {
   children: ReactNode;
   fixedSidebar?: boolean;
+  headerMode?: "global" | "none";
 }) {
   const { state } = useSidebar();
   const headerLeftPad =
     state === "collapsed" ? "pl-[calc(var(--mac-safe)+16px)]" : "pl-4";
 
-  return (
-    <SidebarInset>
-      {/* 展开态：无可见 header（对齐 WorkBuddy），仅留拖拽带；收起态：header 只有展开按钮（无 tooltip） */}
-      {state === "collapsed" ? (
+  const header = (() => {
+    if (headerMode === "none") return null;
+    if (state === "collapsed") {
+      return (
         <header
           className={`app-drag flex h-14 shrink-0 items-center border-b pr-4 ${headerLeftPad}`}
         >
@@ -114,12 +119,24 @@ function MainLayoutInset({
             aria-label="展开侧边栏"
           />
         </header>
-      ) : fixedSidebar ? (
-        <header className="app-drag h-12 shrink-0" aria-hidden />
-      ) : (
-        <div className="app-drag h-14 shrink-0" aria-hidden />
-      )}
-      <main className="flex-1 overflow-auto">{children}</main>
+      );
+    }
+    if (fixedSidebar) {
+      return (
+        <header className="app-drag flex h-12 shrink-0 items-center pr-2.5" />
+      );
+    }
+    return (
+      <header
+        className={`app-drag flex h-14 shrink-0 items-center pr-2.5 ${headerLeftPad}`}
+      />
+    );
+  })();
+
+  return (
+    <SidebarInset>
+      {header}
+      <main className="flex-1 overflow-hidden">{children}</main>
     </SidebarInset>
   );
 }
@@ -136,6 +153,7 @@ export function MainLayout({
   sidebarHeader,
   collapsible = true,
   sidebarWidth,
+  headerMode = "global",
   children,
 }: MainLayoutProps) {
   return (
@@ -160,7 +178,7 @@ export function MainLayout({
                 {collapsible ? <SidebarCollapseButton /> : null}
               </div>
               {/* 行2：应用名 14px/700 + 版本 10px/50% 紧贴其下（对齐 WorkBuddy logo 区，x=24） */}
-              <div className="app-drag px-6 pb-2">
+              <div className="app-drag px-4 pb-2">
                 <div className="text-sm font-bold leading-5 text-foreground/90">
                   {title}
                 </div>
@@ -178,7 +196,7 @@ export function MainLayout({
           ) : null}
           {collapsible ? <SidebarRail /> : null}
         </Sidebar>
-        <MainLayoutInset fixedSidebar={!collapsible}>
+        <MainLayoutInset fixedSidebar={!collapsible} headerMode={headerMode}>
           {children}
         </MainLayoutInset>
       </SidebarProvider>

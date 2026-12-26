@@ -60,6 +60,13 @@ renderer 侧调用同一命令：preload 暴露了通用 `window.holdwell.dispat
 | `list_connectors`        | ✅       | 列出可自动配置 MCP 的 agent 连接器及状态（token 脱敏）                                                                                                                                     |
 | `configure_connector`    | ❌       | 写入（`enabled: true`，默认）或移除（`enabled: false`）HoldWell MCP 配置（含鉴权 token）；当前支持 `claude_code`（写 `~/.claude.json` 的 `mcpServers`，写前自动备份为 `.holdwell-backup`） |
 | `set_mcp_server_running` | ❌       | 启动或停止 MCP server；停止后外部 agent 断连，设置页连接器面板可再开启                                                                                                                     |
+| `list_databases`         | ✅       | 列出应用托管的 SQLite 数据库（userData/sqlite-databases/，名称/大小/表数量/创建日期）                                                                                                              |
+| `create_database`        | ❌       | 新建空数据库（名称仅限字母数字下划线中划线，重名报错）                                                                                                                                      |
+| `delete_database`        | ❌       | 删除数据库：文件移入 `databases/.trash/`（加时间戳防覆盖），可手动找回                                                                                                                       |
+| `list_tables`            | ✅       | 列出指定库的全部用户表及行数                                                                                                                                                                |
+| `describe_table`         | ✅       | 表结构：列/类型/主键、索引、建表 DDL、总行数                                                                                                                                                |
+| `query_table`            | ✅       | 分页读表数据（offset/limit 上限 500，单列排序）；表名列名经白名单校验，**不接受自由 SQL**                                                                                                    |
+| `export_table_csv`       | ❌       | 整表流式导出 CSV 到 userData/exports/，返回文件路径与行数                                                                                                                                    |
 
 ## 设计约定
 

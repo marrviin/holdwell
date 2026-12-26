@@ -1,0 +1,46 @@
+/** 与主进程 datasources.ts 的返回结构对应（renderer 不直接 import main 代码） */
+
+export interface DbInfo {
+  name: string;
+  sizeBytes: number;
+  tableCount: number;
+  createdAt: string;
+}
+
+export interface TableLite {
+  name: string;
+  rowCount: number;
+}
+
+export interface ColumnInfo {
+  name: string;
+  type: string;
+  notnull: boolean;
+  pk: boolean;
+}
+
+export interface TableDetail {
+  columns: ColumnInfo[];
+  indexes: { name: string; unique: boolean; columns: string[] }[];
+  ddl: string;
+  rowCount: number;
+}
+
+export interface TablePage {
+  columns: string[];
+  /** 与 columns 一一对应的 SQLite 列类型（INT/TEXT/...） */
+  types: string[];
+  rows: Record<string, unknown>[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+/** 分页读表的页大小（与命令层 limit 上限一致） */
+export const PAGE_SIZE = 200;
+
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
