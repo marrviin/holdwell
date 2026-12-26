@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, "index.html"),
         pulse: path.resolve(__dirname, "pulse.html"),
+        map: path.resolve(__dirname, "map.html"),
       },
     },
   },

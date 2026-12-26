@@ -6,12 +6,10 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `init [dir] [--global]` | 创建/补齐工作区（`.holdwell/` 或 `~/.holdwell`），幂等，生成 config 与空策略目录 |
+| `init` | 创建/补齐工作区（固定 `~/.holdwell`），幂等，生成 config 与空策略目录 |
 | `doctor` | 环境与配置自检：快照覆盖、池子缺口、五件套齐备 |
 
-工作区按 cwd 向上查找：任一上层有 `.holdwell/holdwell.yaml`（或有 `.git`/`package.json`）→ project 作用域 `<项目>/.holdwell/`；都没有 → global 作用域 `~/.holdwell/`。旧仓库布局（`pnpm-workspace.yaml` + `packages/strategies`）兼容为 legacy 作用域。
-
-`init` 自动追加 gitignore 规则：`output/` 可重建的不入库，`orders`/`fills`/`ledger`/`review` 四条证据链入库。**不要整目录忽略 `.holdwell`**，否则策略和 config 会一起丢掉。
+工作区固定为 `~/.holdwell`，与所在目录无关；`holdwell doctor --json` 的 `data.workspace.root` 会打印确认。
 
 ## 数据
 

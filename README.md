@@ -61,12 +61,14 @@ mkdir -p ~/.claude/skills && cp -R holdwell/skills/holdwell ~/.claude/skills/
 
 ## 你的工作区长这样
 
+工作区固定在 `~/.holdwell`，与你在哪个目录执行命令无关。
+
 ```
-.holdwell/
+~/.holdwell/
 ├── config/          风险口径、周期定义、休市日
 ├── strategies/      你的策略，一个目录一个：SKILL.md / strategy.yaml / strategy.ts / universe.yaml / changelog.yaml
 ├── data/            原始行情落盘
-└── output/          策略单、成交回报、账本、回放结果（证据链，可提交 git）
+└── output/          策略单、成交回报、账本、回放结果
 ```
 
 - 每个策略有**私有标的池**，互不污染，"谁选得好"可归因

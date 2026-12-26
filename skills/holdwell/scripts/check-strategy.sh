@@ -15,27 +15,10 @@ fi
 
 cd "$(dirname "$0")" 2>/dev/null && SKILL_DIR="$(pwd)" && cd - >/dev/null 2>&1 || SKILL_DIR="?"
 
-# 工作区定位：HOLDWELL_ROOT（兼容 FIN_ROOT）> 向上找 .holdwell 或 packages/strategies > 当前目录
-ROOT="${HOLDWELL_ROOT:-${FIN_ROOT:-}}"
-if [[ -z "$ROOT" ]]; then
-  d="$PWD"
-  while [[ "$d" != "/" ]]; do
-    if [[ -d "$d/.holdwell/strategies" || -d "$d/packages/strategies" ]]; then ROOT="$d"; break; fi
-    d="$(dirname "$d")"
-  done
-  [[ -z "$ROOT" ]] && ROOT="$PWD"
-fi
-cd "$ROOT" || { echo "进不去工作区 $ROOT" >&2; exit 4; }
-
-# 新布局 .holdwell/strategies，旧仓库 packages/strategies
-if [[ -d ".holdwell/strategies" ]]; then
-  SDIR=".holdwell/strategies"; OUT=".holdwell/output"
-elif [[ -d "packages/strategies" ]]; then
-  SDIR="packages/strategies"; OUT=".output"
-else
-  echo "找不到策略目录：先在工作区根跑 holdwell init，或设置 HOLDWELL_ROOT" >&2
-  exit 4
-fi
+# 工作区固定 ~/.holdwell
+ROOT="$HOME/.holdwell"
+cd "$ROOT" || { echo "进不去工作区 $ROOT：先跑 holdwell init" >&2; exit 4; }
+SDIR="strategies"; OUT="output"
 
 # CLI：优先 HOLDWELL_BIN，其次仓库内 bin/holdwell，最后全局 holdwell
 CLI=()

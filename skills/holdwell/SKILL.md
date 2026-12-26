@@ -5,7 +5,7 @@ description: "holdwell 策略单工具的元技能，五件事都从这里进：
 metadata:
   requires:
     bins: ["node", "python3"]
-  workdir: "工作区根（含 .holdwell/holdwell.yaml）"
+  workdir: "工作区根 ~/.holdwell（含 holdwell.yaml）"
 ---
 
 # holdwell
@@ -72,7 +72,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 
 ## 共用口径（四条，任何一条走错都会白干）
 
-1. **工作区先认准**：`holdwell doctor --json` 看 `data.workspace.scope`（`project` = `<项目>/.holdwell`、`global` = `~/.holdwell`、`legacy` = 旧仓库的 `packages/strategies`）。没有工作区先 `holdwell init .`（或 `--global`）。legacy 布局（旧仓库）下把文档里的 `strategies/` 读成 `packages/strategies/`。
+1. **工作区先认准**：工作区固定在 `~/.holdwell`，`holdwell doctor --json` 看 `data.workspace.root` 确认。没有工作区先 `holdwell init`（幂等）。
 2. **命令形式固定**：一律 `holdwell <group> <sub>`。加 `--json` 时 stdout **只有**信封 JSON，可以放心 `| jq`。退出码：`0` 成功、`1` 运行时错、`2` 产物不合规、`3` 数据不足、`4` 用法错——判断成败只看退出码，不要靠 grep 输出里的“✓”。
 3. **单策略回放会冲掉画布**：`replay --strategy sXX` 只写这一个策略的产物，之后的 `report export` 会让 `cards.json` 只剩一张卡。要出片必须补一次不带 `--strategy` 的全量回放。
 4. **`frozen` 不许在验证期内改**：想试新参数只能改 `params.experiment` 并单独回放；改 frozen 等于换了个没验证过的策略，历史策略单与回放全部失去可比性。
@@ -86,7 +86,7 @@ holdwell --version || npm i -g @holdwell/cli --registry=https://registry.npmjs.o
 
 | 看到的提示 | 真实原因 | 下一步 |
 | --- | --- | --- |
-| `工作区还没初始化…先在项目目录跑 holdwell init .` | 当前目录没有 `.holdwell/holdwell.yaml`，scaffold 会把策略写到别处 | 先 `holdwell init .`，再 scaffold |
+| `工作区还没初始化…先跑 holdwell init` | `~/.holdwell` 还没有 `holdwell.yaml`，scaffold 会把策略写到别处 | 先 `holdwell init`，再 scaffold |
 | `还没有快照：holdwell data ingest 灌真实行情` | 工作区没数据 | 按 `references/data-acquire.md` 取日线 → ingest（先取标的池，再取 `000001`） |
 | `还没有策略：先 holdwell strategy scaffold…` | 空工作区 | 走 `references/strategy-create.md`；scaffold 只是骨架，信号要自己写 |
 | `未知策略 "sXX"：当前还没有策略` | 目录没建或 id 打错 | `holdwell strategy list` 看真实 id；没有就先 scaffold |

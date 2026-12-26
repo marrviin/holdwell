@@ -3,16 +3,14 @@
 ## 仓库布局
 
 ```
-.holdwell/          本仓库自己就是一份 project 工作区（与用户装 CLI 后形态一致）
-  config/           风险口径、周期定义、休市日
-  strategies/       策略 skill（s01–s08）
-  output/           产物：orders/fills/ledger 证据链入库，其余可重建不入库
 packages/core/      类型与计算（schema / fill / metrics / calendar），零 IO
 packages/cli/       操盘工具 `holdwell`，唯一写产物的一方；发布为 @holdwell/cli
 packages/web/       观测前端，构建产物随 CLI 分发
 skills/holdwell/    agent 元技能（SKILL.md + references + 门禁脚本）
 docs/               文档
 ```
+
+用户工作区固定为 `~/.holdwell`（`init` 生成 config/strategies/data/output）。
 
 ## 本地开发
 
@@ -23,7 +21,7 @@ pnpm typecheck && pnpm test
 ./bin/holdwell strategy validate
 ```
 
-- `bin/holdwell` 不切换目录：在哪个 cwd 调用就操作哪个工作区；要指定工作区用 `HOLDWELL_ROOT=...`。
+- `bin/holdwell` 与发布版行为一致：工作区固定 `~/.holdwell`。
 - 开发期合成数据验证链路时，所有产物命令记得带 `--allow-synthetic`。
 - 门禁脚本：`bash skills/holdwell/scripts/check-strategy.sh <策略目录> <week> <as-of>`（在本仓库内用仓库相对路径；装到用户机器后是 `~/.claude/skills/holdwell/scripts/...`）。
 

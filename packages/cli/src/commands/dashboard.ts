@@ -4,7 +4,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { num, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { outPath, rootPath } from '../io/paths.js';
+import { outPath, repoPath } from '../io/paths.js';
 
 /**
  * `holdwell dashboard`：把前端画布当静态资源发出去。
@@ -31,7 +31,7 @@ const MIME: Record<string, string> = {
 };
 
 /** 仓库根探测会抛错（包被全局安装、不在仓库里时），这里统一降级成 undefined */
-function safe(fn: () => string): string | undefined {
+function safe(fn: () => string | undefined): string | undefined {
   try {
     return fn();
   } catch {
@@ -52,7 +52,7 @@ function resolveStatic(flagDir?: string): string {
     join(here(), '..', 'dashboard'),
     // 源码直跑：src/commands/dashboard.ts → ../../dashboard
     join(here(), '..', '..', 'dashboard'),
-    safe(() => rootPath('packages/web/dist')),
+    safe(() => repoPath('packages/web/dist')),
   ].filter((v): v is string => !!v);
 
   for (const dir of candidates) {
@@ -69,7 +69,7 @@ function resolveCards(flagCards: string | undefined, dir: string): { file: strin
     [flagCards, '--cards'],
     [process.env.HOLDWELL_CARDS, 'env HOLDWELL_CARDS'],
     [safe(() => outPath('dashboard', 'cards.json')), safe(() => outPath('dashboard')) ?? 'output/dashboard'],
-    [safe(() => rootPath('packages/web/public/data/cards.json')), 'packages/web/public/data'],
+    [safe(() => repoPath('packages/web/public/data/cards.json')), 'packages/web/public/data'],
     [join(dir, 'data', 'cards.json'), '包内示例数据'],
   ];
   for (const [file, source] of candidates) {

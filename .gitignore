@@ -3,12 +3,8 @@ dist/
 .DS_Store
 *.log
 
-# 产物：不可重建的（策略单、成交、账本、复盘）必须入库，可重建的不入库
-.holdwell/output/*/
-!.holdwell/output/orders/
-!.holdwell/output/fills/
-!.holdwell/output/ledger/
-!.holdwell/output/review/
+# Claude Code 会话本地配置
+.claude/
 
 tsconfig.tsbuildinfo
 
@@ -24,3 +20,10 @@ packages/cli/dashboard/
 
 # 录屏/导出视频等过程产物
 *.mp4
+
+# docs 下的演示/预览过程产物（截图、HTML 预览、动画），只保留正式文档
+docs/*.png
+docs/*.gif
+docs/*.html
+docs/*.mp4
+docs/three.min.js

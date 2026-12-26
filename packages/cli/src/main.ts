@@ -20,7 +20,7 @@ const HELP = `holdwell — 策略单操盘工具
 用法：holdwell <group> <sub> [--flag value] [--json]
 
 ${[
-  ['init [dir] [--global]', '创建/补齐工作区（.holdwell），生成 config 与空策略目录'],
+  ['init', '创建/补齐工作区（固定 ~/.holdwell），生成 config 与空策略目录'],
   ['data ingest|ingest-batch|fixture|verify|list', '数据固化与校验'],
   ['universe build|scan', '选标的留档 / 候选池打分'],
   ['order build|validate|list', '生成/校验/列策略单'],
@@ -30,7 +30,7 @@ ${[
   ['strategy list|validate|describe|scaffold', '策略 skill 管理'],
   ['screen run|explain|replay|list', '选股筛选：按规则算今天的池子 / 解释为何没进 / 逐日回放'],
   ['dashboard --port 8090', '启动策略观测台（运行时注入 cards.json）'],
-  ['pulse --port 8091', '启动选股盘面看板（独立于 dashboard，读 .output/pulse/pulse.json）'],
+  ['pulse --port 8091', '启动选股盘面看板（独立于 dashboard，读 output/pulse/pulse.json）'],
   ['demo [--days 200] [--weeks 9]', '一键跑通演示（合成数据）：init→演示策略→出单→回放→导出画布数据'],
   ['doctor', '环境自检'],
 ].map(([cmd, desc]) => `  ${cmd!.padEnd(46)}${desc}`).join('\n')}

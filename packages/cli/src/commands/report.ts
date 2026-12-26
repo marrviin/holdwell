@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { mondayOfWeek } from '@holdwell/core';
 import { str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { layout, outPath, outputLabel, rootPath } from '../io/paths.js';
+import { repoPath, outPath, outputLabel } from '../io/paths.js';
 import { listOrders, writeJson } from '../io/store.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
 
@@ -87,9 +87,8 @@ export async function cmdReport(flags: Record<string, string | boolean>) {
   // 主产物落到工作区产物目录；只有在本仓库开发（web 源码在旁边）时才额外同步一份给 vite dev
   const target = outPath('export');
   mkdirSync(target, { recursive: true });
-  const webData = layout().scope === 'legacy' || existsSync(rootPath('packages/web/src'))
-    ? rootPath('packages/web/public/data')
-    : null;
+  const repo = repoPath();
+  const webData = repo && existsSync(join(repo, 'packages/web/src')) ? join(repo, 'packages/web/public/data') : null;
   const targets = webData && existsSync(webData) ? [target, webData] : [target];
 
   const replays = existsSync(outPath('replay')) ? readdirSync(outPath('replay')).sort() : [];

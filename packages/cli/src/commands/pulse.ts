@@ -4,7 +4,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { num, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { outPath, rootPath } from '../io/paths.js';
+import { outPath, repoPath } from '../io/paths.js';
 
 /**
  * `holdwell pulse`：选股盘面看板。
@@ -34,7 +34,7 @@ function here(): string {
   return dirname(fileURLToPath(import.meta.url));
 }
 
-function safe(fn: () => string): string | undefined {
+function safe(fn: () => string | undefined): string | undefined {
   try {
     return fn();
   } catch {
@@ -48,7 +48,7 @@ function resolveStatic(flagDir?: string): string {
     process.env.HOLDWELL_DASHBOARD_DIR,
     join(here(), '..', 'dashboard'),
     join(here(), '..', '..', 'dashboard'),
-    safe(() => rootPath('packages/web/dist')),
+    safe(() => repoPath('packages/web/dist')),
   ].filter((v): v is string => !!v);
 
   for (const dir of candidates) {

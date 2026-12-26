@@ -2,24 +2,23 @@
 
 **“策略”只有一种合法形态**：`strategies/<id>-<slug>/` 下的五件套（`SKILL.md` / `strategy.yaml` / `strategy.ts` / `universe.yaml` / `changelog.yaml`）。它不是 npm 包，不放 `package.json`、`src`、`node_modules`——`holdwell doctor` 会直接判失败。策略产出的操盘动作**只能**落进策略单，任何“代码里直接下单”的写法都不允许。
 
-工作区在哪由 `holdwell doctor --json` 打印（`project` = `<项目>/.holdwell`、`global` = `~/.holdwell`、`legacy` = 旧 monorepo 的 `packages/strategies`）。下文路径以新布局的 `strategies/` 为准；legacy 里把 `strategies/` 换成 `packages/strategies/`；命令一律用 `holdwell`，只有在本仓库开发时才用 `HOLDWELL_BIN=./bin/holdwell`。
+工作区固定在 `~/.holdwell`，路径由 `holdwell doctor --json` 打印确认。命令一律用 `holdwell`，只有在本仓库开发时才用 `HOLDWELL_BIN=./bin/holdwell`。
 
 全文读完再动手。下面是唯一正确顺序，跳过任何一步都会在门禁处被打回。
 
 ## 前置：确认工作区（还没有就先建）
 
 ```bash
-holdwell doctor --json     # 看 data.workspace.scope / root / strategies
+holdwell doctor --json     # 看 data.workspace.root / strategies
 ```
 
-- 输出 `scope: legacy` → 已在旧仓库里，直接开工。
-- 输出 `scope: project` 或 `global` → 正常开工。
+- 正常输出 → 直接开工。
 - 报 `找不到 holdwell` 或 `config/risk.yaml 不存在` → 先装 CLI 并建工作区：
 
 ```bash
 node -v                                  # 必须 ≥ 22
 npm i -g @holdwell/cli                   # 装不上（权限/404/镜像）时：按 SKILL.md 第 0 节的仓库源码兜底装
-holdwell init .                          # 当前项目 → .holdwell/；无项目目录时用 holdwell init --global
+holdwell init                            # 工作区固定 ~/.holdwell，幂等
 holdwell data fixture --as-of <某交易日> --days 165 --seed 42   # 仅当用户明确同意用假数据验链路；后续命令都要 --allow-synthetic
 # 有真实行情就用：holdwell data ingest --file <行情表.md>
 ```

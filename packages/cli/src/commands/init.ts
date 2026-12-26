@@ -1,9 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
-import { bool, str } from '../io/args.js';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { CliError } from '../io/envelope.js';
-import { HOLDWELL_DIR, WORKSPACE_MARKER, layoutFor, resetLayoutCache } from '../io/layout.js';
+import { WORKSPACE_MARKER, resolveLayout } from '../io/layout.js';
 
 /** 默认口径：与仓库 config/ 保持一致，新工作区开箱可跑 */
 const RISK_YAML = `# 账户与执行口径：本工作区所有策略共用
@@ -39,59 +37,29 @@ function writeIfAbsent(file: string, content: string): boolean {
 }
 
 /** 工作区里放一份最小 package.json：`type: module` 让编辑器和 lint 认出 ESM 写法 */
-function ensurePackageJson(root: string): 'created' | 'present' | 'skip' {
+function ensurePackageJson(root: string): 'created' | 'present' {
   const file = join(root, 'package.json');
   if (existsSync(file)) return 'present';
   writeFileSync(
     file,
-    `${JSON.stringify({ name: `${basename(root)}-strategies`, private: true, type: 'module' }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'holdwell-workspace', private: true, type: 'module' }, null, 2)}\n`,
   );
   return 'created';
 }
 
-/** 只忽略可重建产物，绝不整目录忽略：策略和 config 是用户资产，必须能提交 */
-const GITIGNORE_BLOCK = [
-  '# holdwell：产物里不可重建的（策略单/成交/账本/复盘）入库，其余可重建的不入库',
-  `${HOLDWELL_DIR}/output/*/`,
-  `!${HOLDWELL_DIR}/output/orders/`,
-  `!${HOLDWELL_DIR}/output/fills/`,
-  `!${HOLDWELL_DIR}/output/ledger/`,
-  `!${HOLDWELL_DIR}/output/review/`,
-].join('\n');
-
-function ensureGitignore(root: string): string | null {
-  const file = join(root, '.gitignore');
-  const current = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  const ignored = current.split('\n').map((l) => l.trim()).filter(Boolean);
-  if (ignored.includes(`${HOLDWELL_DIR}/output/*/`)) return null;
-  // 用户可能已经整目录忽略了：这种情况不重复加，交给 doctor/init 提示
-  const whole = ignored.some((l) => l === HOLDWELL_DIR || l === `${HOLDWELL_DIR}/`);
-  if (whole) return 'warn';
-  writeFileSync(file, `${current}${current.endsWith('\n') || current === '' ? '' : '\n'}${GITIGNORE_BLOCK}\n`);
-  return 'added';
-}
-
-export async function cmdInit(sub: string | null, flags: Record<string, string | boolean>) {
-  const global = bool(flags, 'global');
-  if (global && sub) throw new CliError('--global 不接受目录参数：全局工作区固定为 ~/.holdwell');
-
-  const root = global ? join(homedir(), HOLDWELL_DIR) : resolve(str(flags, 'dir') ?? sub ?? process.cwd());
-  const L = layoutFor(root, global ? 'global' : 'project');
-  const baseDir = L.baseDir;
-
-  // 旧仓库已有 packs/strategies + .output，再造一个 .holdwell 会让两个工作区打架
-  if (!global && existsSync(join(root, 'pnpm-workspace.yaml')) && existsSync(join(root, 'packages', 'strategies'))) {
-    throw new CliError(`${root} 已是旧仓库布局（packages/strategies + .output），无需 init；直接跑 holdwell doctor`, 4);
-  }
+export async function cmdInit(sub: string | null, _flags: Record<string, string | boolean>) {
+  if (sub) throw new CliError('init 不接受目录参数：工作区固定在 ~/.holdwell', 4);
+  const L = resolveLayout();
+  const baseDir = L.root;
 
   mkdirSync(baseDir, { recursive: true });
   const created: string[] = [];
 
   for (const [name, dir] of Object.entries({
-    config: join(baseDir, 'config'),
-    strategies: join(baseDir, 'strategies'),
-    data: join(baseDir, 'data'),
-    output: join(baseDir, 'output'),
+    config: L.configDir,
+    strategies: L.strategiesDir,
+    data: L.dataDir,
+    output: L.outputDir,
   })) {
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true });
@@ -104,10 +72,10 @@ export async function cmdInit(sub: string | null, flags: Record<string, string |
     writeIfAbsent(
       marker,
       [
-        '# holdwell 工作区标记：从任意子目录向上查找此文件',
+        '# holdwell 工作区标记：工作区固定在 ~/.holdwell',
         'version: 1',
-        `name: ${basename(global ? homedir() : root)}`,
-        '# strategies/ 是策略目录（可提交）；output/ 是产物（已 gitignore）',
+        'name: holdwell-workspace',
+        '# strategies/ 是策略目录；output/ 是产物',
         '',
       ].join('\n'),
     )
@@ -123,10 +91,10 @@ export async function cmdInit(sub: string | null, flags: Record<string, string |
   if (writeIfAbsent(join(baseDir, 'output', '.gitkeep'), '')) created.push('output/');
 
   // 策略是 TS 代码：`@holdwell/core` 由 CLI 在运行时注入，工作区不需要装任何依赖
-  if (ensurePackageJson(root) === 'created') created.push('package.json');
+  if (ensurePackageJson(baseDir) === 'created') created.push('package.json');
   if (
     writeIfAbsent(
-      join(root, 'tsconfig.json'),
+      join(baseDir, 'tsconfig.json'),
       `${JSON.stringify(
         {
           compilerOptions: {
@@ -137,7 +105,7 @@ export async function cmdInit(sub: string | null, flags: Record<string, string |
             skipLibCheck: true,
             noEmit: true,
           },
-          include: [`${HOLDWELL_DIR}/strategies/**/*.ts`],
+          include: ['strategies/**/*.ts'],
         },
         null,
         2,
@@ -147,30 +115,17 @@ export async function cmdInit(sub: string | null, flags: Record<string, string |
     created.push('tsconfig.json');
   }
 
-  const gitignore = global ? 'skip' : ensureGitignore(root);
-  if (gitignore === 'warn') {
-    throw new CliError(
-      `${HOLDWELL_DIR}/ 被整体写进了 ${join(root, '.gitignore')}：策略和 config 会一起丢掉。请改成只忽略 ${HOLDWELL_DIR}/output/*/（orders/fills/ledger/review 还要白名单回补）`,
-      2,
-    );
-  }
-
-  resetLayoutCache();
-
   return {
     data: {
-      scope: global ? 'global' : 'project',
-      root: global ? root : root,
-      baseDir,
-      configDir: join(baseDir, 'config'),
-      strategiesDir: join(baseDir, 'strategies'),
-      outputDir: join(baseDir, 'output'),
+      root: baseDir,
+      configDir: L.configDir,
+      strategiesDir: L.strategiesDir,
+      outputDir: L.outputDir,
       created,
-      gitignore,
     },
     summary: [
-      `已初始化${global ? '全局' : '项目'}工作区 ${baseDir}`,
-      `策略目录 ${join(baseDir, 'strategies')}（空目录是正常起点，策略由 agent 按 holdwell 技能创建）`,
+      `已初始化工作区 ${baseDir}`,
+      `策略目录 ${L.strategiesDir}（空目录是正常起点，策略由 agent 按 holdwell 技能创建）`,
       '不需要 npm install：@holdwell/core 由 CLI 运行时注入',
       '下一步：holdwell data ingest 灌数据 → holdwell doctor',
     ].join('；'),

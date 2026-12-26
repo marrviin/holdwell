@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { isoWeek, mondayOfWeek, type Bar } from '@holdwell/core';
 import { str } from '../io/args.js';
 import { CliError, runCommand } from '../io/envelope.js';
-import { resetLayoutCache } from '../io/layout.js';
 import { layout, strategiesLabel, strategiesRoot } from '../io/paths.js';
 import { listSnapshots, writeSnapshot } from '../io/store.js';
 import bundled from '../demo/snapshot.json' with { type: 'json' };
@@ -191,9 +190,8 @@ export async function cmdDemo(flags: Record<string, string | boolean>) {
   const asOf = BUNDLE_AS_OF;
 
   const ws = layout();
-  if (!existsSync(join(ws.baseDir, 'holdwell.yaml')) && !existsSync(join(ws.baseDir, 'fin.yaml'))) {
+  if (!existsSync(join(ws.root, 'holdwell.yaml'))) {
     await step('init', () => cmdInit(null, {}) as never);
-    resetLayoutCache();
   }
 
   writeDemoStrategy();

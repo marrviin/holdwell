@@ -14,7 +14,7 @@ export async function cmdDoctor() {
   check(
     'workspace',
     true,
-    `${L.scope} · ${L.root}（依据：${L.reason}；策略在 ${L.strategiesDir}）`,
+    `${L.root}（策略在 ${L.strategiesDir}）`,
   );
 
   try {
@@ -82,18 +82,18 @@ export async function cmdDoctor() {
   if (fresh) {
     return {
       data: {
-        workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir },
+        workspace: { root: L.root, strategies: L.strategiesDir, output: L.outputDir },
         checks,
         fresh: true,
       },
-      summary: `全新工作区（${L.scope}：${L.root}）：还没有配置/快照/策略，这是正常起点。下一步：holdwell init . → 取行情并 data ingest → 建策略（或让 holdwell 技能带你走）`,
+      summary: `全新工作区（${L.root}）：还没有配置/快照/策略，这是正常起点。下一步：holdwell init → 取行情并 data ingest → 建策略（或让 holdwell 技能带你走）`,
     };
   }
   if (failed.length > 0) {
     throw new CliError(`自检发现 ${failed.length} 项问题：${failed.map((f) => `${f.name}(${f.detail})`).join('; ')}`);
   }
   return {
-    data: { workspace: { scope: L.scope, root: L.root, strategies: L.strategiesDir, output: L.outputDir }, checks, fresh: false },
-    summary: `自检通过 ${checks.length} 项（${L.scope}：${L.root}）`,
+    data: { workspace: { root: L.root, strategies: L.strategiesDir, output: L.outputDir }, checks, fresh: false },
+    summary: `自检通过 ${checks.length} 项（${L.root}）`,
   };
 }

@@ -12,7 +12,7 @@ import {
 } from '@holdwell/core';
 import { bool, required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
-import { outPath, refPath, strategiesRoot, workspaceBase } from '../io/paths.js';
+import { outPath, refPath, strategiesRoot, workspaceRoot } from '../io/paths.js';
 import { assertNotSynthetic, loadSnapshot, seriesUntil, writeJson } from '../io/store.js';
 
 /**
@@ -25,7 +25,7 @@ import { assertNotSynthetic, loadSnapshot, seriesUntil, writeJson } from '../io/
  */
 
 export function screensDir(): string {
-  return join(workspaceBase(), 'screens');
+  return join(workspaceRoot(), 'screens');
 }
 
 function screenFile(name: string): string {

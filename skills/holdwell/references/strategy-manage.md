@@ -7,7 +7,7 @@
 | 有哪些策略、五件套齐不齐 | `holdwell strategy list --json` | `data` 是**数组**（不是对象），每项 `dir` / `id` / `name` / `version` / `files`（`skill`/`config`/`code`/`changelog`/`universe` 五个布尔） |
 | 这个策略现在什么参数 | `holdwell strategy describe --strategy s03 --json` | `data.yaml.params.frozen`、`data.yaml.params.experiment`、`data.yaml.risk`、`data.yaml.cadence` |
 | 它的标的池有哪些票 | 同上，但 describe **不返回**池子 | 读 `data.dir` 目录下的 `universe.yaml` |
-| 它最近跑成什么样 | `holdwell replay --strategy s03 --from 2026-W37 --weeks 12 --snapshot 2026-11-30 --json` | `data.summaries[]` 里该策略那项的 `totalReturn` / `maxDrawdown` / `avgDeployedPct` / `orders` / `fills`；已有结果也可直接读 `<工作区>/output/replay/<runId>/summary.json`（project 作用域即 `.holdwell/output/replay/...`） |
+| 它最近跑成什么样 | `holdwell replay --strategy s03 --from 2026-W37 --weeks 12 --snapshot 2026-11-30 --json` | `data.summaries[]` 里该策略那项的 `totalReturn` / `maxDrawdown` / `avgDeployedPct` / `orders` / `fills`；已有结果也可直接读 `~/.holdwell/output/replay/<runId>/summary.json` |
 | 结构有没有坏 | `holdwell strategy validate --strategy s03` | 退出码 0 = 合规，2 = 有不合规项；文案会给出具体文件与原因 |
 
 ## 改参数（最常见的请求）

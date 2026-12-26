@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { required, str } from '../io/args.js';
 import { CliError } from '../io/envelope.js';
 import { readYaml } from '../io/store.js';
+import { WORKSPACE_MARKER } from '../io/layout.js';
 import { layout, outputLabel, strategiesLabel, strategiesRoot } from '../io/paths.js';
 import { listStrategyDirs, resolveStrategy } from '../lib/resolve.js';
 
@@ -52,13 +53,9 @@ export async function cmdStrategy(sub: string | null, flags: Record<string, stri
     case 'scaffold': {
       // 没 init 就跑 scaffold 会把策略悄悄写到 ~/.holdwell，用户会以为丢了
       const ws = layout();
-      const markerOk =
-        ws.scope === 'legacy' ||
-        existsSync(join(ws.baseDir, 'holdwell.yaml')) ||
-        existsSync(join(ws.baseDir, 'fin.yaml'));
-      if (!markerOk) {
+      if (!existsSync(join(ws.root, WORKSPACE_MARKER))) {
         throw new CliError(
-          `工作区还没初始化（当前会写到 ${strategiesLabel('')}）：先在项目目录跑 holdwell init .，再 scaffold`,
+          `工作区还没初始化（当前会写到 ${strategiesLabel('')}）：先跑 holdwell init，再 scaffold`,
           4,
         );
       }
