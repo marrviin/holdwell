@@ -9,6 +9,9 @@ import {
 } from '@holdwell/electron-kit'
 
 import { registerAppCommands } from './commands'
+import { initAppearance } from './appearance'
+import { initTasks, shutdownTasks } from './tasks'
+import { initTaskEnv } from './task-env'
 import { openSettingsWindow } from './settings-window'
 import { createTray, destroyTray } from './tray'
 
@@ -67,6 +70,13 @@ function createWindow(): BrowserWindow {
 }
 
 app.whenReady().then(async () => {
+  // 主题必须在创建窗口前恢复：nativeTheme 决定首帧明暗，避免错误主题闪烁
+  initAppearance()
+  // 任务系统：建库表/种子任务/崩溃恢复（遗留 running 记录置 interrupted）
+  initTasks()
+  // 数据任务环境变量：恢复持久化配置（spawn 时注入）
+  initTaskEnv()
+
   // dev 的 Dock 图标：裸 Electron 默认显示 Electron logo；打包后由 .icns 提供，无需此步
   if (process.platform === 'darwin' && app.dock && !app.isPackaged) {
     app.dock.setIcon(nativeImage.createFromPath(join(__dirname, '../../resources/icon.png')))
@@ -127,8 +137,9 @@ app.whenReady().then(async () => {
   ipcMain.handle('app:info', () => ({ version: app.getVersion() }))
   ipcMain.handle('mcp:status', () => ({ endpoint: mcp?.endpoint ?? null }))
   // renderer 与 MCP tool 共用 command 层：renderer 一律经 dispatch 调用命令
+  // ctx 注入窗口引用：list_tables 缓存后台重数完成后向 UI 推送新值
   ipcMain.handle('commands:dispatch', (_event, name: string, input: unknown) =>
-    registry.dispatch(name, input),
+    registry.dispatch(name, input, { getWindow: () => mainWindow }),
   )
 
   mainWindow = createWindow()
@@ -149,6 +160,8 @@ app.on('before-quit', () => {
 })
 
 app.on('will-quit', () => {
+  // 杀运行中任务进程组并把记录置 interrupted（脚本可断点续跑，中断零损失）
+  shutdownTasks()
   destroyTray()
 })
 

@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { PlugIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import {
+  DatabaseIcon,
+  PaletteIcon,
+  PlugIcon,
+  SearchIcon,
+  SettingsIcon,
+  SparklesIcon,
+} from "lucide-react";
 
 import { SidebarInput } from "@holdwell/ui/components/sidebar";
 import {
@@ -13,18 +20,35 @@ import {
 
 import { MainLayout } from "../layouts/main-layout";
 import ConnectorsPanel from "../features/connectors/settings-panel";
+import SkillsPanel from "../features/skills/settings-panel";
+import AppearancePanel from "../features/appearance/appearance-panel";
 import GeneralPanel from "../features/general/general-panel";
+import DataSourcesPanel from "../features/datasources/settings-panel";
+import { useAppearance } from "../hooks/use-appearance";
 
 // 设置导航：搜索框按 label 过滤
 const SETTINGS_NAV = [
   { id: "general", label: "通用", icon: SettingsIcon },
+  { id: "appearance", label: "外观", icon: PaletteIcon },
+  { id: "skills", label: "技能", icon: SparklesIcon },
   { id: "connectors", label: "连接器", icon: PlugIcon },
+];
+
+// 功能导航：叶子菜单；页面内部用页签承载子配置（如数据源→数据任务）
+const FEATURE_NAV = [
+  { id: "datasources", label: "数据源", icon: DatabaseIcon },
+];
+
+/** 所有可选中页面 id */
+const ALL_SECTION_IDS = [
+  ...SETTINGS_NAV.map((i) => i.id),
+  ...FEATURE_NAV.map((i) => i.id),
 ];
 
 /** 初始选中的设置分类：优先取打开窗口时 URL 上的 ?section=（校验合法值） */
 function initialSection(): string | undefined {
   const s = new URLSearchParams(window.location.search).get("section");
-  return SETTINGS_NAV.some((item) => item.id === s) ? s! : undefined;
+  return s && ALL_SECTION_IDS.includes(s) ? s : undefined;
 }
 
 /** 设置窗口：固定 sidebar（搜索框 header）+ 右侧设置内容 */
@@ -33,10 +57,12 @@ function SettingsApp() {
   const [activeNav, setActiveNav] = useState(
     () => initialSection() ?? SETTINGS_NAV[0]?.id,
   );
+  // 停在其他分类时也要响应主题变化（主窗口切换 / OS 变化经广播过来）
+  useAppearance();
 
   useEffect(() => {
     // 菜单被过滤空时回退到第一项，避免内容区停在已隐藏的分类上
-    if (!SETTINGS_NAV.some((item) => item.id === activeNav)) {
+    if (!ALL_SECTION_IDS.includes(activeNav)) {
       setActiveNav(SETTINGS_NAV[0]?.id);
     }
   }, [activeNav]);
@@ -44,14 +70,13 @@ function SettingsApp() {
   useEffect(() => {
     // 其他窗口（如主窗口 sidebar 的连接器入口）要求切换分类
     return window.holdwell?.onSettingsNavigate((section) => {
-      if (SETTINGS_NAV.some((item) => item.id === section))
-        setActiveNav(section);
+      if (ALL_SECTION_IDS.includes(section)) setActiveNav(section);
     });
   }, []);
 
-  const visibleNav = SETTINGS_NAV.filter((item) =>
-    item.label.includes(query.trim()),
-  );
+  const q = query.trim();
+  const visibleNav = SETTINGS_NAV.filter((item) => item.label.includes(q));
+  const visibleFeatures = FEATURE_NAV.filter((item) => item.label.includes(q));
 
   return (
     <MainLayout
@@ -73,35 +98,64 @@ function SettingsApp() {
         </div>
       }
       sidebar={
-        <SidebarGroup>
-          <SidebarGroupLabel>设置</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {visibleNav.map((item) => (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    isActive={activeNav === item.id}
-                    onClick={() => setActiveNav(item.id)}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-              {visibleNav.length === 0 ? (
-                <li className="px-2 py-1 text-xs text-muted-foreground">
-                  无匹配的设置项
-                </li>
-              ) : null}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <>
+          <SidebarGroup>
+            <SidebarGroupLabel>设置</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {visibleNav.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      isActive={activeNav === item.id}
+                      onClick={() => setActiveNav(item.id)}
+                    >
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+                {visibleNav.length === 0 && visibleFeatures.length === 0 ? (
+                  <li className="px-2 py-1 text-xs text-muted-foreground">
+                    无匹配的设置项
+                  </li>
+                ) : null}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          {visibleFeatures.length > 0 ? (
+            <SidebarGroup>
+              <SidebarGroupLabel>功能</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {visibleFeatures.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton
+                        isActive={activeNav === item.id}
+                        onClick={() => setActiveNav(item.id)}
+                      >
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ) : null}
+        </>
       }
     >
       {activeNav === "connectors" ? (
         <ConnectorsPanel />
+      ) : activeNav === "skills" ? (
+        <SkillsPanel />
+      ) : activeNav === "appearance" ? (
+        <AppearancePanel />
       ) : activeNav === "general" ? (
         <GeneralPanel />
+      ) : activeNav === "datasources" ? (
+        <DataSourcesPanel />
       ) : (
         <div />
       )}

@@ -4,6 +4,7 @@ node_modules/
 # build output
 dist/
 out/
+release/
 
 # logs
 logs/
@@ -23,3 +24,9 @@ pnpm-debug.log*
 
 # clip 截图/录屏产物
 .content-forge/
+
+# 本地 skills（数据管道手册 / 外部引入的迁移指南，不进版本库）
+.claude/skills/ashare-data-pipeline/
+.claude/skills/migrate-radix-to-base
+.agents/skills/migrate-radix-to-base/
+__pycache__/

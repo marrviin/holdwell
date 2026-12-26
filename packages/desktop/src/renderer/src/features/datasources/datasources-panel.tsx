@@ -57,7 +57,7 @@ function DatasourcesPanel({
     setBusy(true);
     setDialogError(null);
     try {
-      await dispatch("create_database", { name });
+      await dispatch("db_create_database", { name });
       setDialogOpen(false);
       setNewName("");
       onChanged();
@@ -71,7 +71,7 @@ function DatasourcesPanel({
   const remove = async (name: string) => {
     setError(null);
     try {
-      await dispatch("delete_database", { name });
+      await dispatch("db_delete_database", { name });
       onChanged();
     } catch (e) {
       setError(cleanDispatchError(e));
@@ -113,7 +113,9 @@ function DatasourcesPanel({
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
                     <DatabaseIcon className="size-5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{db.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {db.title ?? db.name}
+                    </span>
                   </CardTitle>
                   <CardAction>
                     <Button
@@ -134,7 +136,15 @@ function DatasourcesPanel({
                   {formatSize(db.sizeBytes)} ·{" "}
                   {db.tableCount < 0 ? "?" : db.tableCount} 张表
                 </CardContent>
+                {db.description ? (
+                  <CardContent className="truncate text-xs text-muted-foreground">
+                    {db.description}
+                  </CardContent>
+                ) : null}
                 <CardContent className="text-xs text-muted-foreground">
+                  {db.title ? (
+                    <span className="font-mono">{db.name} · </span>
+                  ) : null}
                   创建于 {db.createdAt}
                 </CardContent>
               </Card>

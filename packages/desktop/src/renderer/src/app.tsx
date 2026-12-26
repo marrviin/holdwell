@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { DatabaseIcon, HomeIcon, PlugIcon, SettingsIcon } from "lucide-react";
+import {
+  DatabaseIcon,
+  LayoutDashboardIcon,
+  PlugIcon,
+  SettingsIcon,
+} from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
 import {
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -13,17 +17,20 @@ import {
 
 import { MainLayout } from "./layouts/main-layout";
 import DatasourcesView from "./features/datasources/datasources-view";
+import { useAppearance } from "./hooks/use-appearance";
 
 // 占位导航：引入路由后替换为真实业务模块
 const NAV_ITEMS = [
-  { id: "home", label: "首页", icon: HomeIcon },
+  { id: "dashboard", label: "仪表盘", icon: LayoutDashboardIcon },
   { id: "datasources", label: "数据源", icon: DatabaseIcon },
 ];
 
 function App() {
   const [mcpEndpoint, setMcpEndpoint] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState<string | undefined>();
-  const [activeNav, setActiveNav] = useState("home");
+  const [activeNav, setActiveNav] = useState("dashboard");
+  // 主题：响应设置窗口切换 / 跟随系统时 OS 变化的广播
+  useAppearance();
 
   useEffect(() => {
     void window.holdwell
@@ -37,14 +44,9 @@ function App() {
     return () => unsubscribe?.();
   }, []);
 
-  const toggleDark = () => {
-    document.documentElement.classList.toggle("dark");
-  };
-
   const sidebar = (
     <>
       <SidebarGroup>
-        <SidebarGroupLabel>导航</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {NAV_ITEMS.map((item) => (
@@ -112,24 +114,9 @@ function App() {
       version={appVersion}
       headerMode={activeNav === "datasources" ? "none" : "global"}
     >
-      {activeNav === "home" ? (
-        <div className="flex h-full flex-col items-center justify-center gap-8">
-          <div className="flex flex-col items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">HoldWell</h1>
-            <p className="text-sm text-muted-foreground">
-              Electron + React + Tailwind + shadcn/ui · pnpm monorepo
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button onClick={toggleDark}>切换主题</Button>
-            <Button variant="outline" onClick={toggleDark}>
-              Outline
-            </Button>
-            <Button variant="ghost" onClick={toggleDark}>
-              Ghost
-            </Button>
-          </div>
-        </div>
+      {/* 仪表盘：内容待建，先占位空页；有内容后迁到 features/dashboard/ */}
+      {activeNav === "dashboard" ? (
+        <div />
       ) : activeNav === "datasources" ? (
         <DatasourcesView />
       ) : null}

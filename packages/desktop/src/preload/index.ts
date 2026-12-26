@@ -24,4 +24,84 @@ contextBridge.exposeInMainWorld('holdwell', {
     ipcRenderer.on('settings:navigate', listener)
     return () => ipcRenderer.removeListener('settings:navigate', listener)
   },
+  // 订阅数据源表列表后台重数完成推送（缓存先回旧值，重数完成后更新）
+  onDatasourcesTablesUpdated: (
+    callback: (payload: {
+      database: string
+      tables: {
+        name: string
+        rowCount: number
+        title?: string
+        description?: string
+      }[]
+    }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: {
+        database: string
+        tables: {
+          name: string
+          rowCount: number
+          title?: string
+          description?: string
+        }[]
+      },
+    ) => callback(payload)
+    ipcRenderer.on('datasources:tables-updated', listener)
+    return () => ipcRenderer.removeListener('datasources:tables-updated', listener)
+  },
+  // 订阅数据任务状态推送（运行开始/进度/结束/停止时主进程广播任务列表快照）
+  onTasksChanged: (
+    callback: (tasks: {
+      id: string
+      name: string
+      description: string
+      category: string
+      command: string
+      args: string[]
+      cwd: string | null
+      timeoutSecs: number
+      enabled: boolean
+      running: boolean
+      lastRun: {
+        id: number
+        taskId: string
+        status: string
+        startedAt: string
+        finishedAt: string | null
+        exitCode: number | null
+        pid: number | null
+        logPath: string | null
+        progressDone: number
+        progressTotal: number
+        progressNote: string | null
+        err: string | null
+      } | null
+    }[]) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      tasks: Parameters<typeof callback>[0],
+    ) => callback(tasks)
+    ipcRenderer.on('tasks:changed', listener)
+    return () => ipcRenderer.removeListener('tasks:changed', listener)
+  },
+  // 首帧前同步取主题初始值（避免错误明暗闪烁）；一次性调用，payload 极小
+  appearanceInitial: (): { theme: 'light' | 'dark' | 'system'; effective: 'light' | 'dark' } =>
+    ipcRenderer.sendSync('appearance:get-sync') as {
+      theme: 'light' | 'dark' | 'system'
+      effective: 'light' | 'dark'
+    },
+  // 订阅主题变化（其他窗口切换 / 跟随系统时 OS 变化），返回取消订阅函数
+  onAppearanceChanged: (
+    callback: (state: { theme: 'light' | 'dark' | 'system'; effective: 'light' | 'dark' }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      state: { theme: 'light' | 'dark' | 'system'; effective: 'light' | 'dark' },
+    ) => callback(state)
+    ipcRenderer.on('appearance:changed', listener)
+    return () => ipcRenderer.removeListener('appearance:changed', listener)
+  },
 })

@@ -6,6 +6,7 @@ allowBuilds:
   '@swc/core': true
   bufferutil: false
   edgedriver: false
+  electron: true
   esbuild: true
   geckodriver: false
   kerberos: false
@@ -15,6 +16,3 @@ allowBuilds:
 onlyBuiltDependencies:
   - electron
   - esbuild
-
-# 锁文件包含 JD 镜像源的 tarball URL，与 npmjs 元数据校验不匹配（pnpm 11.22 供应链检查），信任本地锁文件跳过
-trustLockfile: true

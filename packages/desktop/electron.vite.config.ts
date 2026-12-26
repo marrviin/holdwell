@@ -4,7 +4,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
+  main: {
+    // db-worker 是 worker_threads 入口，必须作为独立产物输出（db-client 按文件名加载）
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          'db-worker': resolve('src/main/db-worker.ts')
+        }
+      }
+    }
+  },
   preload: {},
   renderer: {
     resolve: {

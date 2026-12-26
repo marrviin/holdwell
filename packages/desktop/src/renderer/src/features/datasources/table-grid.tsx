@@ -24,11 +24,18 @@ const CELL_PAD = 17;
 /** 超过这个长度的值点击后弹底部完整值面板 */
 const LONG_VALUE = 60;
 
+interface GridColumnMeta {
+  title?: string;
+  description?: string;
+}
+
 interface TableGridProps {
   columns: string[];
   /** 与 columns 一一对应的 SQLite 列类型（INT/TEXT/...） */
   types?: string[];
   rows: Record<string, unknown>[];
+  /** 列中文名/说明（来自 sidecar 元数据），表头展示中文名 + 原列名 */
+  columnMeta?: Record<string, GridColumnMeta>;
   /** 当前页起始绝对行号（0 基），行号列显示 offset + index + 1 */
   offset?: number;
   orderBy?: string | null;
@@ -61,6 +68,7 @@ function TableGrid({
   columns,
   types,
   rows,
+  columnMeta,
   offset = 0,
   orderBy,
   orderDir,
@@ -89,10 +97,12 @@ function TableGrid({
     manualSorting: true,
   });
 
-  // 列宽自适应：按表头与当前页内容量宽（canvas measureText），翻页不重算
+  // 列宽自适应：按表头（中文名与原列名取宽者）与当前页内容量宽（canvas
+  // measureText），翻页不重算；元数据加载后重算一次
   const [widths, setWidths] = useState<number[]>([]);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
+  const metaKey = columns.map((c) => columnMeta?.[c]?.title ?? "").join("|");
   useLayoutEffect(() => {
     if (columns.length === 0) {
       setWidths([]);
@@ -104,7 +114,11 @@ function TableGrid({
       '13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
     setWidths(
       columns.map((c) => {
-        let w = ctx.measureText(c).width;
+        const meta = columnMeta?.[c];
+        let w = Math.max(
+          ctx.measureText(c).width,
+          ctx.measureText(meta?.title ?? "").width,
+        );
         for (const row of rowsRef.current) {
           const v = row[c];
           if (v !== null && v !== undefined) {
@@ -115,7 +129,7 @@ function TableGrid({
         return Math.min(MAX_COL_W, Math.max(MIN_COL_W, Math.ceil(w) + CELL_PAD));
       }),
     );
-  }, [columnsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [columnsKey, metaKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 选中的单元格（绝对行索引 + 列名）
   const [selected, setSelected] = useState<{
@@ -176,12 +190,14 @@ function TableGrid({
                 {hg.headers.map((h) => {
                   const numeric = (h.column.columnDef.meta as GridMeta)
                     .numeric;
+                  const meta = columnMeta?.[h.column.id];
                   return (
                     <TableHead
                       key={h.id}
                       className={`sticky top-0 z-10 bg-card px-0 text-[13px] font-medium text-muted-foreground ${
                         numeric ? "text-right" : ""
                       }`}
+                      title={meta?.description || undefined}
                     >
                       <button
                         className={`flex h-10 w-full items-center gap-1 px-2 text-left hover:bg-sidebar-accent ${
@@ -189,7 +205,20 @@ function TableGrid({
                         }`}
                         onClick={() => onSort?.(h.column.id)}
                       >
-                        {h.column.id}
+                        {meta?.title ? (
+                          <span
+                            className={`flex min-w-0 flex-col justify-center leading-tight ${
+                              numeric ? "items-end" : "items-start"
+                            }`}
+                          >
+                            <span className="truncate">{meta.title}</span>
+                            <span className="truncate font-mono text-[10px] font-normal text-muted-foreground/70">
+                              {h.column.id}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="truncate">{h.column.id}</span>
+                        )}
                         {orderBy === h.column.id ? (
                           <span aria-hidden>
                             {orderDir === "asc" ? "↑" : "↓"}

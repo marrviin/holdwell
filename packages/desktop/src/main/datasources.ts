@@ -1,14 +1,17 @@
 import { mkdirSync, readdirSync, renameSync, statSync } from 'node:fs'
 import { appendFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-import { app } from 'electron'
-
 /**
- * 数据源管理：应用托管的多个 SQLite 数据库。
- * 目录名刻意用 sqlite-databases 而非 databases——Chromium 启动时会把 userData/databases
- * 当作遗留 WebSQL 存储清理掉（实测整个目录连文件一起消失），不能撞名。
+ * 数据源管理：加载 ~/.holdwell/data/ 下的 SQLite 数据库（与 ashare 数据管道共用该目录，
+ * 只浏览不写入管道库）。不要改回 userData/databases——Chromium 启动时会把该目录
+ * 当作遗留 WebSQL 存储清理掉（实测整个目录连文件一起消失）。
+ *
+ * 本文件只跑在 worker 线程里（db-worker.ts）：DatabaseSync 是同步 API，大表 COUNT(*)
+ * 秒级起步，放主进程会冻结整个应用。主进程经 db-client.ts 调用，不要直接 import 这里。
+ * 同理禁止 import electron——worker 线程里没有 app。
  */
 
 const DB_EXT = '.db'
@@ -50,7 +53,7 @@ export interface TablePage {
 }
 
 function databasesDir(): string {
-  const dir = join(app.getPath('userData'), 'sqlite-databases')
+  const dir = join(homedir(), '.holdwell', 'data')
   mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -66,9 +69,12 @@ function quoteIdent(id: string): string {
   return '"' + id.replace(/"/g, '""') + '"'
 }
 
-/** 打开（必要时创建）数据库；用完必须 close */
+/** 打开（必要时创建）数据库；用完必须 close。
+ * timeout 是 busy_timeout：node:sqlite 默认 0，遇锁立刻抛 "database is locked"。
+ * 本应用高频开合连接 + 多 worker 并发，WAL checkpoint/shm 初始化窗口必然撞锁，
+ * 必须给等待时间（实测默认值下 400 次并发操作锁错误 27 次，5s 超时后归零）。 */
 function openDb(path: string, readOnly = false): DatabaseSync {
-  return new DatabaseSync(path, { readOnly })
+  return new DatabaseSync(path, { readOnly, timeout: 5000 })
 }
 
 /** 从库内读出全部用户表名（作为标识符白名单） */
@@ -165,7 +171,7 @@ function openExistingDb(path: string, name: string): DatabaseSync {
   return openDb(path, true)
 }
 
-/** 删除 = 移入 sqlite-databases/.trash/（加时间戳防覆盖），可手动找回 */
+/** 删除 = 移入 ~/.holdwell/data/.trash/（加时间戳防覆盖），可手动找回 */
 export function deleteDatabase(name: string): { trashedAs: string } {
   const path = resolveDbPath(name)
   if (!statSyncOrNull(path)) {
@@ -193,6 +199,7 @@ export function listTables(name: string): TableInfoLite[] {
 export function describeTable(
   name: string,
   table: string,
+  opts: { metaOnly?: boolean } = {},
 ): TableDetail {
   const db = openExistingDb(resolveDbPath(name), name)
   try {
@@ -221,7 +228,8 @@ export function describeTable(
       columns: readColumns(db, table),
       indexes,
       ddl: ddlRow?.['sql'] ?? '',
-      rowCount: rowCount(db, table),
+      // metaOnly：数据页只为拿列元数据时跳过大表 COUNT(*)（千万行秒级起步）
+      rowCount: opts.metaOnly ? -1 : rowCount(db, table),
     }
   } finally {
     db.close()
@@ -266,15 +274,65 @@ export function queryTable(
   }
 }
 
-/** 流式导出整表为 CSV（分块落盘，十万行级不占内存） */
+export interface SqlResult {
+  columns: string[]
+  rows: Record<string, unknown>[]
+  rowCount: number
+  /** 结果超过 limit 被截断 */
+  truncated: boolean
+  limit: number
+}
+
+const SQL_ALLOWED = /^(select|with|values|pragma)\b/i
+
+/** 只读 SQL 查询：连接本身 readOnly（写操作被数据库物理拒绝），语句限单条
+ *  SELECT/WITH/VALUES/PRAGMA。非 PRAGMA 语句统一包一层 LIMIT，多语句会因
+ *  包装产生语法错误被拒绝。PRAGMA 结果集很小，直接执行后截断。 */
+export function executeSql(
+  name: string,
+  sql: string,
+  limit = 200,
+): SqlResult {
+  const max = Math.min(1000, Math.max(1, Math.floor(limit)))
+  const trimmed = sql.trim().replace(/;\s*$/, '')
+  if (!trimmed) throw new Error('SQL 不能为空')
+  if (!SQL_ALLOWED.test(trimmed)) {
+    throw new Error(
+      '只允许只读查询（SELECT / WITH / VALUES / PRAGMA）；本连接为只读，写入语句会被数据库拒绝',
+    )
+  }
+  const db = openExistingDb(resolveDbPath(name), name)
+  try {
+    const isPragma = /^pragma\b/i.test(trimmed)
+    // LIMIT ? 必须占位符化：node:sqlite 给无占位符语句传参会报 column index out of range
+    const stmt = db.prepare(
+      isPragma ? trimmed : `SELECT * FROM (${trimmed}) LIMIT ?`,
+    )
+    const rows = (isPragma
+      ? stmt.all()
+      : stmt.all(max + 1)) as Record<string, unknown>[]
+    const truncated = !isPragma && rows.length > max
+    return {
+      columns: stmt.columns().map((c) => c.name),
+      rows: truncated ? rows.slice(0, max) : rows,
+      rowCount: truncated ? max : rows.length,
+      truncated,
+      limit: max,
+    }
+  } finally {
+    db.close()
+  }
+}
+
+/** 流式导出整表为 CSV（分块落盘，十万行级不占内存）；exportsDir 由主进程注入 */
 export function exportTableCsv(
   name: string,
   table: string,
+  exportsDir: string,
 ): { filePath: string; rows: number } {
   const db = openExistingDb(resolveDbPath(name), name)
-  const exportDir = join(app.getPath('userData'), 'exports')
-  mkdirSync(exportDir, { recursive: true })
-  const filePath = join(exportDir, `${name}.${table}.${Date.now()}.csv`)
+  mkdirSync(exportsDir, { recursive: true })
+  const filePath = join(exportsDir, `${name}.${table}.${Date.now()}.csv`)
 
   const csvField = (v: unknown): string => {
     const s = v === null || v === undefined ? '' : String(v)

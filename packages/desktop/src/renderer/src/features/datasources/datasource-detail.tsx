@@ -17,26 +17,63 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@holdwell/ui/components/tabs";
 
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
-import { PAGE_SIZE, type TableDetail, type TablePage } from "./types";
+import {
+  PAGE_SIZE,
+  type TableDetail,
+  type TableMeta,
+  type TablePage,
+} from "./types";
 import ContentHeader from "./content-header";
 import TableGrid from "./table-grid";
 
-/** 表详情：内容 header（表名 + 数据/结构切换）+ 数据网格 + 状态栏 */
-function DatasourceDetail({ db, table }: { db: string; table: string }) {
+/** 表详情：内容 header（中文名 + 表名 + 数据/结构切换）+ 描述 + 数据网格/结构 */
+function DatasourceDetail({
+  db,
+  table,
+  meta,
+}: {
+  db: string;
+  table: string;
+  meta?: TableMeta;
+}) {
   const [tab, setTab] = useState<"data" | "schema">("data");
   const [offset, setOffset] = useState(0);
   const [orderBy, setOrderBy] = useState<string | null>(null);
   const [orderDir, setOrderDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState<TablePage | null>(null);
   const [detail, setDetail] = useState<TableDetail | null>(null);
+  /** 列中文名/说明（数据页表头用；metaOnly 拉取，不触发大表 COUNT） */
+  const [columnMeta, setColumnMeta] = useState<
+    Record<string, { title?: string; description?: string }> | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const toColumnMeta = (d: TableDetail) =>
+    Object.fromEntries(
+      d.columns.map((c) => [
+        c.name,
+        { title: c.title, description: c.description },
+      ]),
+    );
+
+  // 切表时拉轻量列元数据（metaOnly 跳过大表 COUNT），数据页表头即用
+  useEffect(() => {
+    setColumnMeta(null);
+    dispatch<TableDetail>("db_describe_table", {
+      database: db,
+      table,
+      metaOnly: true,
+    })
+      .then((d) => setColumnMeta(toColumnMeta(d)))
+      .catch(() => setColumnMeta(null));
+  }, [db, table]);
 
   // 按当前 tab 拉数据页或表结构
   useEffect(() => {
     setLoading(true);
     if (tab === "data") {
-      dispatch<TablePage>("query_table", {
+      dispatch<TablePage>("db_query_table", {
         database: db,
         table,
         offset,
@@ -51,9 +88,10 @@ function DatasourceDetail({ db, table }: { db: string; table: string }) {
         .catch((e) => setError(cleanDispatchError(e)))
         .finally(() => setLoading(false));
     } else {
-      dispatch<TableDetail>("describe_table", { database: db, table })
+      dispatch<TableDetail>("db_describe_table", { database: db, table })
         .then((d) => {
           setDetail(d);
+          setColumnMeta(toColumnMeta(d));
           setError(null);
         })
         .catch((e) => setError(cleanDispatchError(e)))
@@ -76,9 +114,14 @@ function DatasourceDetail({ db, table }: { db: string; table: string }) {
       {/* 内容 header：表名 + 所属库 + 数据/结构切换 */}
       <ContentHeader
         title={
-          <span className="flex items-baseline gap-2">
-            {table}
-            <span className="text-xs font-normal text-muted-foreground">
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate">{meta?.title ?? table}</span>
+            {meta?.title ? (
+              <span className="truncate font-mono text-xs font-normal text-muted-foreground">
+                {table}
+              </span>
+            ) : null}
+            <span className="shrink-0 text-xs font-normal text-muted-foreground">
               {db}
             </span>
           </span>
@@ -92,6 +135,12 @@ function DatasourceDetail({ db, table }: { db: string; table: string }) {
         </Tabs>
       </ContentHeader>
 
+      {meta?.description ? (
+        <p className="shrink-0 border-b border-border px-4 py-2 text-xs leading-5 text-muted-foreground">
+          {meta.description}
+        </p>
+      ) : null}
+
       {error ? (
         <Alert variant="destructive" className="mx-4 mt-2">
           <AlertTitle>{error}</AlertTitle>
@@ -104,6 +153,7 @@ function DatasourceDetail({ db, table }: { db: string; table: string }) {
             columns={page?.columns ?? []}
             types={page?.types ?? []}
             rows={page?.rows ?? []}
+            columnMeta={columnMeta ?? undefined}
             offset={offset}
             orderBy={orderBy}
             orderDir={orderDir}
@@ -168,20 +218,35 @@ function DatasourceDetail({ db, table }: { db: string; table: string }) {
             <CardHeader>
               <CardTitle className="text-sm">列</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-1 text-sm">
+            <CardContent className="grid grid-cols-[minmax(10rem,auto)_auto_auto_1fr] gap-x-6 gap-y-1 text-sm">
               <span className="text-xs text-muted-foreground">名称</span>
               <span className="text-xs text-muted-foreground">类型</span>
               <span className="text-xs text-muted-foreground">约束</span>
+              <span className="text-xs text-muted-foreground">说明</span>
               {detail?.columns.map((c) => (
                 <div key={c.name} className="contents">
-                  <span className="truncate font-mono text-foreground/80">
-                    {c.name}
+                  <span className="flex min-w-0 flex-col justify-center">
+                    {c.title ? (
+                      <>
+                        <span className="truncate">{c.title}</span>
+                        <span className="truncate font-mono text-[10px] leading-4 text-muted-foreground">
+                          {c.name}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="truncate font-mono text-foreground/80">
+                        {c.name}
+                      </span>
+                    )}
                   </span>
                   <span className="text-foreground/50">{c.type || "—"}</span>
                   <span className="text-foreground/50">
                     {[c.pk ? "主键" : null, c.notnull ? "NOT NULL" : null]
                       .filter(Boolean)
                       .join(" · ") || "—"}
+                  </span>
+                  <span className="min-w-0 text-foreground/50">
+                    {c.description ?? "—"}
                   </span>
                 </div>
               ))}

@@ -1,13 +1,19 @@
 /** 与主进程 datasources.ts 的返回结构对应（renderer 不直接 import main 代码） */
 
-export interface DbInfo {
+export interface DbInfo extends TableMeta {
   name: string;
   sizeBytes: number;
   tableCount: number;
   createdAt: string;
 }
 
-export interface TableLite {
+/** 表的中文元数据（sidecar：~/.holdwell/meta/<database>.json，主进程合并进 list_tables/describe_table） */
+export interface TableMeta {
+  title?: string;
+  description?: string;
+}
+
+export interface TableLite extends TableMeta {
   name: string;
   rowCount: number;
 }
@@ -17,9 +23,12 @@ export interface ColumnInfo {
   type: string;
   notnull: boolean;
   pk: boolean;
+  /** 列的中文元数据（来自 sidecar，可能没有） */
+  title?: string;
+  description?: string;
 }
 
-export interface TableDetail {
+export interface TableDetail extends TableMeta {
   columns: ColumnInfo[];
   indexes: { name: string; unique: boolean; columns: string[] }[];
   ddl: string;

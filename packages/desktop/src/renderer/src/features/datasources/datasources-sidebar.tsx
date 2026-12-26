@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { ChevronRightIcon, DatabaseIcon, SearchIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  DatabaseIcon,
+  SearchIcon,
+  SquareTerminalIcon,
+} from "lucide-react";
 
 import {
   SidebarInput,
@@ -8,6 +13,7 @@ import {
 } from "@holdwell/ui/components/sidebar";
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -22,12 +28,69 @@ import {
 } from "@holdwell/ui/components/collapsible";
 
 import type { DbInfo, TableLite } from "./types";
+import { TASK_CATEGORY_LABEL, type TaskInfo } from "../tasks/types";
+
+/** 任务状态点：运行中呼吸闪烁，成功/失败用对应语义色 */
+function taskDotClass(task: TaskInfo): string {
+  if (task.running) return "bg-primary animate-pulse";
+  switch (task.lastRun?.status) {
+    case "ok":
+      return "bg-success";
+    case "fail":
+      return "bg-destructive";
+    default:
+      return "bg-muted-foreground/40";
+  }
+}
+
+/** 表行：有中文名时两行（中文名 + 原表名） */
+function TableRow({
+  db,
+  table,
+  active,
+  onSelect,
+}: {
+  db: string;
+  table: TableLite;
+  active: boolean;
+  onSelect: (sel: { db: string; table: string }) => void;
+}) {
+  return (
+    <SidebarMenuSubButton
+      isActive={active}
+      className={table.title ? "h-auto min-h-7 py-1" : undefined}
+      render={
+        <button
+          type="button"
+          className="flex w-full items-center justify-between gap-2 text-left"
+        />
+      }
+      onClick={() => onSelect({ db, table: table.name })}
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{table.title ?? table.name}</span>
+        {table.title ? (
+          <span className="truncate font-mono text-[10px] leading-4 font-normal text-muted-foreground">
+            {table.name}
+          </span>
+        ) : null}
+      </span>
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+        {table.rowCount < 0 ? "?" : table.rowCount.toLocaleString()}
+      </span>
+    </SidebarMenuSubButton>
+  );
+}
 
 interface DatasourcesSidebarProps {
   dbs: DbInfo[] | null;
   tablesByDb: Record<string, TableLite[]>;
   selected: { db: string; table: string } | null;
   onSelect: (sel: { db: string; table: string }) => void;
+  /** 数据任务分组：任务列表 + 选中态（与表选择互斥） */
+  tasks: TaskInfo[] | null;
+  selectedTaskId: string | null;
+  onSelectTask: (id: string) => void;
   /** 面板开合（内容区 header 的常驻按钮控制），关闭时宽度动画归零 */
   open: boolean;
 }
@@ -38,11 +101,14 @@ function DatasourcesSidebar({
   tablesByDb,
   selected,
   onSelect,
+  tasks,
+  selectedTaskId,
+  onSelectTask,
   open,
 }: DatasourcesSidebarProps) {
   const [query, setQuery] = useState("");
-  // 记录被手动折叠的库，默认全部展开；搜索时强制展开以便命中可见
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // 记录被手动展开的库，默认全部收起；搜索时强制展开以便命中可见
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const { state } = useSidebar();
   const kw = query.trim().toLowerCase();
 
@@ -89,10 +155,15 @@ function DatasourcesSidebar({
         </div>
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           <SidebarGroup className="p-0">
+            <SidebarGroupLabel>数据库</SidebarGroupLabel>
             <SidebarMenu>
               {dbs?.map((db) => {
-                const tables = (tablesByDb[db.name] ?? []).filter((t) =>
-                  t.name.toLowerCase().includes(kw),
+                const loaded = tablesByDb[db.name] !== undefined;
+                const tables = (tablesByDb[db.name] ?? []).filter(
+                  (t) =>
+                    !kw ||
+                    t.name.toLowerCase().includes(kw) ||
+                    (t.title?.toLowerCase().includes(kw) ?? false),
                 );
                 // 搜索时隐藏没有匹配表的库
                 if (kw && tables.length === 0) return null;
@@ -100,12 +171,12 @@ function DatasourcesSidebar({
                   <Collapsible
                     key={db.name}
                     className="group/collapsible"
-                    open={!collapsed.has(db.name) || !!kw}
+                    open={expanded.has(db.name) || !!kw}
                     onOpenChange={(o) =>
-                      setCollapsed((prev) => {
+                      setExpanded((prev) => {
                         const next = new Set(prev);
-                        if (o) next.delete(db.name);
-                        else next.add(db.name);
+                        if (o) next.add(db.name);
+                        else next.delete(db.name);
                         return next;
                       })
                     }
@@ -119,44 +190,33 @@ function DatasourcesSidebar({
                       >
                         <DatabaseIcon className="size-3.5 shrink-0" />
                         <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                          {db.name}
+                          {db.title ?? db.name}
                         </span>
                         <ChevronRightIcon className="shrink-0 text-muted-foreground/70 transition-transform group-data-[open]/collapsible:rotate-90" />
                       </CollapsibleTrigger>
                       {/* 二级：表 */}
                       <CollapsibleContent>
                         <SidebarMenuSub className="mr-0 ml-4 border-sidebar-border/60">
-                          {tables.length === 0 ? (
+                          {!loaded ? (
+                            <li className="py-1 text-xs text-foreground/40">
+                              表加载中…
+                            </li>
+                          ) : tables.length === 0 ? (
                             <li className="py-1 text-xs text-foreground/40">
                               空数据库
                             </li>
                           ) : (
                             tables.map((t) => (
                               <SidebarMenuSubItem key={t.name}>
-                                <SidebarMenuSubButton
-                                  isActive={
+                                <TableRow
+                                  db={db.name}
+                                  table={t}
+                                  active={
                                     selected?.db === db.name &&
                                     selected.table === t.name
                                   }
-                                  render={
-                                    <button
-                                      type="button"
-                                      className="flex w-full items-center justify-between gap-2 text-left"
-                                    />
-                                  }
-                                  onClick={() =>
-                                    onSelect({ db: db.name, table: t.name })
-                                  }
-                                >
-                                  <span className="min-w-0 flex-1 truncate">
-                                    {t.name}
-                                  </span>
-                                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                    {t.rowCount < 0
-                                      ? "?"
-                                      : t.rowCount.toLocaleString()}
-                                  </span>
-                                </SidebarMenuSubButton>
+                                  onSelect={onSelect}
+                                />
                               </SidebarMenuSubItem>
                             ))
                           )}
@@ -173,6 +233,46 @@ function DatasourcesSidebar({
               ) : null}
             </SidebarMenu>
           </SidebarGroup>
+          {/* 任务按类别分组（data=数据任务，后续形态加类别即可），点击进任务详情 */}
+          {tasks && tasks.length > 0 ? (
+            [...new Set(tasks.map((t) => t.category))].map((cat) => (
+              <SidebarGroup key={cat} className="p-0 pt-2">
+                <SidebarGroupLabel>
+                  {TASK_CATEGORY_LABEL[cat] ?? cat}
+                </SidebarGroupLabel>
+                <SidebarMenu>
+                  {tasks
+                    .filter((t) => t.category === cat)
+                    .map((task) => (
+                      <SidebarMenuItem key={task.id}>
+                        <SidebarMenuButton
+                          isActive={selectedTaskId === task.id}
+                          onClick={() => onSelectTask(task.id)}
+                        >
+                          <SquareTerminalIcon className="size-3.5 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                            {task.name}
+                          </span>
+                          <span
+                            aria-hidden
+                            className={`size-1.5 shrink-0 rounded-full ${taskDotClass(task)}`}
+                          />
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                </SidebarMenu>
+              </SidebarGroup>
+            ))
+          ) : (
+            <SidebarGroup className="p-0 pt-2">
+              <SidebarGroupLabel>数据任务</SidebarGroupLabel>
+              <SidebarMenu>
+                <li className="px-2 py-1 text-xs text-foreground/40">
+                  还没有任务
+                </li>
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
         </nav>
       </div>
     </aside>

@@ -41,7 +41,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
   - **内容区 header 分状态**：展开态没有可见 header（只渲染透明 56px 拖拽带，内容直接开始）；收起态渲染 header（border-b，只含展开按钮，**不显示应用名**，左缘 `calc(var(--mac-safe)+16px)` 让位红绿灯）。
   - **页面级内容进顶部 header**：页面需要把内容放到最顶部 header 区域时，用 `layouts/main-layout.tsx` 导出的 `<HeaderActions side="left" | "right">`（portal 到布局在 header 左/右缘预留的挂载点，容器 `app-no-drag`，其余区域保持可拖拽）——左槽放页面标题，右槽放操作按钮，不要在内容里自己绝对定位到顶部，也不要在内容首行放页面标题/主操作。收起态 header 上它与展开按钮共存。
   - sidebar 顶部两行结构见 §1.2：应用名 + 版本号（版本经 preload `appInfo()` 注入），不放 logo。
-  - 内容区 `main` 自身滚动（`flex-1 overflow-auto`），页面内容不要自己再加滚动容器。
+  - 内容区 `main` 是 **`flex-1 overflow-hidden`**（不滚动），**滚动由页面自管**：详情/工作区页用 `flex h-full min-h-0 flex-col` 撑满，固定区（header/状态卡）`shrink-0`，可变区 `flex-1 min-h-0` 内放**单一**滚动容器——表格/列表用 `ScrollArea`，执行日志用 Code Block（`CodeBlockContent` 自带滚动内容区，不再外套 ScrollArea）。禁止页面级 `overflow-auto` 再套内部滚动容器（双层滚动）；同一页多个可变面板用 Tabs 切换，各自一个滚动容器。
   - **固定 sidebar**（`collapsible={false}`，设置等工具窗口用）：sidebar 不渲染收起按钮与 `SidebarRail`（Rail 点击会翻转 collapsed 状态、误触发内容区展开 header）；宽度用 `sidebarWidth` prop 调窄（设置窗口 `13.5rem`，默认 16rem）。顶部 header 可用 `sidebarHeader` prop 整体替换默认两行结构（如设置窗口的搜索框，输入框加 `app-no-drag`，容器 `pt-12` 避开红绿灯）。**`SidebarProvider` 必须给确定高度（`h-svh`）**：shadcn sidebar 的 `collapsible="none"` 分支是 `h-full` 百分比高度，wrapper 只有 `min-h-svh`（height: auto）时解析不出，sidebar 会塌成内容高度。
   - **工具窗口内容区顶部 = 固定 header（48px 纯拖拽留白）**：`MainLayoutInset` 在固定模式下渲染真实 header（`h-12`，整条 `app-drag`），**内容面板不设 padding-top**——顶部留白、可拖拽区、对齐线三者重合于这一个元素。对齐契约：侧栏搜索框 `pt-12`(48px) ↔ 内容 header `h-12`(48px)，两侧顶部内容同起于 y=48；主窗口可收起模式仍是透明 `h-14` 拖拽带，互不影响。
 - 页面内容边距建议 `p-4` ～ `p-6`，同一应用内保持一致。
@@ -52,7 +52,8 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 ## 3. 主题与颜色
 
 - **只用语义 token**：`bg-background`、`text-foreground`、`bg-primary`、`text-muted-foreground`、`border-border`、`bg-sidebar` 等。禁止裸色值（`text-gray-500`、`bg-zinc-100` 这类）。
-- token 定义在 `packages/ui/src/styles/theme.css`（Tailwind v4 `@theme inline` + CSS 变量），支持 `.dark` class 切换深色模式；切换方式为 `document.documentElement.classList.toggle('dark')`。
+- token 定义在 `packages/ui/src/styles/theme.css`（Tailwind v4 `@theme inline` + CSS 变量），支持 `.dark` class 切换深色模式。
+- **主题切换走外观命令，不要手写 classList.toggle**：`set_appearance`（light/dark/system）持久化在 `userData/appearance.json`，主进程 `appearance.ts` 用 `nativeTheme.themeSource` 解析生效明暗（system 跟随 OS），变化经 `appearance:changed` 广播给所有窗口；renderer 用 `hooks/use-appearance.ts` 订阅并按 effective 切 `.dark`，入口 `main.tsx` 首帧前经 preload `appearanceInitial()`（sendSync）应用初始明暗防闪烁。设置窗口「外观」页提供 WorkBuddy 式三张预览卡（浅色/深色/跟随系统，SVG 插图 + radio）。预览插图用固定色板（浅色预览在深色模式下也保持浅色），属语义 token 规则的豁免项。
 - 圆角体系来自 `--radius`（默认组件用 `rounded-md`），不要自定 `rounded-[3px]` 之类的任意值。
 - 阴影用 token 化的 `shadow-xs` / `shadow-sm`，不自定 box-shadow。
 

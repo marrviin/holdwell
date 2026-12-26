@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import { PanelToggleProvider } from "./content-header";
 import type { DbInfo, TableLite } from "./types";
+import type { TaskInfo } from "../tasks/types";
 import DatasourcesSidebar from "./datasources-sidebar";
 import DatasourcesPanel from "./datasources-panel";
 import DatasourceDetail from "./datasource-detail";
+import TaskDetail from "../tasks/task-detail";
 
 export interface SelectedTable {
   db: string;
@@ -19,24 +21,35 @@ function DatasourcesView() {
   const [selected, setSelected] = useState<SelectedTable | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  // 数据任务：列表 + 选中态（与表选择互斥，共用右侧内容区）
+  const [tasks, setTasks] = useState<TaskInfo[] | null>(null);
+  const [selectedTask, setSelectedTask] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
-    dispatch<DbInfo[]>("list_databases")
-      .then(async (list) => {
+    dispatch<DbInfo[]>("db_list_databases")
+      .then((list) => {
         setDbs(list);
-        const entries = await Promise.all(
-          list.map(async (db) => {
-            const tables = await dispatch<TableLite[]>("list_tables", {
-              database: db.name,
-            }).catch(() => [] as TableLite[]);
-            return [db.name, tables] as const;
-          }),
-        );
-        setTablesByDb(Object.fromEntries(entries));
+        // 逐库渐进填充：大库数行数（千万行级 COUNT(*)）可能要十几秒，
+        // 小库先显示，不等最慢的库
+        for (const db of list) {
+          dispatch<TableLite[]>("db_list_tables", { database: db.name })
+            .catch(() => [] as TableLite[])
+            .then((tables) => {
+              setTablesByDb((prev) => ({ ...prev, [db.name]: tables }));
+            });
+        }
       })
       .catch((e) => setLoadError(cleanDispatchError(e)));
   }, []);
   useEffect(refresh, [refresh]);
+
+  // 缓存先回旧行数，后台重数完成后主进程推送新值
+  useEffect(() => {
+    if (!window.holdwell?.onDatasourcesTablesUpdated) return;
+    return window.holdwell.onDatasourcesTablesUpdated(({ database, tables }) => {
+      setTablesByDb((prev) => ({ ...prev, [database]: tables }));
+    });
+  }, []);
 
   // 数据库被删除后，落选中的表自动回到总览
   useEffect(() => {
@@ -45,11 +58,36 @@ function DatasourcesView() {
     }
   }, [dbs, selected]);
 
+  // 任务列表：初始拉取 + 主进程广播（运行开始/进度/结束/停止）实时刷新
+  useEffect(() => {
+    dispatch<TaskInfo[]>("task_list")
+      .then(setTasks)
+      .catch(() => setTasks([]));
+    if (!window.holdwell?.onTasksChanged) return;
+    return window.holdwell.onTasksChanged((list) =>
+      setTasks(list as unknown as TaskInfo[]),
+    );
+  }, []);
+
+  /** 表与任务互斥选择：选其一清另一个 */
+  const selectTable = (sel: SelectedTable) => {
+    setSelected(sel);
+    setSelectedTask(null);
+  };
+  const selectTask = (id: string) => {
+    setSelectedTask(id);
+    setSelected(null);
+  };
+
   /** 点数据库卡片：展开到该库的第一张表 */
   const openDb = (name: string) => {
     const tables = tablesByDb[name];
     if (tables?.length) setSelected({ db: name, table: tables[0].name });
   };
+
+  const selectedMeta = selected
+    ? tablesByDb[selected.db]?.find((t) => t.name === selected.table)
+    : undefined;
 
   return (
     <div className="flex h-full min-h-0">
@@ -57,7 +95,10 @@ function DatasourcesView() {
         dbs={dbs}
         tablesByDb={tablesByDb}
         selected={selected}
-        onSelect={setSelected}
+        onSelect={selectTable}
+        tasks={tasks}
+        selectedTaskId={selectedTask}
+        onSelectTask={selectTask}
         open={panelOpen}
       />
       <section className="flex min-w-0 flex-1 flex-col">
@@ -68,11 +109,17 @@ function DatasourcesView() {
           {loadError ? (
             <p className="p-4 text-sm text-destructive">{loadError}</p>
           ) : null}
-          {selected ? (
+          {selectedTask && tasks?.some((t) => t.id === selectedTask) ? (
+            <TaskDetail
+              key={selectedTask}
+              task={tasks.find((t) => t.id === selectedTask)!}
+            />
+          ) : selected ? (
             <DatasourceDetail
               key={`${selected.db}/${selected.table}`}
               db={selected.db}
               table={selected.table}
+              meta={selectedMeta}
             />
           ) : (
             <DatasourcesPanel dbs={dbs} onOpen={openDb} onChanged={refresh} />

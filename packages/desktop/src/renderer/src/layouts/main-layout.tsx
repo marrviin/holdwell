@@ -190,7 +190,7 @@ export function MainLayout({
               </div>
             </SidebarHeader>
           )}
-          <SidebarContent>{sidebar}</SidebarContent>
+          <SidebarContent className="gap-2">{sidebar}</SidebarContent>
           {sidebarFooter !== undefined ? (
             <SidebarFooter>{sidebarFooter}</SidebarFooter>
           ) : null}

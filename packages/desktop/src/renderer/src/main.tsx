@@ -8,6 +8,10 @@ import './assets/main.css'
 if (navigator.userAgent.includes('Mac')) {
   document.documentElement.classList.add('mac')
 }
+// 首帧前应用主题明暗，避免错误主题闪烁；后续变化由 useAppearance 订阅同步
+if (window.holdwell?.appearanceInitial().effective === 'dark') {
+  document.documentElement.classList.add('dark')
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

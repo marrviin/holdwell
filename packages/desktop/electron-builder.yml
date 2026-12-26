@@ -1,0 +1,25 @@
+appId: com.holdwell.desktop
+productName: HoldWell
+directories:
+  output: release
+# asar 内只放构建产物；生产依赖 node_modules 由 electron-builder 自动收集
+files:
+  - out/**
+  - package.json
+asar: true
+
+# from 相对本配置所在目录（packages/desktop）
+extraResources:
+  # 仓库根内置技能源 → Contents/Resources/skills/holdwell（运行时 process.resourcesPath/skills/holdwell）
+  - from: ../../skills/holdwell
+    to: skills/holdwell
+  # 数据任务种子脚本 → Contents/Resources/tasks（tasks.ts 打包路径依赖）
+  - from: resources/tasks
+    to: tasks
+
+mac:
+  target:
+    - dir
+    - dmg
+  identity: null
+  category: public.app-category.developer-tools
