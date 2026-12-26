@@ -1,0 +1,78 @@
+packages/desktop/src/main/connectors.ts
+  s_0ab5d536ba62ea::t_31d82e8af693ce 85
+  s_0ab5d536ba62ea::t_b329171dccc588 68-84
+packages/desktop/src/renderer/src/features/connectors/settings-panel.tsx
+  s_0ab5d536ba62ea::t_9e6d9a6a0630e8 3-5
+  s_0ab5d536ba62ea::t_cbc97ad71aeccb 147-165
+  s_0ab5d536ba62ea::t_beca373721b662 33
+  s_0ab5d536ba62ea::t_f18e2d5693602f 72-79
+  s_61390b08abf861::t_a1dfdc90a80741 8
+  s_0ab5d536ba62ea::t_59503705c01631 80-82
+  s_0ab5d536ba62ea::t_bad27ebe9497e7 166
+packages/desktop/src/main/settings-window.ts
+  s_0ab5d536ba62ea::t_27c87dfc71062a 6-8,11,38-39,41-43
+packages/desktop/src/renderer/src/env.d.ts
+  s_0ab5d536ba62ea::t_0fcc8e6349a86d 10-12
+packages/desktop/src/preload/index.ts
+  s_0ab5d536ba62ea::t_8b2d1b74d1a345 20-26
+docs/design.md
+  s_61390b08abf861::t_65c5e32b3362fa 42
+  s_61390b08abf861::t_4ae08b63882e42 50
+  s_0ab5d536ba62ea::t_1ddd6131bae3b4 70
+packages/desktop/src/main/commands.ts
+  s_0ab5d536ba62ea::t_a8123f33e2a073 93
+  s_61390b08abf861::t_5b4ab1dbc91279 174,188
+  s_0ab5d536ba62ea::t_f9de058ce1f4a7 92,95-97
+  s_0ab5d536ba62ea::t_8266768647a514 103-109
+  s_0ab5d536ba62ea::t_c90d918520a7b4 7
+  s_0ab5d536ba62ea::t_39cc6404534c09 29
+  s_61390b08abf861::t_b29b0a2df91a04 11-19
+  s_61390b08abf861::t_dc78541924e86a 102,110-111,162-173,175-187,189-261
+  s_0ab5d536ba62ea::t_92d78f106a87dc 1
+  s_61390b08abf861::t_ee128118327567 112
+packages/desktop/src/renderer/src/app.tsx
+  s_61390b08abf861::t_2d521b25d2da03 115-131,133-135
+  s_61390b08abf861::t_37e6edff82ac57 2,15,18-21
+  s_0ab5d536ba62ea::t_f0ff6c7d6b4d77 83,87,89-93
+  s_61390b08abf861::t_570c7945bd561e 56
+  s_61390b08abf861::t_f16b7a9313f87c 113
+  s_61390b08abf861::t_fc7569207e4df8 68
+packages/desktop/src/renderer/src/features/general/general-panel.tsx
+  s_0ab5d536ba62ea::t_8e682d0747ff1b 5-6
+  s_0ab5d536ba62ea::t_4a7efef92345d0 41-46
+  s_0ab5d536ba62ea::t_86572186a83cd2 39-40
+  s_0ab5d536ba62ea::t_b6d81d4530c016 36-38
+  s_0ab5d536ba62ea::t_d5f21e1f4bd8cb 1-4,7-35,47-53
+packages/desktop/src/renderer/src/settings/app.tsx
+  s_0ab5d536ba62ea::t_4b3a89eb81f7a1 24-28,33-35,44-50
+  s_0ab5d536ba62ea::t_b23e432d4fa5c1 2,16,19-22
+  s_0ab5d536ba62ea::t_9fcb9a3882a10e 101-107
+  s_0ab5d536ba62ea::t_ce0a133eb8baf0 23
+  s_0ab5d536ba62ea::t_f7239c3deae84d 51
+packages/desktop/src/renderer/src/assets/main.css
+  s_61390b08abf861::t_3c55ee6cbb0a2f 66-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1dcae75eda150cf608e591d82b2a6e257c624c78",
+  "prompts": {},
+  "sessions": {
+    "s_0ab5d536ba62ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5c7184b-f2b3-4817-ac2b-79574cc24a72",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_61390b08abf861": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6ba68fa-2f73-4a31-aba8-40f2c7e020d3",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    }
+  }
+}
