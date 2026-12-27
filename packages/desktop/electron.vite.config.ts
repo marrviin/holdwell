@@ -7,6 +7,9 @@ export default defineConfig({
   main: {
     // db-worker 是 worker_threads 入口，必须作为独立产物输出（db-client 按文件名加载）
     build: {
+      // electron-kit 是 TS 源码包：打进主进程 bundle（rollup 可消化 TS），
+      // 否则打包后 node_modules 下的 .ts 被 Node 拒绝类型剥离，运行即崩
+      externalizeDeps: { exclude: ['@holdwell/electron-kit'] },
       rollupOptions: {
         input: {
           index: resolve('src/main/index.ts'),

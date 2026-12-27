@@ -57,11 +57,15 @@ renderer 侧调用同一命令：preload 暴露了通用 `window.holdwell.dispat
 | `set_window_title`       | ❌       | 设置主窗口标题（写操作演示）                                                                                                                                                               |
 | `show_main_window`       | ✅       | 唤回隐藏在托盘的主窗口                                                                                                                                                                     |
 | `copy_mcp_server_config` | ✅       | 复制 MCP server 连接配置片段（JSON 含 token）到系统剪贴板，供任意 MCP 客户端手动粘贴  |
-| `open_settings_window`   | ✅       | 打开（或聚焦）设置窗口；可选 section 直达分类（general/appearance/connectors）                                                                                                              |
+| `open_settings_window`   | ✅       | 打开（或聚焦）设置窗口；可选 section 直达分类（general/appearance/skills/connectors）                                                                                                        |
 | `get_appearance`         | ✅       | 获取外观：theme 用户选择（light/dark/system）+ effective 实际生效明暗                                                                                                                       |
 | `set_appearance`         | ❌       | 设置主题风格（light/dark/system），持久化到 userData/appearance.json，经 nativeTheme 即时应用到所有窗口                                                                                     |
 | `list_connectors`        | ✅       | 列出可自动配置 MCP 的 agent 连接器及状态（token 脱敏）                                                                                                                                     |
 | `configure_connector`    | ❌       | 写入（`enabled: true`，默认）或移除（`enabled: false`）HoldWell MCP 配置（含鉴权 token）；当前支持 `claude_code`（写 `~/.claude.json` 的 `mcpServers`，写前自动备份为 `.holdwell-backup`） |
+| `list_skills`            | ✅       | 列出可为 agent 安装的 HoldWell 内置技能及各 agent 安装状态（技能目录、是否已安装、内置技能源路径）。安装用 `install_skill`                                                                  |
+| `install_skill`          | ❌       | 把内置技能目录（含 SKILL.md）复制到指定 agent 技能目录（claude_code → `~/.claude/skills/holdwell/`）；整目录覆盖，已有安装先移入 `~/.claude/skills/.trash/` 备份；可重复调用更新技能          |
+| `uninstall_skill`        | ❌       | 从 agent 技能目录移除 HoldWell 技能：整目录移入 `~/.claude/skills/.trash/`（不物理删除，可找回）；未安装时幂等返回 `removed=false`                                                          |
+| `reveal_skill_dir`       | ❌       | 在 Finder 中打开内置技能源目录（打包后为应用 resources 内的 skills/holdwell），可直接查看/编辑技能内容                                                                                      |
 | `set_mcp_server_running` | ❌       | 启动或停止 MCP server；停止后外部 agent 断连，设置页连接器面板可再开启                                                                                                                     |
 | `db_list_databases`         | ✅       | 列出 ~/.holdwell/data/ 下的 SQLite 数据库（与 ashare 数据管道共用目录，名称/大小/表数量/创建日期），并附库的中文名/描述（`title`/`description`，来自 `~/.holdwell/meta/<db>.json` 顶层）          |
 | `db_create_database`        | ❌       | 新建空数据库（名称仅限字母数字下划线中划线，重名报错）                                                                                                                                      |
