@@ -23,6 +23,8 @@ export interface ColumnInfo {
   type: string;
   notnull: boolean;
   pk: boolean;
+  /** 默认值表达式原文（如 datetime('now')），无默认值为 null */
+  dflt: string | null;
   /** 列的中文元数据（来自 sidecar，可能没有） */
   title?: string;
   description?: string;

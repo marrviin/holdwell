@@ -1,6 +1,6 @@
 # 数据任务（Task Runner）设计
 
-app 做任务脚本的维护管理与稳定执行，agent 经 MCP 按任务 id 调用与检查。本期为**独立最小闭环验证**：不接 ashare skill 的脚本与数据，用演示任务跑通全链路。
+app 做任务脚本的维护管理与稳定执行，agent 经 MCP 按任务 id 调用与检查。系统不预置任何任务——任务均由用户或 agent 按下方 SOP 创建（首个闭环验证即由 agent 自助建的采集任务完成）。
 
 ## 命名分层
 
@@ -9,27 +9,26 @@ app 做任务脚本的维护管理与稳定执行，agent 经 MCP 按任务 id �
 - **`task.category` 字段**：`data`=数据任务；后续形态（策略回测、筛选等）用新类别，复用同一引擎与命令，无需新表新命令。
 - **UI 分组**：侧栏按 category 分组渲染，标题映射在 `features/tasks/types.ts` 的 `TASK_CATEGORY_LABEL`（`data`→「数据任务」）。
 
-任务 id 自带领域语义（如 `ashare-daily`、`demo-collect`），MCP 按 id 调用，天然区分。
+任务 id 自带领域语义（如 `ashare-daily`、`aibase-news-fetch`），MCP 按 id 调用，天然区分。
 
 ## 分工
 
 - **app（执行平台）**：任务注册表、进程执行器（单飞/进度/日志/超时/停止/退出清理/崩溃恢复）、运行历史、UI 控制台。
 - **agent（操作员）**：经 MCP `task_*` 命令触发与检查；排障、改脚本仍走代码工作流。
-- **脚本（执行引擎）**：app 只引用不复制。演示脚本种子在 `packages/desktop/resources/tasks/`，首次初始化复制到用户空间 `~/.holdwell/tasks/scripts/`（不覆盖已有文件，用户可就地编辑）。
+- **脚本（执行引擎）**：app 只引用不复制；agent 经 `task_script_write` 写入用户空间 `~/.holdwell/tasks/scripts/`。
 
 ## 目录与库表
 
 ```
 ~/.holdwell/tasks/
   tasks.db              # 任务系统状态库（注册表 + 运行历史），WAL
-  scripts/demo_collect.sh
+  scripts/              # 任务脚本（agent 经 task_script_write 写入）
   logs/run-<id>.log     # 每次运行一个日志文件
-  demo.db               # 演示任务的产出库（demo_quote 表），与 ashare 两库完全独立
 ```
 
 ```sql
 CREATE TABLE task(
-  id TEXT PRIMARY KEY,          -- kebab-case，如 demo-collect
+  id TEXT PRIMARY KEY,          -- kebab-case，如 ashare-daily
   name TEXT NOT NULL,           -- 中文名（UI 显示）
   description TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL DEFAULT 'data',  -- 类别：data=数据任务，新形态加类别
@@ -99,7 +98,7 @@ tasks.db 很小（注册表 + 历史），主进程 `node:sqlite` 同步读写�
 
 安全边界：MCP 只能触发注册表内的任务，**不开放任意命令执行**；参数经 zod 校验。
 
-agent 典型闭环：`task_run {id:"demo-collect"}` → 拿 runId → 轮询 `task_status` 看 progressDone/Total → 失败时 `task_logs` 取证。
+agent 典型闭环：`task_run {id:"<任务id>"}` → 拿 runId → 轮询 `task_status` 看 progressDone/Total → 失败时 `task_logs` 取证。
 
 ## UI
 
@@ -111,7 +110,8 @@ agent 典型闭环：`task_run {id:"demo-collect"}` → 拿 runId → 轮询 `ta
   - 执行记录：最近运行表格（状态/起止/耗时/进度/错误），运行中行内显示 Progress；点击某行钻取该次**执行详情**（返回按钮 + 状态徽标 + 起止/耗时/退出码 + Progress + note + err + 日志 Code Block），可返回列表
   - 任务脚本：Code Block 展示脚本（文件名 + 语言 + 行号 + 复制 + Finder 目录），shiki 语法高亮（shiki/core + JS 正则引擎、按需加载语言，github-light/dark 双主题跟随外观）；无独立脚本时显示内联空态
 - 日志与脚本均用 shadcn Code Block（CodeBlockContent 自滚 = 单一滚动区）；列表用 ScrollArea
-- 日志不做语法高亮，按行首标记**语义着色**（`features/tasks/log-line.tsx`）：runner=中性灰、progress=主色、done=success、error/fail=destructive；行内 done=/total= 计数加粗提亮、ISO 日期次级强调
+- 日志不做语法高亮：runner 写入的每行带 ISO 时间戳前缀（`YYYY-MM-DDTHH:mm:ss.sssZ `），展示时时间戳弱化、其后按**行首标记**语义着色（`features/tasks/log-line.tsx` 的 `splitLogTimestamp`）：runner=中性灰、progress=主色、done=success、error/fail=destructive；行内 done=/total= 计数加粗提亮、ISO 日期次级强调。时间戳同时是活动卡的数据源；MCP `task_logs` 返回带前缀的原样行
+- **运行中可视化**（`features/tasks/run-viz.tsx`，对全部任务通用）：执行详情对话框顶部**唯一一张活动卡**——60 秒 waffle（3 行 20 列，每格一秒，**锚定 run 起点**：左上角=执行第 1 秒，按阅读序左→右、上→下填充，该秒新增日志行数越多 teal 越深，执行满 60 秒后窗口整体左移、右下角永远最新）+ 右上角「距上次输出 Xs」（运行中不停归零=活着，持续上涨=可能卡住）。数据**从日志时间戳重建**（`deriveLogActivity`：解析 runner 写入的 ISO 前缀，bin=执行秒数，已结束冻结在 finishedAt 视角），历史 run 与秒级快任务均可回放；运行中日志 1s 轮询刷新（活动卡与日志同源）。设计原则：不渲染速率（对稀疏事件求导只会得到 0），渲染事件本身与沉默时长。执行记录表运行行另有迷你分段进度条（确定态逐格点亮+尾格脉动，无 `[progress]` 时三点扫描）。日志容器运行中带呼吸描边（main.css `run-breathe`）、最新行淡入（`log-line-in`）；动效色统一 `--color-teal`，`prefers-reduced-motion` 全部静帧。spawn 注入 `PYTHONUNBUFFERED=1`（python 管道输出默认块缓冲，不注入则活动卡与实时日志全部滞后到进程退出）
 
 设置窗口「功能」分组 → 叶子菜单「数据源」（`features/datasources/settings-panel.tsx`）；页面内用页签承载子配置，当前页签「数据任务」= 环境变量配置表（`features/tasks/env-panel.tsx`：键名 + 掩码值 + 显示/隐藏 + 删除 + 添加 + 保存），键名正则与去重校验、脏态才可保存。页签固定 + 内容单一滚动区。
 

@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
   FileCodeIcon,
   FolderOpenIcon,
+  HistoryIcon,
   PlayIcon,
   SquareIcon,
   TerminalIcon,
 } from "lucide-react";
 
-import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@holdwell/ui/components/alert";
 import { Badge } from "@holdwell/ui/components/badge";
 import { Button } from "@holdwell/ui/components/button";
 import { Card, CardContent } from "@holdwell/ui/components/card";
@@ -23,8 +29,27 @@ import {
   CodeBlockLine,
   CodeBlockTitle,
 } from "@holdwell/ui/components/code-block";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@holdwell/ui/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@holdwell/ui/components/dropdown-menu";
 import { useHighlightedCode } from "@holdwell/ui/hooks/use-highlighted-code";
-import { Progress } from "@holdwell/ui/components/progress";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@holdwell/ui/components/empty";
 import { ScrollArea } from "@holdwell/ui/components/scroll-area";
 import {
   Table,
@@ -38,11 +63,15 @@ import { Tabs, TabsList, TabsTrigger } from "@holdwell/ui/components/tabs";
 
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import ContentHeader from "../datasources/content-header";
-import { logLineBody, logLineClassName } from "./log-line";
+import { splitLogTimestamp, logLineBody, logLineClassName } from "./log-line";
+import { RunSegments, deriveLogActivity } from "./run-viz";
 import {
   RUN_STATUS_LABEL,
+  TASK_CATEGORIES,
+  TASK_CATEGORY_BADGE,
   TASK_CATEGORY_LABEL,
   formatDuration,
+  formatDateTime,
   formatTime,
   type TaskInfo,
   type TaskRun,
@@ -50,7 +79,15 @@ import {
   type TaskScript,
 } from "./types";
 
-/** 状态徽标配色（语义 token）：运行中=主色，成功=success，失败=destructive，其余=中性 */
+/** 错误摘要：traceback 类长错误取末行（异常名+消息），超长截断；完整堆栈始终在执行日志里 */
+function errSummary(err: string | null): string {
+  if (!err) return "";
+  const lines = err.split("\n").filter((l) => l.trim());
+  const last = lines[lines.length - 1] ?? "";
+  return last.length > 240 ? `${last.slice(0, 239)}…` : last;
+}
+
+/** 状态徽标配色（语义 token）：执行中=主色，成功=success，失败=destructive，其余=中性 */
 function statusBadgeProps(status: TaskRunStatus): {
   variant: "secondary" | "destructive";
   className?: string;
@@ -69,7 +106,7 @@ function statusBadgeProps(status: TaskRunStatus): {
 
 /**
  * 任务详情：顶部任务信息卡（固定）→ 下方「执行记录 / 任务脚本」页签。
- * 执行记录列表点击某条钻取该次执行详情（状态/进度/日志），可返回；顶栏仅保留运行/停止。
+ * 执行记录列表点击某条打开对话框展示该次执行详情（状态/进度/日志）；顶栏仅保留执行/停止。
  * 滚动契约：main overflow-hidden，页面自管；可变区单一滚动容器（列表 ScrollArea / 日志与脚本 CodeBlock 自滚）。
  */
 function TaskDetail({ task }: { task: TaskInfo }) {
@@ -81,6 +118,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   const [selectedRun, setSelectedRun] = useState<TaskRun | null>(null);
   const [runLogs, setRunLogs] = useState<string[]>([]);
   const logBoxRef = useRef<HTMLPreElement>(null);
+  const [copied, setCopied] = useState(false);
   const run = task.lastRun;
 
   // 换任务时回到列表态
@@ -90,7 +128,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
     setRunLogs([]);
   }, [task.id]);
 
-  // 执行记录列表在运行开始/结束时刷新
+  // 执行记录列表在执行开始/结束时刷新
   useEffect(() => {
     dispatch<TaskRun[]>("task_history", { id: task.id, limit: 20 })
       .then(setHistory)
@@ -105,7 +143,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
       .catch(() => setScript(null));
   }, [tab, task.id]);
 
-  // 选中运行的详情：跟随广播（task 快照变化）刷新，运行中可看实时进度
+  // 选中执行的详情：跟随广播（task 快照变化）刷新，执行中可看实时进度
   useEffect(() => {
     if (selectedRunId == null) {
       setSelectedRun(null);
@@ -116,16 +154,24 @@ function TaskDetail({ task }: { task: TaskInfo }) {
       .catch(() => setSelectedRun(null));
   }, [selectedRunId, task.running, run?.id, run?.progressDone, run?.status]);
 
-  // 选中运行的日志
+  // 选中执行的日志
   useEffect(() => {
     if (selectedRunId == null) {
       setRunLogs([]);
       return;
     }
-    dispatch<{ lines: string[] }>("task_logs", { runId: selectedRunId, tail: 200 })
+    dispatch<{ lines: string[] }>("task_logs", {
+      runId: selectedRunId,
+      tail: 200,
+    })
       .then((r) => setRunLogs(r.lines))
       .catch(() => setRunLogs([]));
-  }, [selectedRunId, selectedRun?.id, selectedRun?.progressDone, selectedRun?.status]);
+  }, [
+    selectedRunId,
+    selectedRun?.id,
+    selectedRun?.progressDone,
+    selectedRun?.status,
+  ]);
 
   // 日志自动滚到底部（CodeBlockContent 的 pre 自身即滚动元素）
   useEffect(() => {
@@ -136,7 +182,24 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   const act = async (command: "task_run" | "task_stop") => {
     setError(null);
     try {
-      await dispatch(command, { id: task.id });
+      if (command === "task_run") {
+        // 执行即钻取：直接打开该次执行的详情对话框，实时跟随进度与日志
+        const r = await dispatch<{ runId: number }>("task_run", {
+          id: task.id,
+        });
+        setSelectedRunId(r.runId);
+        return;
+      }
+      await dispatch("task_stop", { id: task.id });
+    } catch (e) {
+      setError(cleanDispatchError(e));
+    }
+  };
+
+  const setCategory = async (category: string) => {
+    setError(null);
+    try {
+      await dispatch("task_set_category", { id: task.id, category });
     } catch (e) {
       setError(cleanDispatchError(e));
     }
@@ -147,25 +210,44 @@ function TaskDetail({ task }: { task: TaskInfo }) {
     script?.content ?? "",
     script?.language ?? "text",
   );
-  const selPercent =
-    selectedRun && selectedRun.progressTotal > 0
-      ? Math.round((selectedRun.progressDone / selectedRun.progressTotal) * 100)
-      : 0;
+  const selRunning = selectedRun?.status === "running";
+  // 活动卡：从日志时间戳重建（锚定 run 起点：左上角=第 1 秒，满 60 秒后左移）；执行中每秒随日志轮询重算
+  const activity = useMemo(
+    () =>
+      selectedRun
+        ? deriveLogActivity(
+            runLogs,
+            Date.parse(selectedRun.startedAt),
+            selectedRun.finishedAt
+              ? Date.parse(selectedRun.finishedAt)
+              : Date.now(),
+          )
+        : { bars: [], silenceSecs: null, hasTimestamps: false },
+    [runLogs, selectedRun],
+  );
+  // 执行中日志实时滚动：无进度广播的任务日志也要跟随刷新，1s 轮询
+  useEffect(() => {
+    if (!selRunning || selectedRunId == null) return;
+    const timer = setInterval(() => {
+      dispatch<{ lines: string[] }>("task_logs", {
+        runId: selectedRunId,
+        tail: 200,
+      })
+        .then((r) => setRunLogs(r.lines))
+        .catch(() => {});
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [selRunning, selectedRunId]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ContentHeader
-        title={
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate">{task.name}</span>
-            <span className="truncate font-mono text-xs font-normal text-muted-foreground">
-              {task.id}
-            </span>
-          </span>
-        }
-      >
+      <ContentHeader title={task.name}>
         {task.running ? (
-          <Button size="sm" variant="outline" onClick={() => void act("task_stop")}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void act("task_stop")}
+          >
             <SquareIcon />
             停止
           </Button>
@@ -173,8 +255,8 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="运行任务"
-            title="运行"
+            aria-label="执行任务"
+            title="执行"
             onClick={() => void act("task_run")}
           >
             <PlayIcon />
@@ -189,18 +271,59 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           </Alert>
         ) : null}
 
-        {/* 顶部任务信息卡：名称 / 类别 / 描述 / 命令，固定高度 */}
+        {/* 顶部任务信息卡：左侧标题/描述自适应，右侧类别徽标垂直居中。
+            徽标可点击，下拉切换类别（task_set_category，广播实时刷新侧栏分组） */}
         <Card className="shrink-0 gap-1 py-3">
-          <CardContent className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">{task.name}</span>
-              <Badge variant="secondary" className="shrink-0">
-                {TASK_CATEGORY_LABEL[task.category] ?? task.category}
-              </Badge>
+          <CardContent className="flex items-center gap-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="truncate text-sm font-medium">
+                  {task.name}
+                </span>
+                <span className="truncate font-mono text-xs font-normal text-muted-foreground">
+                  {task.id}
+                </span>
+              </div>
+              <p className="line-clamp-2 text-xs text-muted-foreground">
+                {task.description}
+              </p>
             </div>
-            <p className="line-clamp-2 text-xs text-muted-foreground">
-              {task.description}
-            </p>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Badge
+                    variant="secondary"
+                    className={`${
+                      TASK_CATEGORY_BADGE[task.category] ??
+                      "bg-muted text-muted-foreground"
+                    } shrink-0 cursor-pointer`}
+                  />
+                }
+                nativeButton={false}
+                aria-label="切换任务类别"
+              >
+                {TASK_CATEGORY_LABEL[task.category] ?? task.category}
+                <ChevronDownIcon data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {TASK_CATEGORIES.map((c) => (
+                  <DropdownMenuItem
+                    key={c.value}
+                    className="text-xs"
+                    onClick={() => void setCategory(c.value)}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${c.dotClass}`}
+                    />
+                    {c.label}
+                    {task.category === c.value ? (
+                      <CheckIcon className="ml-auto text-muted-foreground" />
+                    ) : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </CardContent>
         </Card>
 
@@ -216,175 +339,108 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           </TabsList>
 
           {tab === "runs" ? (
-            selectedRunId != null ? (
-              selectedRun ? (
-                /* 执行详情：返回 + 状态/进度/错误 + 日志 Code Block */
-                <div className="flex min-h-0 flex-1 flex-col gap-3">
-                  <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="-ms-2"
-                      onClick={() => setSelectedRunId(null)}
-                    >
-                      <ArrowLeftIcon />
-                      执行记录
-                    </Button>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      #{selectedRun.id}
-                    </span>
-                    <Badge {...statusBadgeProps(selectedRun.status)}>
-                      {RUN_STATUS_LABEL[selectedRun.status]}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      开始 {formatTime(selectedRun.startedAt)}
-                      {selectedRun.finishedAt
-                        ? ` · 结束 ${formatTime(selectedRun.finishedAt)}`
-                        : ""}
-                      {" · "}耗时{" "}
-                      {formatDuration(selectedRun.startedAt, selectedRun.finishedAt)}
-                    </span>
-                    {selectedRun.exitCode != null ? (
-                      <span className="text-xs text-muted-foreground">
-                        退出码 {selectedRun.exitCode}
-                      </span>
-                    ) : null}
-                  </div>
-                  {selectedRun.progressTotal > 0 ? (
-                    <div className="flex shrink-0 items-center gap-3">
-                      <Progress value={selPercent} className="min-w-0 flex-1" />
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {selectedRun.progressDone}/{selectedRun.progressTotal}
-                      </span>
-                    </div>
-                  ) : null}
-                  {selectedRun.progressNote ? (
-                    <p className="shrink-0 text-xs text-muted-foreground">
-                      {selectedRun.progressNote}
-                    </p>
-                  ) : null}
-                  {selectedRun.err ? (
-                    <Alert variant="destructive" className="shrink-0">
-                      <AlertTitle className="whitespace-pre-wrap text-xs font-normal">
-                        {selectedRun.err}
-                      </AlertTitle>
-                    </Alert>
-                  ) : null}
-                  <CodeBlock className="min-h-0 flex-1">
-                    <CodeBlockHeader>
-                      <CodeBlockTitle>
-                        <TerminalIcon />
-                        执行日志
-                      </CodeBlockTitle>
-                      <CodeBlockActions>
-                        <CodeBlockCopyButton value={logText} />
-                      </CodeBlockActions>
-                    </CodeBlockHeader>
-                    <CodeBlockContent
-                      ref={logBoxRef}
-                      lineNumbers
-                      wrap
-                      className="min-h-0 flex-1 bg-muted/30 text-xs leading-5 text-foreground/80"
-                    >
-                      {runLogs.length > 0
-                        ? runLogs.map((line, i) => (
-                            <CodeBlockLine
-                              key={i}
-                              className={logLineClassName(line)}
-                            >
-                              {logLineBody(line)}
-                            </CodeBlockLine>
-                          ))
-                        : "暂无日志"}
-                    </CodeBlockContent>
-                  </CodeBlock>
-                </div>
-              ) : (
-                <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-foreground/50">
-                  加载执行详情…
-                </div>
-              )
-            ) : (
-              /* 执行记录列表：点击行钻取执行详情 */
+            history.length > 0 ? (
+              /* 执行记录列表：点击行打开详情对话框 */
               <Card className="flex min-h-0 flex-1 flex-col gap-2 py-3">
                 <CardContent className="min-h-0 flex-1">
                   <ScrollArea className="h-full">
-                    {history.length > 0 ? (
-                      <Table>
-                        <TableHeader className="sticky top-0 z-10 bg-card">
-                          <TableRow>
-                            <TableHead>运行</TableHead>
-                            <TableHead>状态</TableHead>
-                            <TableHead>开始</TableHead>
-                            <TableHead>耗时</TableHead>
-                            <TableHead>进度</TableHead>
-                            <TableHead>错误</TableHead>
-                            <TableHead className="w-8" />
+                    <Table>
+                      <TableHeader className="sticky top-0 z-10 bg-card">
+                        <TableRow>
+                          <TableHead>执行序号</TableHead>
+                          <TableHead>开始时间</TableHead>
+                          <TableHead>结束时间</TableHead>
+                          <TableHead>耗时</TableHead>
+                          <TableHead>进度</TableHead>
+                          <TableHead>状态</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {history.map((h) => (
+                          <TableRow
+                            key={h.id}
+                            className="cursor-pointer"
+                            onClick={() => setSelectedRunId(h.id)}
+                          >
+                            <TableCell className="font-mono text-xs">
+                              {h.id}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {formatDateTime(h.startedAt)}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {h.finishedAt
+                                ? formatDateTime(h.finishedAt)
+                                : "—"}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {formatDuration(h.startedAt, h.finishedAt)}
+                            </TableCell>
+                            <TableCell className="text-xs tabular-nums text-muted-foreground">
+                              {h.status === "running" && h.progressTotal > 0 ? (
+                                <span className="flex items-center gap-2">
+                                  <RunSegments
+                                    done={h.progressDone}
+                                    total={h.progressTotal}
+                                    running
+                                    segments={14}
+                                    className="h-1.5 w-16 shrink-0"
+                                  />
+                                  {h.progressDone}/{h.progressTotal}
+                                </span>
+                              ) : h.status === "running" ? (
+                                <RunSegments
+                                  done={0}
+                                  total={0}
+                                  running
+                                  segments={14}
+                                  className="h-1.5 w-16 shrink-0"
+                                />
+                              ) : h.progressTotal > 0 ? (
+                                `${h.progressDone}/${h.progressTotal}`
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge {...statusBadgeProps(h.status)}>
+                                {RUN_STATUS_LABEL[h.status]}
+                              </Badge>
+                            </TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {history.map((h) => (
-                            <TableRow
-                              key={h.id}
-                              className="cursor-pointer"
-                              onClick={() => setSelectedRunId(h.id)}
-                            >
-                              <TableCell className="font-mono text-xs">
-                                #{h.id}
-                              </TableCell>
-                              <TableCell>
-                                <Badge {...statusBadgeProps(h.status)}>
-                                  {RUN_STATUS_LABEL[h.status]}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground">
-                                {formatTime(h.startedAt)}
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground">
-                                {formatDuration(h.startedAt, h.finishedAt)}
-                              </TableCell>
-                              <TableCell className="text-xs tabular-nums text-muted-foreground">
-                                {h.status === "running" && h.progressTotal > 0 ? (
-                                  <span className="flex items-center gap-2">
-                                    <Progress
-                                      value={Math.round(
-                                        (h.progressDone / h.progressTotal) * 100,
-                                      )}
-                                      className="w-16"
-                                    />
-                                    {h.progressDone}/{h.progressTotal}
-                                  </span>
-                                ) : h.progressTotal > 0 ? (
-                                  `${h.progressDone}/${h.progressTotal}`
-                                ) : (
-                                  "—"
-                                )}
-                              </TableCell>
-                              <TableCell
-                                className="max-w-48 truncate text-xs text-muted-foreground"
-                                title={h.err ?? undefined}
-                              >
-                                {h.err ?? "—"}
-                              </TableCell>
-                              <TableCell className="text-muted-foreground/50">
-                                <ChevronRightIcon className="size-4" />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    ) : (
-                      <p className="p-2 text-sm text-foreground/50">
-                        暂无记录，点击右上角「运行」开始
-                      </p>
-                    )}
+                        ))}
+                      </TableBody>
+                    </Table>
                   </ScrollArea>
                 </CardContent>
               </Card>
+            ) : (
+              /* 空状态：Empty + 执行入口 */
+              <Empty className="min-h-0 flex-1">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <HistoryIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>暂无执行记录</EmptyTitle>
+                  <EmptyDescription>
+                    执行任务后展示执行的状态与日志
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    size="sm"
+                    disabled={task.running}
+                    onClick={() => void act("task_run")}
+                  >
+                    <PlayIcon />
+                    立即执行
+                  </Button>
+                </EmptyContent>
+              </Empty>
             )
           ) : (
-            /* 任务脚本：Code Block */
-            <CodeBlock className="min-h-0 flex-1">
+            /* 任务脚本：Code Block（描边对齐 Card 的 ring-1，避免页签切换 1px 错位） */
+            <CodeBlock className="min-h-0 flex-1 rounded-xl border-0 ring-1 ring-foreground/10">
               <CodeBlockHeader>
                 <CodeBlockTitle>
                   <FileCodeIcon />
@@ -434,6 +490,158 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           )}
         </Tabs>
       </div>
+
+      {/* 执行详情对话框：状态/进度/错误 + 日志，跟随广播实时刷新 */}
+      <Dialog
+        open={selectedRunId != null}
+        onOpenChange={(o) => {
+          if (!o) setSelectedRunId(null);
+        }}
+      >
+        <DialogContent className="flex h-[70vh] flex-col sm:max-w-2xl">
+          <DialogHeader className="shrink-0">
+            <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium">
+              <span>{task.name}</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                #{selectedRun?.id ?? selectedRunId}
+              </span>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="复制执行定位信息"
+                title="复制执行定位信息（agent 可用 task_status/task_logs 按 runId 快速定位）"
+                onClick={() => {
+                  if (selectedRunId == null) return;
+                  void navigator.clipboard.writeText(
+                    `taskId=${task.id} runId=${selectedRunId}`,
+                  );
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 900);
+                }}
+              >
+                {copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+              </Button>
+            </DialogTitle>
+          </DialogHeader>
+          {selectedRun ? (
+            <>
+              {/* 活动卡（唯一的顶部可视化）：60 秒 waffle（3 行 20 列）——每格一秒，按阅读序
+                  左→右、上→下填充，该秒新日志行越多颜色越深，满 60 秒后整体向左逐列滑动；
+                  数据从日志时间戳重建（runner 每行写入 ISO 时间戳），历史 run 与快任务均可回放；
+                  卡片背景/边框随最终状态着色，中间图表区域容器固定白色 */}
+              <div
+                className={`flex shrink-0 flex-col gap-2 rounded-xl border px-3.5 py-2.5 ${
+                  selectedRun.status === "ok"
+                    ? "border-success/60 bg-success/10"
+                    : selectedRun.status === "fail"
+                      ? "border-destructive/60 bg-destructive/10"
+                      : "border-border bg-muted/40"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-medium pl-1">
+                    活动
+                    {selectedRun.status === "running" &&
+                    activity.silenceSecs != null
+                      ? ` · 距上次输出 ${activity.silenceSecs}s`
+                      : ""}
+                  </span>
+                  <span className="tabular-nums text-muted-foreground pr-2 text-xs">
+                    开始 {formatTime(selectedRun.startedAt)}
+                    {selectedRun.finishedAt
+                      ? ` · 结束 ${formatTime(selectedRun.finishedAt)}`
+                      : ""}{" "}
+                    · 耗时{" "}
+                    {formatDuration(
+                      selectedRun.startedAt,
+                      selectedRun.finishedAt,
+                    )}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-card px-2.5 py-2.5">
+                  <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[3px]">
+                    {Array.from({ length: 60 }, (_, i) => {
+                      const count = activity.bars[i] ?? 0;
+                      const cls =
+                        count === 0
+                          ? "bg-muted"
+                          : count === 1
+                            ? "bg-chart-1/35"
+                            : count === 2
+                              ? "bg-chart-1/60"
+                              : count <= 4
+                                ? "bg-chart-1/80"
+                                : "bg-chart-1";
+                      return (
+                        <span
+                          key={i}
+                          className={`aspect-square min-w-0 rounded-[3px] ${cls}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              {/* 执行中：日志容器呼吸描边（run-breathe），最新行淡入（log-line-in，key 含内容使新行重挂载触发） */}
+              <div
+                className={`flex min-h-0 flex-1 flex-col rounded-xl ${
+                  selectedRun.status === "running" ? "run-breathe" : ""
+                }`}
+              >
+                <CodeBlock className="min-h-0 flex-1">
+                  <CodeBlockHeader>
+                    <CodeBlockTitle>
+                      <TerminalIcon />
+                      执行日志
+                    </CodeBlockTitle>
+                    <CodeBlockActions>
+                      <CodeBlockCopyButton value={logText} />
+                    </CodeBlockActions>
+                  </CodeBlockHeader>
+                  <CodeBlockContent
+                    ref={logBoxRef}
+                    lineNumbers
+                    wrap
+                    className="min-h-0 flex-1 bg-muted/30 text-xs leading-5 text-foreground/80"
+                  >
+                    {runLogs.length > 0
+                      ? runLogs.map((raw, i) => {
+                          const isLast = i === runLogs.length - 1;
+                          const { ts, body } = splitLogTimestamp(raw);
+                          return (
+                            <CodeBlockLine
+                              key={isLast ? `last:${raw}` : i}
+                              className={`${logLineClassName(body)}${
+                                isLast && selectedRun.status === "running"
+                                  ? " log-line-in"
+                                  : ""
+                              }`}
+                            >
+                              {ts ? (
+                                <>
+                                  <span className="text-muted-foreground/50">
+                                    {ts.slice(11, 23)}{" "}
+                                  </span>
+                                  {logLineBody(body)}
+                                </>
+                              ) : (
+                                logLineBody(raw)
+                              )}
+                            </CodeBlockLine>
+                          );
+                        })
+                      : "暂无日志"}
+                  </CodeBlockContent>
+                </CodeBlock>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-1 items-center justify-center text-sm text-foreground/50">
+              加载执行详情…
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

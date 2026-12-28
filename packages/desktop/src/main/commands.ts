@@ -44,6 +44,8 @@ import {
   taskStatus,
   revealTaskScript,
   createTask,
+  deleteTask,
+  setTaskCategory,
   writeTaskScript,
 } from "./tasks";
 import { listTaskEnv, setTaskEnv } from "./task-env";
@@ -332,7 +334,7 @@ export function registerAppCommands(
   registry.register({
     name: "meta_set_table",
     description:
-      "[元数据] 设置表的中文名称（title）、中文描述（description）与逐列元数据（columns：列名→说明或 { title, description }，逐列合并；列的 title/description 传空字符串即清除，纯字符串只改说明、保留列中文名），写入 ~/.holdwell/meta/<database>.json；表级 title/description 传空字符串即清除",
+      "[元数据] 设置表的中文名称（title）、中文描述（description）与逐列元数据（columns：列名→说明或 { title, description }，逐列合并；列的 title/description 传空字符串即清除，纯字符串只改说明、保留列中文名），写入 ~/.holdwell/meta/<database>.json；表级 title/description 传空字符串即清除。新建表后必须先调本 tool 补齐表与逐列的中文名，否则视为建表未完成",
     inputSchema: z.object({
       database: z.string().min(1).max(64),
       table: z.string().min(1).max(256),
@@ -513,6 +515,40 @@ export function registerAppCommands(
     handler: (input: unknown) => {
       const { id } = input as { id: string };
       return stopTask(id);
+    },
+  });
+
+  registry.register({
+    name: "task_delete",
+    description:
+      "[任务] 删除任务：移除注册记录与全部运行历史（含日志索引），脚本文件保留在磁盘。运行中的任务拒绝删除，需先 task_stop",
+    inputSchema: z.object({ id: z.string().min(1).max(64) }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { id } = input as { id: string };
+      return deleteTask(id);
+    },
+  });
+
+  registry.register({
+    name: "task_set_category",
+    description:
+      "[任务] 设置任务类别（数据采集/数据清洗/数据转换/数据分析/数据同步/其他），影响详情页徽标展示",
+    inputSchema: z.object({
+      id: z.string().min(1).max(64),
+      category: z.enum([
+        "collect",
+        "clean",
+        "transform",
+        "analyze",
+        "sync",
+        "other",
+      ]),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { id, category } = input as { id: string; category: string };
+      return setTaskCategory(id, category);
     },
   });
 

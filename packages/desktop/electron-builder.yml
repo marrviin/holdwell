@@ -16,9 +16,6 @@ extraResources:
   # 仓库根内置技能源 → Contents/Resources/skills/holdwell（运行时 process.resourcesPath/skills/holdwell）
   - from: ../../skills/holdwell
     to: skills/holdwell
-  # 数据任务种子脚本 → Contents/Resources/tasks（tasks.ts 打包路径依赖）
-  - from: resources/tasks
-    to: tasks
 
 mac:
   target:

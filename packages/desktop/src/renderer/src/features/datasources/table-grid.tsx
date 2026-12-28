@@ -1,12 +1,24 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type ColumnDef,
+  type ColumnSizingState,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowUpDownIcon,
+  CheckIcon,
+  CopyIcon,
+} from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@holdwell/ui/components/resizable";
 import {
   Table,
   TableBody,
@@ -19,10 +31,12 @@ import {
 const GUTTER_W = 56;
 const MIN_COL_W = 56;
 const MAX_COL_W = 320;
-/** 单元格 px-2 内边距 + 1px 余量 */
-const CELL_PAD = 17;
-/** 超过这个长度的值点击后弹底部完整值面板 */
-const LONG_VALUE = 60;
+/** 单元格 px-3 内边距 + 1px 余量 */
+const CELL_PAD = 25;
+/** 表头 px-3 两侧 24 + 排序图标 12 + gap 4 + 字体渲染偏差余量 */
+const HEADER_PAD = 52;
+const SANS_13 = '13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO_10 = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
 
 interface GridColumnMeta {
   title?: string;
@@ -90,46 +104,54 @@ function TableGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [columnsKey],
   );
+  // 列宽自适应：按表头（中文名与原列名取宽者）与当前页内容量宽（canvas
+  // measureText），翻页不重算。结果直接种进 TanStack 的 columnSizing——
+  // 拖拽以此为基准增量更新；换列/换表时重算，用户拖过的宽度随之重置
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const measureCol = (c: string): number => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return MIN_COL_W;
+    const meta = columnMeta?.[c];
+    // 内容量宽（13px sans）
+    ctx.font = SANS_13;
+    let content = 0;
+    for (const row of rowsRef.current) {
+      const v = row[c];
+      if (v !== null && v !== undefined) {
+        content = Math.max(content, ctx.measureText(displayValue(v)).width);
+        if (content > MAX_COL_W - CELL_PAD) break;
+      }
+    }
+    // 表头量宽：中文名 13px / 原列名 10px mono 取宽者，须完整展示不截断
+    const titleW = ctx.measureText(meta?.title ?? "").width;
+    ctx.font = MONO_10;
+    const idW = ctx.measureText(c).width;
+    const header = Math.max(titleW, idW) + HEADER_PAD;
+    return Math.min(
+      MAX_COL_W,
+      Math.max(MIN_COL_W, Math.ceil(content) + CELL_PAD, Math.ceil(header)),
+    );
+  };
+  const metaKey = columns.map((c) => columnMeta?.[c]?.title ?? "").join("|");
+  useLayoutEffect(() => {
+    if (columns.length === 0) {
+      setColumnSizing({});
+      return;
+    }
+    setColumnSizing(Object.fromEntries(columns.map((c) => [c, measureCol(c)])));
+  }, [columnsKey, metaKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const table = useReactTable({
     data: rows,
     columns: columnDefs,
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
+    columnResizeMode: "onChange",
+    defaultColumn: { minSize: MIN_COL_W },
+    state: { columnSizing },
+    onColumnSizingChange: setColumnSizing,
   });
-
-  // 列宽自适应：按表头（中文名与原列名取宽者）与当前页内容量宽（canvas
-  // measureText），翻页不重算；元数据加载后重算一次
-  const [widths, setWidths] = useState<number[]>([]);
-  const rowsRef = useRef(rows);
-  rowsRef.current = rows;
-  const metaKey = columns.map((c) => columnMeta?.[c]?.title ?? "").join("|");
-  useLayoutEffect(() => {
-    if (columns.length === 0) {
-      setWidths([]);
-      return;
-    }
-    const ctx = document.createElement("canvas").getContext("2d");
-    if (!ctx) return;
-    ctx.font =
-      '13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-    setWidths(
-      columns.map((c) => {
-        const meta = columnMeta?.[c];
-        let w = Math.max(
-          ctx.measureText(c).width,
-          ctx.measureText(meta?.title ?? "").width,
-        );
-        for (const row of rowsRef.current) {
-          const v = row[c];
-          if (v !== null && v !== undefined) {
-            w = Math.max(w, ctx.measureText(displayValue(v)).width);
-            if (w > MAX_COL_W - CELL_PAD) break;
-          }
-        }
-        return Math.min(MAX_COL_W, Math.max(MIN_COL_W, Math.ceil(w) + CELL_PAD));
-      }),
-    );
-  }, [columnsKey, metaKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 选中的单元格（绝对行索引 + 列名）
   const [selected, setSelected] = useState<{
@@ -146,7 +168,9 @@ function TableGrid({
     );
   };
 
-  const minWidth = GUTTER_W + widths.reduce((a, b) => a + b, 0);
+  // 生效列宽：TanStack columnSizing（自适应初值 + 用户拖拽）
+  const effWidths = columns.map((c) => columnSizing[c] ?? MIN_COL_W);
+  const minWidth = GUTTER_W + effWidths.reduce((a, b) => a + b, 0);
   const selectedValue = selected
     ? rows[selected.row - offset]?.[selected.col]
     : undefined;
@@ -154,38 +178,50 @@ function TableGrid({
     selectedValue === null || selectedValue === undefined
       ? ""
       : String(selectedValue);
-  const showValuePanel =
-    selected !== null &&
-    (selectedRaw.length > LONG_VALUE || selectedRaw.includes("\n"));
+  const showValuePanel = selected !== null;
   const [copied, setCopied] = useState(false);
 
   return (
-    <>
-      {/* table-container 默认 overflow-x-auto 会截获横向滚动、破坏粘性行号，
+    <ResizablePanelGroup
+      orientation="vertical"
+      className="min-h-0 flex-1 items-stretch"
+    >
+      {/* 表格面板；value 面板出现后可拖拽分割线调整高度。
+          table-container 默认 overflow-x-auto 会截获横向滚动、破坏粘性行号，
           这里改为由外层滚动容器统一承担两个方向 */}
-      <div
-        ref={scrollRef}
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto bg-card outline-none focus-visible:ring-1 focus-visible:ring-ring/40 [&_[data-slot=table-container]]:overflow-visible"
-        onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c") {
-            copySelected();
-          }
-        }}
-      >
+      <ResizablePanel minSize="30">
+        <div
+          ref={scrollRef}
+          tabIndex={0}
+          className="h-full overflow-auto bg-card outline-none focus-visible:ring-1 focus-visible:ring-ring/40 [&_[data-slot=table-container]]:overflow-visible"
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c") {
+              copySelected();
+            }
+          }}
+        >
         <Table className="table-fixed" style={{ minWidth }}>
           <colgroup>
             <col style={{ width: GUTTER_W }} />
-            {widths.map((w, i) => (
+            {effWidths.map((w, i) => (
               <col key={columns[i]} style={{ width: w }} />
             ))}
           </colgroup>
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
-              <TableRow key={hg.id} className="hover:bg-transparent">
-                {/* 序号列表头：吸顶 + 横向吸左 */}
-                <TableHead className="sticky left-0 top-0 z-20 w-14 min-w-14 bg-card text-right text-[13px] font-medium text-muted-foreground">
-                  #
+              <TableRow
+                key={hg.id}
+                className="hover:bg-transparent border-b-0"
+              >
+                {/* 序号列表头：吸顶 + 横向吸左。表头底色实底 bg-muted（粘性滚动的
+                    内容必须从实底下穿过），下边框压过数据行的发丝线形成层级 */}
+                <TableHead className="sticky left-0 top-0 z-20 w-14 min-w-14 border-b border-r border-border/60 bg-muted px-0 pr-3 text-right text-[13px] font-medium text-muted-foreground">
+                  <span className="flex flex-col justify-center leading-tight">
+                    <span>序号</span>
+                    <span className="font-mono text-[10px] font-normal leading-4 text-muted-foreground/70">
+                      #
+                    </span>
+                  </span>
                 </TableHead>
                 {hg.headers.map((h) => {
                   const numeric = (h.column.columnDef.meta as GridMeta)
@@ -194,18 +230,31 @@ function TableGrid({
                   return (
                     <TableHead
                       key={h.id}
-                      className={`sticky top-0 z-10 bg-card px-0 text-[13px] font-medium text-muted-foreground ${
+                      className={`sticky top-0 z-10 relative border-b border-r border-border/60 bg-muted px-0 text-[13px] font-medium text-muted-foreground last:border-r-0 ${
                         numeric ? "text-right" : ""
                       }`}
                       title={meta?.description || undefined}
                     >
                       <button
-                        className={`flex h-10 w-full items-center gap-1 px-2 text-left hover:bg-sidebar-accent ${
+                        className={`group/th flex h-10 w-full items-center gap-1 px-3 text-left hover:bg-sidebar-accent ${
                           numeric ? "justify-end" : ""
                         }`}
                         onClick={() => onSort?.(h.column.id)}
                       >
-                        {meta?.title ? (
+                      {/* 排序图标：数值列放文字左侧（贴右边缘，表头与单元格对齐），
+                          文本列放右侧（文字贴左边缘不受影响）；未排序时透明占位 */}
+                      {(() => {
+                        const sortIcon =
+                          orderBy === h.column.id ? (
+                            orderDir === "asc" ? (
+                              <ArrowUpIcon className="size-3 shrink-0 text-primary" />
+                            ) : (
+                              <ArrowDownIcon className="size-3 shrink-0 text-primary" />
+                            )
+                          ) : (
+                            <ArrowUpDownIcon className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover/th:opacity-100" />
+                          );
+                        const titleSpan = meta?.title ? (
                           <span
                             className={`flex min-w-0 flex-col justify-center leading-tight ${
                               numeric ? "items-end" : "items-start"
@@ -217,29 +266,68 @@ function TableGrid({
                             </span>
                           </span>
                         ) : (
-                          <span className="truncate">{h.column.id}</span>
-                        )}
-                        {orderBy === h.column.id ? (
-                          <span aria-hidden>
-                            {orderDir === "asc" ? "↑" : "↓"}
+                          <span
+                            className={`truncate ${
+                              numeric ? "text-right" : ""
+                            }`}
+                          >
+                            {h.column.id}
                           </span>
-                        ) : null}
+                        );
+                        return (
+                          <>
+                            {numeric ? (
+                              <>
+                                {sortIcon}
+                                {titleSpan}
+                              </>
+                            ) : (
+                              <>
+                                {titleSpan}
+                                {sortIcon}
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                       </button>
+                      {/* 列宽拖拽把手：压住右边框，hover/拖拽时高亮，双击恢复自适应宽。
+                          touch-none + mousedown preventDefault（TanStack 内部处理）防文字选中 */}
+                      <div
+                        aria-label="调整列宽"
+                        role="separator"
+                        aria-orientation="vertical"
+                        className={`absolute inset-y-0 right-0 z-20 w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-transparent after:transition-colors hover:after:bg-primary/40 ${
+                          h.column.getIsResizing() ? "after:bg-primary" : ""
+                        }`}
+                        onMouseDown={h.getResizeHandler()}
+                        onTouchStart={h.getResizeHandler()}
+                        onDoubleClick={() => {
+                          setColumnSizing((prev) => ({
+                            ...prev,
+                            [h.column.id]: measureCol(h.column.id),
+                          }));
+                        }}
+                      />
                     </TableHead>
                   );
                 })}
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          {/* shadcn TableBody 默认去掉最后一行的 border，这里恢复成闭合网格 */}
+          <TableBody className="[&_tr:last-child]:border-b">
             {table.getRowModel().rows.map((row) => {
               const abs = offset + row.index;
               return (
-                <TableRow key={row.id} className="group/row">
+                <TableRow
+                  key={row.id}
+                  className="group/row border-border/50 hover:bg-sidebar-accent/40"
+                >
                   {/* 行号列：吸顶表头下滑时被盖住、横向滚动时固定在左侧 */}
-                  <TableCell className="sticky left-0 z-[1] w-14 min-w-14 border-b border-border/50 bg-card p-0">
+                  <TableCell className="sticky left-0 z-[1] w-14 min-w-14 border-b border-r border-border/50 bg-card p-0">
                     <div
-                      className={`flex h-9 w-full items-center justify-end px-2 text-xs tabular-nums text-muted-foreground/50 group-hover/row:bg-muted/50 ${
+                      className={`flex h-9 w-full items-center justify-end px-3 text-xs tabular-nums text-muted-foreground/50 transition-colors group-hover/row:bg-sidebar-accent/40 ${
                         selected?.row === abs ? "text-foreground" : ""
                       }`}
                     >
@@ -257,22 +345,28 @@ function TableGrid({
                     return (
                       <TableCell
                         key={cell.id}
-                        className={`h-9 overflow-hidden px-2 py-0 text-[13px] text-foreground/80 ${
+                        className={`h-9 overflow-hidden border-r border-border/40 px-3 py-0 text-[13px] text-foreground/85 last:border-r-0 ${
                           numeric ? "text-right tabular-nums" : ""
-                        } ${isSel ? "ring-1 ring-ring ring-inset" : ""}`}
+                        } ${isSel ? "bg-info/10" : ""}`}
                         onClick={() => {
                           setSelected({ row: abs, col: cell.column.id });
                           scrollRef.current?.focus({ preventScroll: true });
                           setCopied(false);
                         }}
                       >
-                        <div className="truncate">
+                        {/* 数值列内容右贴齐（td 的 text-right 管不到 flex 子项），
+                            截断同样必须放在文本元素上——flex 容器上 text-ellipsis 不生效 */}
+                        <div
+                          className={`flex h-9 items-center ${
+                            numeric ? "justify-end" : ""
+                          }`}
+                        >
                           {v === null || v === undefined ? (
-                            <span className="italic text-muted-foreground/40">
+                            <span className="truncate italic text-muted-foreground/35">
                               NULL
                             </span>
                           ) : (
-                            displayValue(v)
+                            <span className="truncate">{displayValue(v)}</span>
                           )}
                         </div>
                       </TableCell>
@@ -282,10 +376,10 @@ function TableGrid({
               );
             })}
             {rows.length === 0 ? (
-              <TableRow>
+              <TableRow className="hover:bg-transparent">
                 <TableCell
                   colSpan={columns.length + 1}
-                  className="h-9 px-4 py-3 text-sm text-foreground/50"
+                  className="py-10 text-center text-sm text-muted-foreground"
                 >
                   空表
                 </TableCell>
@@ -293,33 +387,43 @@ function TableGrid({
             ) : null}
           </TableBody>
         </Table>
-      </div>
-
-      {/* 长值查看面板：点击超长单元格时展示完整原始值 */}
-      {showValuePanel ? (
-        <div className="flex h-24 shrink-0 flex-col border-t border-border bg-card">
-          <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1">
-            <span className="text-xs text-muted-foreground">
-              第 {selected!.row + 1} 行 · {selected!.col}
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                copySelected();
-                setCopied(true);
-              }}
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              {copied ? "已复制" : "复制"}
-            </Button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto px-3 py-1.5 text-sm whitespace-pre-wrap text-foreground/80">
-            {selectedRaw}
-          </div>
         </div>
+      </ResizablePanel>
+
+      {/* 值预览面板：选中任意单元格即展示完整原始值，高度可拖拽调整 */}
+      {showValuePanel ? (
+        <>
+          <ResizableHandle className="h-1.5 w-full rounded-none border-t border-border bg-transparent transition-colors aria-[orientation=horizontal]:h-1.5 hover:bg-sidebar-accent/60" />
+          <ResizablePanel defaultSize="25" minSize="10" maxSize="70">
+            <div className="flex h-full flex-col bg-card">
+              <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1">
+                <span className="text-xs text-muted-foreground">
+                  第 {selected!.row + 1} 行 · {selected!.col}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    copySelected();
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? <CheckIcon /> : <CopyIcon />}
+                  {copied ? "已复制" : "复制"}
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto px-3 py-1.5 text-sm whitespace-pre-wrap text-foreground/80">
+                {selectedValue === null || selectedValue === undefined ? (
+                  <span className="italic text-muted-foreground/35">NULL</span>
+                ) : (
+                  selectedRaw
+                )}
+              </div>
+            </div>
+          </ResizablePanel>
+        </>
       ) : null}
-    </>
+    </ResizablePanelGroup>
   );
 }
 

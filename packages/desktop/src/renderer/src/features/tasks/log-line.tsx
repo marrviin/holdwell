@@ -14,6 +14,18 @@ const MARKER_CLASS: Record<string, string> = {
 
 const MARKER_RE = /^\[(runner|progress|done|error|fail)\]/;
 const INLINE_RE = /((?:done|total)=\d+|\d{4}-\d{2}-\d{2})/g;
+const TS_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z) /;
+
+/** 拆分 runner 写入的 ISO 时间戳前缀：ts 用于活动重建与弱化展示，body 进语义着色 */
+export function splitLogTimestamp(line: string): {
+  ts: string | null;
+  body: string;
+} {
+  const m = TS_RE.exec(line);
+  return m
+    ? { ts: m[1], body: line.slice(m[1].length + 1) }
+    : { ts: null, body: line };
+}
 
 /** 行级颜色（挂在 CodeBlockLine 上） */
 export function logLineClassName(line: string): string {

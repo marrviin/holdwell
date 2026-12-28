@@ -1,11 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@holdwell/ui/components/card";
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  XAxis,
+} from "recharts";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@holdwell/ui/components/card";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@holdwell/ui/components/chart";
 import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
 import {
   Pagination,
@@ -48,6 +59,11 @@ function DatasourceDetail({
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /** 记录数趋势（结构页底部图）：按 created_at 日期的新增数 + 截至当日累计总数；
+      表无 created_at 列则不展示 */
+  const [trendData, setTrendData] = useState<
+    { date: string; added: number; total: number }[] | null
+  >(null);
 
   const toColumnMeta = (d: TableDetail) =>
     Object.fromEntries(
@@ -56,6 +72,17 @@ function DatasourceDetail({
         { title: c.title, description: c.description },
       ]),
     );
+
+  /** 单列唯一索引覆盖的列名（约束列展示"唯一"用） */
+  const uniqueCols = useMemo(
+    () =>
+      new Set(
+        (detail?.indexes ?? [])
+          .filter((idx) => idx.unique && idx.columns.length === 1)
+          .map((idx) => idx.columns[0]),
+      ),
+    [detail],
+  );
 
   // 切表时拉轻量列元数据（metaOnly 跳过大表 COUNT），数据页表头即用
   useEffect(() => {
@@ -98,6 +125,60 @@ function DatasourceDetail({
         .finally(() => setLoading(false));
     }
   }, [db, table, tab, offset, orderBy, orderDir]);
+
+  // 结构页：按 created_at 日期聚合新增数，累计得总记录数趋势（只读 SQL；
+  // 表无 created_at 或查询失败则不展示）。每次进入结构页/切表时拉取一次
+  useEffect(() => {
+    if (tab !== "schema") return;
+    if (!detail?.columns.some((c) => c.name === "created_at")) {
+      setTrendData(null);
+      return;
+    }
+    let cancelled = false;
+    const ident = `"${table.replace(/"/g, '""')}"`;
+    dispatch<{ rows: Record<string, unknown>[] }>("db_execute_sql", {
+      database: db,
+      sql: `SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM ${ident} GROUP BY d ORDER BY d`,
+      limit: 1000,
+    })
+      .then((r) => {
+        if (cancelled) return;
+        const byDate = new Map<string, number>();
+        for (const row of r.rows) {
+          byDate.set(String(row["d"]), Number(row["n"]));
+        }
+        // 展示窗口：最近一次入库日期往前 30 天，无新增日期补 0；
+        // total 为截至当日的历史累计（窗口之前的日期为 0 或此前已有记录的累计）
+        const dates = [...byDate.keys()].sort();
+        const out: { date: string; added: number; total: number }[] = [];
+        if (dates.length > 0) {
+          let cum = 0;
+          const end = new Date(dates[dates.length - 1]);
+          for (let i = 29; i >= 0; i--) {
+            const day = new Date(end);
+            day.setDate(end.getDate() - i);
+            const key = day.toISOString().slice(0, 10);
+            const added = byDate.get(key) ?? 0;
+            cum += added;
+            out.push({ date: key, added, total: cum });
+          }
+        }
+        setTrendData((prev) =>
+          JSON.stringify(prev) === JSON.stringify(out) ? prev : out,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setTrendData(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, table, tab, detail]);
+
+  const trendChartConfig = {
+    added: { label: "新增记录数", color: "var(--chart-1)" },
+    total: { label: "总记录数", color: "var(--chart-2)" },
+  } satisfies ChartConfig;
 
   const sort = (column: string) => {
     if (orderBy === column) {
@@ -213,37 +294,38 @@ function DatasourceDetail({
         </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
-          {/* 列 */}
-          <Card className="gap-2 py-4">
+          {/* 列：shrink-0 保证卡片高度由内容决定，超出走容器滚动。
+              名称/编码/默认各自独立一列，约束列只放 主键/NOT NULL/唯一；
+              min-w-max 保证窄容器下不压缩列，卡片内横向滚动 */}
+          <Card className="shrink-0 gap-2 overflow-x-auto py-4">
             <CardHeader>
               <CardTitle className="text-sm">列</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-[minmax(10rem,auto)_auto_auto_1fr] gap-x-6 gap-y-1 text-sm">
+            <CardContent className="grid w-full min-w-max grid-cols-[minmax(6rem,auto)_auto_auto_auto_auto_minmax(12rem,1fr)] items-center gap-x-6 gap-y-1 text-sm">
               <span className="text-xs text-muted-foreground">名称</span>
+              <span className="text-xs text-muted-foreground">编码</span>
               <span className="text-xs text-muted-foreground">类型</span>
               <span className="text-xs text-muted-foreground">约束</span>
+              <span className="text-xs text-muted-foreground">默认</span>
               <span className="text-xs text-muted-foreground">说明</span>
               {detail?.columns.map((c) => (
                 <div key={c.name} className="contents">
-                  <span className="flex min-w-0 flex-col justify-center">
-                    {c.title ? (
-                      <>
-                        <span className="truncate">{c.title}</span>
-                        <span className="truncate font-mono text-[10px] leading-4 text-muted-foreground">
-                          {c.name}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="truncate font-mono text-foreground/80">
-                        {c.name}
-                      </span>
-                    )}
+                  <span className="min-w-0 truncate">{c.title ?? "—"}</span>
+                  <span className="min-w-0 truncate font-mono text-[13px] text-foreground/80">
+                    {c.name}
                   </span>
                   <span className="text-foreground/50">{c.type || "—"}</span>
                   <span className="text-foreground/50">
-                    {[c.pk ? "主键" : null, c.notnull ? "NOT NULL" : null]
+                    {[
+                      c.pk ? "主键" : null,
+                      c.notnull ? "NOT NULL" : null,
+                      uniqueCols.has(c.name) ? "唯一" : null,
+                    ]
                       .filter(Boolean)
                       .join(" · ") || "—"}
+                  </span>
+                  <span className="font-mono text-xs text-foreground/50">
+                    {c.dflt ?? "—"}
                   </span>
                   <span className="min-w-0 text-foreground/50">
                     {c.description ?? "—"}
@@ -252,34 +334,40 @@ function DatasourceDetail({
               ))}
             </CardContent>
           </Card>
-          {/* 索引 */}
-          {detail && detail.indexes.length > 0 ? (
-            <Card className="gap-2 py-4">
+          {/* 记录数趋势：柱 = 按日期新增，线 = 累计总记录数；最近 30 天 */}
+          {trendData && trendData.some((d) => d.added > 0 || d.total > 0) ? (
+            <Card className="shrink-0 gap-2 py-4">
               <CardHeader>
-                <CardTitle className="text-sm">索引</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-1 text-sm text-foreground/70">
-                {detail.indexes.map((idx) => (
-                  <div key={idx.name} className="flex items-center gap-2">
-                    <span className="font-mono text-xs">{idx.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {idx.unique ? "唯一" : "普通"} · {idx.columns.join(", ")}
-                    </span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          ) : null}
-          {/* DDL */}
-          {detail?.ddl ? (
-            <Card className="gap-2 py-4">
-              <CardHeader>
-                <CardTitle className="text-sm">建表语句</CardTitle>
+                <CardTitle className="text-sm">
+                  记录数趋势（最近 30 天）
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <pre className="overflow-auto whitespace-pre-wrap font-mono text-xs leading-5 text-foreground/70">
-                  {detail.ddl}
-                </pre>
+                <ChartContainer config={trendChartConfig} className="h-[180px] w-full">
+                  <ComposedChart data={trendData} margin={{ left: 0, right: 8 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="date"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      minTickGap={32}
+                      tickFormatter={(v: string) => v.slice(5)}
+                    />
+                    <ChartTooltip
+                      content={<ChartTooltipContent indicator="line" />}
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar dataKey="added" fill="var(--color-added)" radius={3} />
+                    <Line
+                      dataKey="total"
+                      type="monotone"
+                      stroke="var(--color-total)"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </ComposedChart>
+                </ChartContainer>
               </CardContent>
             </Card>
           ) : null}

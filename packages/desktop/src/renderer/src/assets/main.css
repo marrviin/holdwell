@@ -70,3 +70,40 @@ html.settings [data-slot='sidebar-inset'] {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
+
+/* 数据任务运行态动效（features/tasks/run-viz）：运行中日志容器呼吸描边、日志新行淡入；
+   prefers-reduced-motion 时退化为静态描边/无动画 */
+@keyframes run-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--teal) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--teal) 85%, transparent);
+  }
+}
+.run-breathe {
+  animation: run-breathe 2s ease-in-out infinite;
+}
+@keyframes log-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.log-line-in {
+  animation: log-line-in 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-breathe {
+    animation: none;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--teal) 55%, transparent);
+  }
+  .log-line-in {
+    animation: none;
+  }
+}

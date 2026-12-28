@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DatabaseIcon, Trash2Icon } from "lucide-react";
+import { DatabaseIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
 import {
@@ -21,52 +21,33 @@ import {
 } from "@holdwell/ui/components/alert-dialog";
 import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@holdwell/ui/components/dialog";
-import { Input } from "@holdwell/ui/components/input";
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@holdwell/ui/components/empty";
 
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import ContentHeader from "./content-header";
 import { formatSize, type DbInfo } from "./types";
 
-/** 数据源总览：内容 header（新建按钮）+ 数据库卡片网格；删除走确认对话框 */
+/** 数据源总览：内容 header + 数据库卡片网格；删除走确认对话框。
+ *  新建入口：空状态 Empty 的按钮（复用二级 sidebar 的提示词对话框） */
 function DatasourcesPanel({
   dbs,
   onOpen,
   onChanged,
+  onNewDatabase,
 }: {
   dbs: DbInfo[] | null;
   onOpen: (name: string) => void;
   onChanged: () => void;
+  onNewDatabase: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [dialogError, setDialogError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-
-  const create = async () => {
-    const name = newName.trim();
-    if (!name) return;
-    setBusy(true);
-    setDialogError(null);
-    try {
-      await dispatch("db_create_database", { name });
-      setDialogOpen(false);
-      setNewName("");
-      onChanged();
-    } catch (e) {
-      setDialogError(cleanDispatchError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const remove = async (name: string) => {
     setError(null);
@@ -91,7 +72,7 @@ function DatasourcesPanel({
 
         {/* 卡片网格 */}
         {dbs && dbs.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
             {dbs.map((db) => (
               <Card
                 key={db.name}
@@ -141,9 +122,23 @@ function DatasourcesPanel({
         ) : null}
 
         {dbs && dbs.length === 0 ? (
-          <div className="rounded-xl bg-card px-4 py-3 text-sm text-foreground/50">
-            还没有数据库，点击右上角「新建数据库」创建一个
-          </div>
+          <Empty className="h-full">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <DatabaseIcon />
+              </EmptyMedia>
+              <EmptyTitle>还没有数据库</EmptyTitle>
+              <EmptyDescription>
+                复制提示词发给已连接 HoldWell 的 Agent 完成创建
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button size="sm" onClick={onNewDatabase}>
+                <PlusIcon />
+                新建数据库
+              </Button>
+            </EmptyContent>
+          </Empty>
         ) : null}
       </div>
 
@@ -176,55 +171,6 @@ function DatasourcesPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* 新建数据库对话框 */}
-      <Dialog
-        open={dialogOpen}
-        onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (open) {
-            setNewName("");
-            setDialogError(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>新建数据库</DialogTitle>
-            <DialogDescription>
-              创建一个空的 SQLite 数据库，名称仅限字母、数字、-、_。
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            autoFocus
-            placeholder="数据库名称"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void create();
-            }}
-          />
-          {dialogError ? (
-            <p className="text-sm text-destructive">{dialogError}</p>
-          ) : null}
-          <DialogFooter>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-            >
-              取消
-            </Button>
-            <Button
-              size="sm"
-              disabled={!newName.trim() || busy}
-              onClick={() => void create()}
-            >
-              创建
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

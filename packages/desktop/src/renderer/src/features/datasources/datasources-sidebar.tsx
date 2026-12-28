@@ -3,9 +3,11 @@ import {
   CheckIcon,
   ChevronRightIcon,
   DatabaseIcon,
+  PlayIcon,
   PlusIcon,
   SearchIcon,
   SquareTerminalIcon,
+  Trash2Icon,
 } from "lucide-react";
 
 import {
@@ -18,6 +20,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@holdwell/ui/components/alert-dialog";
+import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@holdwell/ui/components/context-menu";
 import {
   SidebarInput,
   SidebarTrigger,
@@ -40,21 +50,33 @@ import {
 } from "@holdwell/ui/components/collapsible";
 
 import type { DbInfo, TableLite } from "./types";
-import { TASK_CATEGORY_LABEL, type TaskInfo } from "../tasks/types";
+import {
+  type TaskInfo,
+  TASK_CATEGORY_ICON,
+} from "../tasks/types";
 
-/** 新建入口的提示词模板：复制给已连接 HoldWell 的 agent 执行，<> 为占位符 */
-const NEW_DB_PROMPT = `请用 HoldWell 完成一次建库操作：
-1. db_create_database 新建数据库，库名 <name>（仅限字母、数字、-、_）
-2. meta_set_database 设置库的中文名 <title> 与描述 <description>
-3. db_list_databases 确认建库成功`;
+import { cleanDispatchError, dispatch } from "@/lib/dispatch";
+import { StableBoldText } from "@/components/stable-bold-text";
 
-const NEW_TASK_PROMPT = `请在 HoldWell 注册一个数据任务并验证：
-1. 编写脚本保存到 ~/.holdwell/tasks/scripts/<id>.sh，
-   进度按行输出 [progress] done=<n> total=<total> note=<说明>
-2. 向 ~/.holdwell/tasks/tasks.db 的 task 表写入注册记录：
-   id=<kebab-case>、name=<中文名>、category="data"、
-   command="/bin/bash"、args=["scripts/<id>.sh"]，timeout_secs 按需
-3. task_run 试运行，task_status 确认 ok，task_logs 检查输出`;
+/** 新建入口的提示词模板：复制给已连接 HoldWell 的 agent，由它推荐方案并确认后创建 */
+export const NEW_DB_PROMPT = `请引导我在 HoldWell 中新建一个数据库。我只需要告诉你这个库用来存什么。
+
+流程：
+1. 我说一句库的用途；
+2. 你据此推荐库名（kebab-case，可作文件名）、中文名与一句话描述，列出来让我确认；
+3. 我不满意就直接说，你调整后重新给我确认；
+4. 我确认后执行并汇报：db_create_database 建库 → meta_set_database 写中文名/描述 → db_list_databases 确认成功。`;
+
+const NEW_TASK_PROMPT = `请引导我在 HoldWell 注册一个数据任务。我只需要告诉你这个任务要做什么。
+
+流程：
+1. 我说一句任务要做什么；
+2. 你据此推荐任务 id（kebab-case）与中文名、执行方式（现成命令或你帮我写脚本）、超时时长（默认 1 小时），列出来让我确认；
+3. 我不满意就直接说，你调整后重新给我确认；
+4. 我确认后执行并汇报：
+   - 需要脚本时 task_script_write 写到 scripts/<id>.sh，进度按行输出 [progress] done=<n> total=<total> note=<说明>，支持断点续跑；
+   - task_create 注册：command="/bin/bash"、args=[脚本绝对路径]，timeout_secs 按确认值；
+   - task_run 试运行，task_status 确认 ok，task_logs 检查输出。`;
 
 /** 组内末尾固定的「新建」菜单项，样式与普通菜单一致 */
 function NewItemRow({
@@ -67,10 +89,8 @@ function NewItemRow({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton onClick={onClick}>
-        <PlusIcon className="size-3.5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">
-          {label}
-        </span>
+        <PlusIcon className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -104,7 +124,7 @@ function TableRow({
   return (
     <SidebarMenuSubButton
       isActive={active}
-      className={table.title ? "h-auto min-h-7 py-1" : undefined}
+      className="min-h-7"
       render={
         <button
           type="button"
@@ -113,7 +133,7 @@ function TableRow({
       }
       onClick={() => onSelect({ db, table: table.name })}
     >
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="truncate">{table.title ?? table.name}</span>
         {table.title ? (
           <span className="truncate font-mono text-[10px] leading-4 font-normal text-muted-foreground">
@@ -139,9 +159,18 @@ interface DatasourcesSidebarProps {
   onSelectTask: (id: string) => void;
   /** 面板开合（内容区 header 的常驻按钮控制），关闭时宽度动画归零 */
   open: boolean;
+  /** 新建入口对话框状态，提升在 DatasourcesView（总览 Empty 按钮也会触发） */
+  promptDialog: PromptDialog;
+  onPromptDialogChange: (v: PromptDialog) => void;
 }
 
-/** 二级 sidebar：标题「数据源」+ 搜索 + 按数据库分组的表列表（WorkBuddy 资料库式） */
+/** 新建入口对话框状态：null = 关闭 */
+export type PromptDialog = {
+  title: string;
+  text: string;
+} | null;
+
+/** 数据源工作区：二级 sidebar（库分组 + 表列表）+ 右侧内容（总览 ↔ 表详情） */
 function DatasourcesSidebar({
   dbs,
   tablesByDb,
@@ -151,24 +180,43 @@ function DatasourcesSidebar({
   selectedTaskId,
   onSelectTask,
   open,
+  promptDialog,
+  onPromptDialogChange,
 }: DatasourcesSidebarProps) {
   const [query, setQuery] = useState("");
   // 记录被手动展开的库，默认全部收起；搜索时强制展开以便命中可见
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  /** 新建入口对话框：展示提示词供复制（null = 关闭） */
-  const [promptDialog, setPromptDialog] = useState<{
-    title: string;
-    text: string;
-  } | null>(null);
   // 复制后按钮短暂显示「已复制」，再关闭对话框让用户看到反馈
   const [copied, setCopied] = useState(false);
+  // 任务右键菜单动作：错误提示 + 删除确认
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
+
+  const runTask = async (id: string) => {
+    setActionError(null);
+    try {
+      await dispatch("task_run", { id });
+    } catch (e) {
+      setActionError(cleanDispatchError(e));
+    }
+  };
+
+  const removeTask = async (id: string) => {
+    setActionError(null);
+    try {
+      await dispatch("task_delete", { id });
+    } catch (e) {
+      setActionError(cleanDispatchError(e));
+    }
+  };
+
   const copyAndClose = () => {
     if (!promptDialog) return;
     void navigator.clipboard.writeText(promptDialog.text);
     setCopied(true);
     setTimeout(() => {
       setCopied(false);
-      setPromptDialog(null);
+      onPromptDialogChange(null);
     }, 900);
   };
   const { state } = useSidebar();
@@ -210,6 +258,11 @@ function DatasourcesSidebar({
             />
           </div>
         </div>
+        {actionError ? (
+          <Alert variant="destructive" className="mx-2 shrink-0">
+            <AlertTitle>{actionError}</AlertTitle>
+          </Alert>
+        ) : null}
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           <SidebarGroup className="p-0">
             <SidebarGroupLabel>数据库</SidebarGroupLabel>
@@ -245,8 +298,8 @@ function DatasourcesSidebar({
                           <SidebarMenuButton className="text-muted-foreground hover:text-foreground" />
                         }
                       >
-                        <DatabaseIcon className="size-3.5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                        <DatabaseIcon className="shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
                           {db.title ?? db.name}
                         </span>
                         <ChevronRightIcon className="shrink-0 text-muted-foreground/70 transition-transform group-data-[open]/collapsible:rotate-90" />
@@ -283,69 +336,92 @@ function DatasourcesSidebar({
                   </Collapsible>
                 );
               })}
-              {dbs && dbs.length === 0 ? (
-                <li className="px-2 py-4 text-sm text-foreground/50">
-                  还没有数据库，点击下方「新建数据库」或右侧「总览」创建
-                </li>
-              ) : null}
+
               <NewItemRow
                 label="新建数据库"
                 onClick={() =>
-                  setPromptDialog({ title: "新建数据库", text: NEW_DB_PROMPT })
+                  onPromptDialogChange({
+                    title: "新建数据库",
+                    text: NEW_DB_PROMPT,
+                  })
                 }
               />
             </SidebarMenu>
           </SidebarGroup>
-          {/* 任务按类别分组（data=数据任务，后续形态加类别即可），点击进任务详情 */}
+          {/* 数据任务统一一组（类别只用于徽标与筛选，不在侧栏分分组），点击进任务详情 */}
           {tasks && tasks.length > 0 ? (
-            [...new Set(tasks.map((t) => t.category))].map((cat) => (
-              <SidebarGroup key={cat} className="p-0 pt-2">
-                <SidebarGroupLabel>
-                  {TASK_CATEGORY_LABEL[cat] ?? cat}
-                </SidebarGroupLabel>
-                <SidebarMenu>
-                  {tasks
-                    .filter((t) => t.category === cat)
-                    .map((task) => (
-                      <SidebarMenuItem key={task.id}>
-                        <SidebarMenuButton
-                          isActive={selectedTaskId === task.id}
-                          onClick={() => onSelectTask(task.id)}
-                        >
-                          <SquareTerminalIcon className="size-3.5 shrink-0" />
-                          <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                            {task.name}
-                          </span>
-                          <span
-                            aria-hidden
-                            className={`size-1.5 shrink-0 rounded-full ${taskDotClass(task)}`}
+            <SidebarGroup className="p-0 pt-2">
+              <SidebarGroupLabel>数据任务</SidebarGroupLabel>
+              <SidebarMenu>
+                {tasks.map((task) => (
+                  <SidebarMenuItem key={task.id}>
+                    {/* 右键菜单：执行 / 删除（删除走确认对话框） */}
+                    <ContextMenu>
+                      <ContextMenuTrigger
+                        render={
+                          <SidebarMenuButton
+                            isActive={selectedTaskId === task.id}
+                            onClick={() => onSelectTask(task.id)}
                           />
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  <NewItemRow
-                    label="新建数据任务"
-                    onClick={() =>
-                      setPromptDialog({
-                        title: "新建数据任务",
-                        text: NEW_TASK_PROMPT,
-                      })
-                    }
-                  />
-                </SidebarMenu>
-              </SidebarGroup>
-            ))
+                        }
+                      >
+                        {(() => {
+                          const CatIcon =
+                            TASK_CATEGORY_ICON[task.category] ??
+                            SquareTerminalIcon;
+                          return <CatIcon className="shrink-0" />;
+                        })()}
+                        <StableBoldText
+                          text={task.name}
+                          active={selectedTaskId === task.id}
+                          className="flex-1"
+                        />
+                        <span
+                          aria-hidden
+                          className={`size-1.5 shrink-0 rounded-full ${taskDotClass(task)}`}
+                        />
+                      </ContextMenuTrigger>
+                      <ContextMenuContent className="text-xs">
+                        <ContextMenuItem
+                          className="text-xs"
+                          disabled={task.running}
+                          onClick={() => void runTask(task.id)}
+                        >
+                          <PlayIcon className="size-3.5" />
+                          执行
+                        </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
+                          className="text-xs"
+                          variant="destructive"
+                          onClick={() => setDeleteTaskId(task.id)}
+                        >
+                          <Trash2Icon className="size-3.5" />
+                          删除
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    </ContextMenu>
+                  </SidebarMenuItem>
+                ))}
+                <NewItemRow
+                  label="新建数据任务"
+                  onClick={() =>
+                    onPromptDialogChange({
+                      title: "新建数据任务",
+                      text: NEW_TASK_PROMPT,
+                    })
+                  }
+                />
+              </SidebarMenu>
+            </SidebarGroup>
           ) : (
             <SidebarGroup className="p-0 pt-2">
               <SidebarGroupLabel>数据任务</SidebarGroupLabel>
               <SidebarMenu>
-                <li className="px-2 py-1 text-xs text-foreground/40">
-                  还没有任务
-                </li>
                 <NewItemRow
                   label="新建数据任务"
                   onClick={() =>
-                    setPromptDialog({
+                    onPromptDialogChange({
                       title: "新建数据任务",
                       text: NEW_TASK_PROMPT,
                     })
@@ -357,18 +433,18 @@ function DatasourcesSidebar({
         </nav>
       </div>
 
-      {/* 新建入口：展示提示词，复制给 agent 执行 */}
+      {/* 新建入口：展示提示词，复制给 agent 执行（状态在 DatasourcesView） */}
       <AlertDialog
         open={promptDialog !== null}
         onOpenChange={(o) => {
-          if (!o) setPromptDialog(null);
+          if (!o) onPromptDialogChange(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="max-w-xl!">
           <AlertDialogHeader>
             <AlertDialogTitle>{promptDialog?.title}</AlertDialogTitle>
             <AlertDialogDescription>
-              复制提示词发给已连接 HoldWell 的 agent，即可完成创建。
+              复制提示词发给已连接 HoldWell 的 agent，它会先向你确认信息，再完成创建。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <pre className="max-h-56 overflow-auto rounded-lg bg-muted/50 px-3 py-2.5 font-mono text-xs leading-5 whitespace-pre-wrap text-foreground/80">
@@ -385,6 +461,38 @@ function DatasourcesSidebar({
               ) : (
                 "复制"
               )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 删除数据任务确认 */}
+      <AlertDialog
+        open={deleteTaskId !== null}
+        onOpenChange={(o) => {
+          if (!o) setDeleteTaskId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              删除数据任务「{deleteTaskId}」？
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              注册记录与运行历史会被移除，脚本文件保留在磁盘。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                const id = deleteTaskId;
+                setDeleteTaskId(null);
+                if (id) void removeTask(id);
+              }}
+            >
+              删除
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

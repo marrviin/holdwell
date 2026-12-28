@@ -18,14 +18,21 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.72 0.17 155);
+  /* 任务类别区分色：与 success 同风格（文字色直接用，配 /10 底） */
+  --info: oklch(0.55 0.16 250);
+  --warning: oklch(0.58 0.14 70);
+  --violet: oklch(0.55 0.19 295);
+  --teal: oklch(0.6 0.12 195);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  /* 图表色板：Apple 系统色（HIG systemBlue/green/teal/orange/purple）换算 oklch；
+     红/绿语义留给 destructive/success，不进普通类别色 */
+  --chart-1: oklch(0.603 0.218 257.4); /* systemBlue #007AFF */
+  --chart-2: oklch(0.730 0.194 147.4); /* systemGreen #34C759 */
+  --chart-3: oklch(0.700 0.111 212.7); /* systemTeal #30B0C7 */
+  --chart-4: oklch(0.765 0.175 62.6); /* systemOrange #FF9500 */
+  --chart-5: oklch(0.615 0.213 312.4); /* systemPurple #AF52DE */
   --sidebar: oklch(0.976 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -53,17 +60,22 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.74 0.16 155);
+  --info: oklch(0.72 0.14 250);
+  --warning: oklch(0.75 0.13 75);
+  --violet: oklch(0.72 0.16 295);
+  --teal: oklch(0.72 0.11 195);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  /* 深色用 Apple 对应的暗色变体（#0A84FF/#30D158/#40C8E0/#FF9F0A/#BF5AF2） */
+  --chart-1: oklch(0.624 0.206 255.5);
+  --chart-2: oklch(0.756 0.208 147.0);
+  --chart-3: oklch(0.771 0.118 212.0);
+  --chart-4: oklch(0.782 0.171 67.2);
+  --chart-5: oklch(0.656 0.227 312.4);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: oklch(0.922 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
@@ -96,6 +108,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-violet: var(--violet);
+  --color-teal: var(--teal);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -4,10 +4,14 @@ import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import { PanelToggleProvider } from "./content-header";
 import type { DbInfo, TableLite } from "./types";
 import type { TaskInfo } from "../tasks/types";
-import DatasourcesSidebar from "./datasources-sidebar";
+import DatasourcesSidebar, {
+  NEW_DB_PROMPT,
+  type PromptDialog,
+} from "./datasources-sidebar";
 import DatasourcesPanel from "./datasources-panel";
 import DatasourceDetail from "./datasource-detail";
 import TaskDetail from "../tasks/task-detail";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 export interface SelectedTable {
   db: string;
@@ -24,6 +28,8 @@ function DatasourcesView() {
   // 数据任务：列表 + 选中态（与表选择互斥，共用右侧内容区）
   const [tasks, setTasks] = useState<TaskInfo[] | null>(null);
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
+  // 新建入口对话框（提示词复制）：二级 sidebar 与总览 Empty 按钮共用
+  const [promptDialog, setPromptDialog] = useState<PromptDialog>(null);
 
   const refresh = useCallback(() => {
     dispatch<DbInfo[]>("db_list_databases")
@@ -100,6 +106,8 @@ function DatasourcesView() {
         selectedTaskId={selectedTask}
         onSelectTask={selectTask}
         open={panelOpen}
+        promptDialog={promptDialog}
+        onPromptDialogChange={setPromptDialog}
       />
       <section className="flex min-w-0 flex-1 flex-col">
         <PanelToggleProvider
@@ -110,10 +118,12 @@ function DatasourcesView() {
             <p className="p-4 text-sm text-destructive">{loadError}</p>
           ) : null}
           {selectedTask && tasks?.some((t) => t.id === selectedTask) ? (
-            <TaskDetail
-              key={selectedTask}
-              task={tasks.find((t) => t.id === selectedTask)!}
-            />
+            <ErrorBoundary key={selectedTask}>
+              <TaskDetail
+                key={selectedTask}
+                task={tasks.find((t) => t.id === selectedTask)!}
+              />
+            </ErrorBoundary>
           ) : selected ? (
             <DatasourceDetail
               key={`${selected.db}/${selected.table}`}
@@ -122,7 +132,14 @@ function DatasourcesView() {
               meta={selectedMeta}
             />
           ) : (
-            <DatasourcesPanel dbs={dbs} onOpen={openDb} onChanged={refresh} />
+            <DatasourcesPanel
+              dbs={dbs}
+              onOpen={openDb}
+              onChanged={refresh}
+              onNewDatabase={() =>
+                setPromptDialog({ title: "新建数据库", text: NEW_DB_PROMPT })
+              }
+            />
           )}
         </PanelToggleProvider>
       </section>

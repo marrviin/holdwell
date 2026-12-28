@@ -33,6 +33,8 @@ export interface ColumnInfo {
   type: string
   notnull: boolean
   pk: boolean
+  /** 默认值表达式原文（如 datetime('now')），无默认值为 null */
+  dflt: string | null
 }
 
 export interface TableDetail {
@@ -108,6 +110,7 @@ function readColumns(db: DatabaseSync, table: string): ColumnInfo[] {
     type: String(r['type'] ?? ''),
     notnull: Number(r['notnull']) === 1,
     pk: Number(r['pk']) > 0,
+    dflt: r['dflt_value'] == null ? null : String(r['dflt_value']),
   }))
 }
 

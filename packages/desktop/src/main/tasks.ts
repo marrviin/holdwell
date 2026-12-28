@@ -6,7 +6,6 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import {
   chmodSync,
-  copyFileSync,
   createWriteStream,
   existsSync,
   mkdirSync,
@@ -19,7 +18,7 @@ import {
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { app, BrowserWindow, shell } from "electron";
+import { BrowserWindow, shell } from "electron";
 import { getTaskEnvVars, listTaskEnv } from "./task-env";
 
 const TASKS_DIR = join(homedir(), ".holdwell", "tasks");
@@ -116,57 +115,7 @@ function getDb(): DatabaseSync {
   return db;
 }
 
-// ---- 初始化：目录 / 库表 / 演示脚本与种子任务 / 崩溃恢复 ----
-
-function demoScriptPath(): string {
-  return join(SCRIPTS_DIR, "demo_collect.sh");
-}
-
-function seedScript(): void {
-  const dest = demoScriptPath();
-  if (existsSync(dest)) return; // 不覆盖用户就地编辑过的脚本
-  const src = app.isPackaged
-    ? join(process.resourcesPath, "tasks", "demo_collect.sh")
-    : join(__dirname, "../../resources/tasks/demo_collect.sh");
-  if (!existsSync(src)) return;
-  copyFileSync(src, dest);
-  chmodSync(dest, 0o755);
-}
-
-function seedTasks(): void {
-  const script = demoScriptPath();
-  const ts = nowIso();
-  const insert = getDb().prepare(
-    `INSERT OR IGNORE INTO task(id,name,description,category,command,args,cwd,timeout_secs,enabled,created_at,updated_at)
-     VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-  );
-  insert.run(
-    "demo-collect",
-    "演示采集",
-    "生成模拟日线写入 ~/.holdwell/tasks/demo.db（10 天 × 3 只标的，约 10 秒），验证任务执行链路",
-    "data",
-    "/bin/bash",
-    JSON.stringify([script, "--days", "10"]),
-    TASKS_DIR,
-    120,
-    1,
-    ts,
-    ts,
-  );
-  insert.run(
-    "demo-fail",
-    "演示失败路径",
-    "同演示采集，但在第 3 步模拟上游报错退出，用于验证失败处理与日志取证",
-    "data",
-    "/bin/bash",
-    JSON.stringify([script, "--days", "6", "--fail-at", "3"]),
-    TASKS_DIR,
-    120,
-    1,
-    ts,
-    ts,
-  );
-}
+// ---- 初始化：目录 / 库表 / 崩溃恢复 ----
 
 /** 崩溃恢复：遗留 running 记录置 interrupted；遗留进程若仍存活且命令行匹配本任务才杀组（防 pid 复用误杀） */
 function recoverOrphans(): void {
@@ -218,8 +167,6 @@ export function initTasks(): void {
   } catch {
     /* 列已存在 */
   }
-  seedScript();
-  seedTasks();
   recoverOrphans();
 }
 
@@ -476,14 +423,24 @@ function isFile(p: string): boolean {
   }
 }
 
-/** 解析任务引用的脚本文件：解释器+首参文件，或命令本身即脚本文件；内联 -c 等无独立脚本返回 null */
-function resolveScriptPath(task: { command: string; args: string[] }): string | null {
+/** 解析任务引用的脚本文件：解释器+首参文件，或命令本身即脚本文件；内联 -c 等无独立脚本返回 null。
+ *  相对路径按任务工作目录（cwd 缺省 TASKS_DIR，与 runTask 的 spawn 行为一致）解析。 */
+function resolveScriptPath(task: {
+  command: string;
+  args: string[];
+  cwd?: string | null;
+}): string | null {
   const base = (p: string) => p.split("/").pop() ?? p;
+  const resolve = (p: string): string =>
+    p.startsWith("/") ? p : join(task.cwd ?? TASKS_DIR, p);
   if (INTERPRETERS.has(base(task.command))) {
     const first = task.args[0];
-    return first && isFile(first) ? first : null;
+    if (!first) return null;
+    const path = resolve(first);
+    return isFile(path) ? path : null;
   }
-  return isFile(task.command) ? task.command : null;
+  const path = resolve(task.command);
+  return isFile(path) ? path : null;
 }
 
 export function taskScript(id: string): {
@@ -612,7 +569,44 @@ export function createTask(opts: {
       now,
       now,
     );
+  broadcastTasks(true);
   return { ...row, envKeys: envKeys() };
+}
+
+/** 任务类别合法值（与 renderer 的 TASK_CATEGORIES 保持一致；data 为历史遗留值，仅展示层识别） */
+export const TASK_CATEGORY_VALUES = [
+  "collect",
+  "clean",
+  "transform",
+  "analyze",
+  "sync",
+  "other",
+] as const;
+
+/** 更新任务类别；广播 tasks:changed 让侧栏分组与详情页实时跟随 */
+export function setTaskCategory(id: string, category: string): {
+  id: string;
+  category: string;
+} {
+  if (!getTaskRow(id)) throw new Error(`任务 ${id} 不存在`);
+  if (!(TASK_CATEGORY_VALUES as readonly string[]).includes(category)) {
+    throw new Error(`非法任务类别：${category}`);
+  }
+  getDb()
+    .prepare("UPDATE task SET category=?, updated_at=? WHERE id=?")
+    .run(category, nowIso(), id);
+  broadcastTasks(true);
+  return { id, category };
+}
+
+/** 删除任务：移除注册记录与运行历史；运行中拒绝（先 stop），脚本文件保留在磁盘 */
+export function deleteTask(id: string): { deleted: boolean } {
+  if (!getTaskRow(id)) throw new Error(`任务 ${id} 不存在`);
+  if (running.has(id)) throw new Error(`任务 ${id} 正在运行，请先停止再删除`);
+  getDb().prepare("DELETE FROM task_run WHERE task_id=?").run(id);
+  getDb().prepare("DELETE FROM task WHERE id=?").run(id);
+  broadcastTasks(true);
+  return { deleted: true };
 }
 
 // ---- 执行 ----
@@ -701,7 +695,8 @@ export function runTask(id: string): { runId: number; alreadyRunning: boolean } 
     .run(logPath, null, runId);
 
   const logStream = createWriteStream(logPath, { flags: "a" });
-  logStream.write(`[runner] task=${id} started=${startedAt}\n`);
+  // 日志每行带 ISO 时间戳前缀：活动卡从日志时间戳重建（历史 run 可回放），语义着色解析在时间戳之后
+  logStream.write(`${nowIso()} [runner] task=${id} started=${startedAt}\n`);
 
   const entry: RunningEntry = {
     runId,
@@ -719,7 +714,9 @@ export function runTask(id: string): { runId: number; alreadyRunning: boolean } 
       cwd: task.cwd ?? TASKS_DIR,
       detached: true, // 独立进程组，停止/超时可整组杀
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, ...getTaskEnvVars() },
+      // PYTHONUNBUFFERED：python 脚本管道输出默认块缓冲（退出才落盘），会让活动卡与实时日志全部滞后到结束；
+      // 强制无缓冲使任何 python 任务（含 `python3 - <<PY` 内联）的输出逐行实时可见
+      env: { ...process.env, ...getTaskEnvVars(), PYTHONUNBUFFERED: "1" },
     });
   } catch (e) {
     logStream.end();
@@ -745,7 +742,7 @@ export function runTask(id: string): { runId: number; alreadyRunning: boolean } 
       const lines = text.split("\n");
       buf = lines.pop() ?? "";
       for (const line of lines) {
-        logStream.write(line + "\n");
+        logStream.write(`${nowIso()} ${line}\n`);
         if (isStderr) {
           entry.stderrTail.push(line);
           if (entry.stderrTail.length > 8) entry.stderrTail.shift();

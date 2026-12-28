@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   DatabaseIcon,
+  GaugeIcon,
   LayoutDashboardIcon,
+  MonitorActivityIcon,
   PlugIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -18,10 +20,11 @@ import {
 import { MainLayout } from "./layouts/main-layout";
 import DatasourcesView from "./features/datasources/datasources-view";
 import { useAppearance } from "./hooks/use-appearance";
+import { StableBoldText } from "./components/stable-bold-text";
 
 // 占位导航：引入路由后替换为真实业务模块
 const NAV_ITEMS = [
-  { id: "dashboard", label: "仪表盘", icon: LayoutDashboardIcon },
+  { id: "dashboard", label: "仪表盘", icon: MonitorActivityIcon },
   { id: "datasources", label: "数据源", icon: DatabaseIcon },
 ];
 
@@ -56,7 +59,10 @@ function App() {
                   onClick={() => setActiveNav(item.id)}
                 >
                   <item.icon />
-                  <span>{item.label}</span>
+                  <StableBoldText
+                    text={item.label}
+                    active={activeNav === item.id}
+                  />
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
