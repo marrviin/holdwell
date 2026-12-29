@@ -11,6 +11,8 @@ export interface TaskRun {
   id: number;
   taskId: string;
   status: TaskRunStatus;
+  /** manual=手动/agent 触发，schedule=定时调度触发 */
+  trigger: "manual" | "schedule";
   startedAt: string;
   finishedAt: string | null;
   exitCode: number | null;
@@ -22,6 +24,15 @@ export interface TaskRun {
   err: string | null;
 }
 
+/** 定时调度配置（本地时间，与主进程 tasks.ts 对应）：days 用 JS 惯例 0=周日…6=周六 */
+export interface TaskScheduleBase {
+  catchUp?: boolean;
+}
+export type TaskSchedule =
+  | ({ type: "interval"; everyMinutes: number } & TaskScheduleBase)
+  | ({ type: "daily"; at: string } & TaskScheduleBase)
+  | ({ type: "weekly"; days: number[]; at: string } & TaskScheduleBase);
+
 export interface TaskInfo {
   id: string;
   name: string;
@@ -32,6 +43,9 @@ export interface TaskInfo {
   cwd: string | null;
   timeoutSecs: number;
   enabled: boolean;
+  schedule: TaskSchedule | null;
+  scheduleEnabled: boolean;
+  nextRunAt: string | null;
   running: boolean;
   lastRun: TaskRun | null;
 }
@@ -137,6 +151,28 @@ export const RUN_STATUS_LABEL: Record<TaskRunStatus, string> = {
   cancelled: "已停止",
   interrupted: "已中断",
 };
+
+/** 星期短名（schedule.days 索引，0=周日）；长名周几用 `周${DAY_SHORT[d]}` */
+export const DAY_SHORT = ["日", "一", "二", "三", "四", "五", "六"];
+
+export const SCHEDULE_TYPE_OPTIONS = [
+  { value: "interval", label: "间隔执行" },
+  { value: "daily", label: "每天" },
+  { value: "weekly", label: "每周" },
+] as const;
+
+/** 调度配置的一句话摘要（侧栏/卡片状态行用）：每 30 分钟 / 每天 08:30 / 每周一、三 09:00 */
+export function scheduleSummary(s: TaskSchedule): string {
+  if (s.type === "interval") {
+    if (s.everyMinutes % 60 === 0) {
+      const h = s.everyMinutes / 60;
+      return h === 1 ? "每小时" : `每 ${h} 小时`;
+    }
+    return `每 ${s.everyMinutes} 分钟`;
+  }
+  if (s.type === "daily") return `每天 ${s.at}`;
+  return `每周${s.days.map((d) => DAY_SHORT[d]).join("、")} ${s.at}`;
+}
 
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("zh-CN", { hour12: false });

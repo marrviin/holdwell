@@ -77,19 +77,34 @@ renderer 侧调用同一命令：preload 暴露了通用 `window.holdwell.dispat
 | `db_query_table`            | ✅       | 分页读取表数据（offset/limit 上限 500，单列排序）；表名列名经白名单校验。自由查询用 `db_execute_sql`                                                                                            |
 | `db_execute_sql`            | ✅       | 在指定库上执行只读 SQL：仅单条 `SELECT`/`WITH`/`VALUES`/`PRAGMA`，连接层只读（写入被数据库物理拒绝），结果默认 200 行、上限 1000（`truncated` 标记），可查视图                                    |
 | `db_export_table_csv`       | ❌       | 整表流式导出 CSV 到 userData/exports/，返回文件路径与行数                                                                                                                                    |
-| `task_list`              | ✅       | 列出全部数据任务（id/名称/命令参数/超时/启用/running）+ 最近一次运行摘要                                                                                                                     |
+| `task_list`              | ✅       | 列出全部数据任务（id/名称/命令参数/超时/启用/running）+ 定时配置（schedule/scheduleEnabled/nextRunAt）+ 最近一次运行摘要                                                                                                                     |
 | `task_run`               | ❌       | 按任务 id 触发执行，立即返回 `{ runId, alreadyRunning }`；单飞（运行中返回现有 runId）；只能触发注册表内任务，不开放任意命令执行                                                              |
 | `task_status`            | ✅       | 运行详情 + 结构化进度：传 `runId` 查指定运行，传 `id` 查最近一次；status/progressDone/progressTotal/progressNote/起止/退出码/err                                                               |
 | `task_stop`              | ❌       | 停止运行中任务：杀进程组（SIGTERM 3s 宽限后 SIGKILL），记录置 cancelled                                                                                                                      |
 | `task_logs`              | ✅       | 读指定运行日志尾部 N 行（默认 200 上限 2000），失败取证用                                                                                                                                    |
 | `task_history`           | ✅       | 任务运行历史（默认 20 条上限 100，倒序）                                                                                                                                                     |
+| `task_heatmap`           | ✅       | 任务近 N 天（默认 91 上限 365）每日执行聚合（本地日粒度）：`[{date, total, ok, fail, stopped}]`，缺数据补零；热力图/统计用                                                                                     |
 | `task_script`            | ✅       | 读任务引用的脚本文件内容（解释器+首参文件 / 命令本身即脚本）；返回 path/language/content/truncated，内联 -c 无脚本时 path=null                                                              |
 | `task_reveal_script`     | ❌       | 在 Finder 打开任务脚本所在目录并选中脚本文件（shell.showItemInFolder）；无独立脚本文件时报错                                                                                                |
 | `task_env_list`          | ✅       | 读数据任务环境变量配置 `{ vars: [{key,value}] }`（执行脚本时注入子进程 env）                                                                                                                  |
 | `task_env_set`           | ❌       | 整体替换环境变量配置并持久化（userData/task-env.json）；键名须匹配 `[A-Za-z_][A-Za-z0-9_]*` 且不可重复，返回保存后的 `{ vars }`                                                                |
 | `task_env_keys`          | ✅       | 只返回环境变量键名 `{ keys }`（不含值）；agent 写脚本据此引用（bash `$KEY` / python `os.environ["KEY"]`）                                                                                       |
-| `task_script_write`      | ❌       | 写脚本到白名单目录 `~/.holdwell/tasks/scripts/`（文件名仅字母数字._-；已存在需 overwrite）；返回 `{ path, envKeys }`                                                                              |
-| `task_create`            | ❌       | 注册新任务（id 小写字母数字连字符、冲突报错）；command+args 指向解释器与脚本；返回任务摘要 + `envKeys`                                                                                          |
+| `task_script_write`      | ❌       | 写任务脚本（文件名仅字母数字._-；已存在需 overwrite）。推荐带 `taskId` 写入任务工作区 `~/.holdwell/tasks/<taskId>/scripts/`（task_create 默认 cwd 随之指向工作区，删任务整体回收）；省略则写旧扁平目录。返回 `{ path, envKeys }`                                                                              |
+| `task_create`            | ❌       | 注册新任务（id 小写字母数字连字符、冲突报错）；command+args 指向解释器与脚本；可选 schedule 一步配好定时；返回任务摘要 + `envKeys`                                                                                          |
+| `task_schedule_set`      | ❌       | 设置/清除定时执行：interval（everyMinutes ≥1）/ daily（HH:mm）/ weekly（days 0=周日…6=周六 + HH:mm），本地时间；schedule=null 清除、省略仅切 enabled。运行期间到点自动触发（等同 task_run 单飞），退出期间错过启动后补跑一次（catchUp=false 关）；返回 `{ schedule, scheduleEnabled, nextRunAt }` |
+| `lab_get_dir`            | ✅       | 获取实验项目列表与激活项目：projects 各含 id/name/dir/exists（exists=false 目录被外部删除）；activeId 为 null 表示无激活项目                                                                   |
+| `lab_pick_dir`           | ❌       | 打开系统目录选择对话框（macOS 可直接新建文件夹）供用户选择/创建实验文件夹，选中后作为一个实验项目加入列表并激活（同目录已存在则仅切换激活）；取消时状态不变。须由用户在 UI 触发（会弹模态对话框）                  |
+| `lab_set_active`         | ❌       | 切换激活的实验项目：后续 lab_list_dir / lab_list_artifacts / lab_open_file 默认作用于该项目                                                                                                    |
+| `lab_list_dir`           | ✅       | 列出实验项目目录（或子目录 path）下的文件与文件夹：名称/相对路径/类型/大小/修改时间；目录在前按名排序。默认作用于激活项目（projectId 可指定），未添加项目或路径越界报错                                          |
+| `lab_list_artifacts`     | ✅       | 递归扫描实验项目收集产物（markdown/html/image/video，按扩展名分类）：名称/相对路径/分组/大小/修改时间，修改时间倒序；跳过隐藏项与 node_modules 等，深度 6、上限 2000（truncated 标记）。默认激活项目（projectId 可指定） |
+| `lab_open_file`          | ❌       | 用系统默认应用打开实验项目内产物文件（path 相对路径，越界报错，仅限文件）；默认激活项目（projectId 可指定）                                                                                      |
+| `lab_read_file`          | ✅       | 读取项目内文件供预览：文本返回 utf8（上限 40 万字符，truncated 标记），二进制返回 base64 + MIME（上限 20MB）；越界报错、仅限文件；默认激活项目（projectId 可指定）                                |
+| `lab_reveal_file`        | ❌       | 在 Finder 中显示项目内文件/目录并选中（path 相对路径，越界/不存在报错）；默认激活项目（projectId 可指定）                                                                                          |
+| `dash_list`              | ✅       | 列出仪表盘全部观测卡片：标题/口径/布局参数（colSpan/height）/库与 SQL/display/自定义 template/刷新间隔；建卡前先看现有布局避免同义卡                                                                              |
+| `dash_create`            | ❌       | 创建观测卡片：一条只读 SQL 供数的常驻展示，渲染为 HTML 模板+数据注入——传 `template` 自定义展示（`{{#rows}}` 遍历行、`{{列名}}` 取值、sandbox 沙箱无脚本），否则用内置形态 metric=首行首列大数字 / table=明细 / line\|bar=首两列单系列图；建卡即校验 SQL 白名单与库存在；id 可选不传自动生成。卡片存查询定义，数据现查、改库自动反映 |
+| `dash_update`            | ❌       | 按 id 更新卡片任意字段（含 `template`，传空串回退内置形态）；可选 `beforeId` 重排（插到该卡之前，null = 移到末尾）                                                                                                                |
+| `dash_delete`            | ❌       | 按 id 删除观测卡片                                                                                                                                                                          |
+| `dash_template_doc`      | ❌       | 把渲染好的模板 HTML 放入内置模板文档服务（内存 LRU 200），返回可作卡片 iframe src 的 `holdwell-template://` URL；模板卡含脚本时走此通道（srcdoc 继承宿主 CSP 会拦脚本）。响应 CSP：脚本/样式放行、网络请求全禁 |
 
 ## 设计约定
 

@@ -15,16 +15,21 @@ app 做任务脚本的维护管理与稳定执行，agent 经 MCP 按任务 id �
 
 - **app（执行平台）**：任务注册表、进程执行器（单飞/进度/日志/超时/停止/退出清理/崩溃恢复）、运行历史、UI 控制台。
 - **agent（操作员）**：经 MCP `task_*` 命令触发与检查；排障、改脚本仍走代码工作流。
-- **脚本（执行引擎）**：app 只引用不复制；agent 经 `task_script_write` 写入用户空间 `~/.holdwell/tasks/scripts/`。
+- **脚本（执行引擎）**：app 只引用不复制；agent 经 `task_script_write`（推荐带 taskId）写入任务工作区 `~/.holdwell/tasks/<task-id>/scripts/`（存量任务已由 v1 迁移进各自工作区）。
 
 ## 目录与库表
 
 ```
 ~/.holdwell/tasks/
-  tasks.db              # 任务系统状态库（注册表 + 运行历史），WAL
-  scripts/              # 任务脚本（agent 经 task_script_write 写入）
-  logs/run-<id>.log     # 每次运行一个日志文件
+  tasks.db              # 任务系统状态库（注册表 + 运行历史），WAL，在根目录（任务文件夹可整体删）
+  scripts/              # 旧扁平脚本目录（迁移后仅剩无法归属的裸引用 helper）
+  logs/                 # 迁移后已回收（孤儿日志一并清理）
+  <task-id>/            # 任务工作区（新任务）：归属清晰、cwd 隔离、删任务整体回收
+    scripts/<脚本名>    # 该任务脚本（可多个，含辅助脚本）
+    logs/run-<id>.log   # 该任务的运行日志
 ```
+
+存量迁移：自动执行（`PRAGMA user_version` 幂等标记，可分段追加）。v1 把旧扁平 `scripts/` 下的脚本按任务迁入各自工作区（脚本内指向旧目录的绝对引用同步改写、被引用的 helper 一并复制），args 路径与默认 cwd 随之更新；v2 把 `task_run` 记录的旧运行日志移入 `<task-id>/logs/` 并同步 `log_path`，孤儿日志（已删除任务的遗留）与旧目录一并回收。未被引用的旧脚本文件删除；按裸文件名引用的 helper 无法可靠归属，保留在旧目录不影响运行。
 
 ```sql
 CREATE TABLE task(
@@ -75,8 +80,33 @@ tasks.db 很小（注册表 + 历史），主进程 `node:sqlite` 同步读写�
 | 超时 | `timeout_secs` 到点杀组，status=fail，err=超时说明 |
 | 退出清理 | `will-quit` 杀全部运行中进程组，运行记录置 interrupted |
 | 崩溃恢复 | 启动时把遗留 running 记录置 interrupted；遗留 pid 若仍存活且 `ps` 命令行匹配本任务脚本才杀组（防 pid 复用误杀） |
-| 日志 | stdout/stderr 追加写 `logs/run-<id>.log`；`task_logs` 读尾部 N 行 |
+| 日志 | stdout/stderr 追加写任务工作区 `<task-id>/logs/run-<id>.log`（存量运行记录按 db 里的 log_path 走旧目录）；`task_logs` 读尾部 N 行 |
+| 工作区 | `task_script_write{taskId}` 建任务即建 `<task-id>/`；`task_create` 未指定 cwd 且工作区存在则默认 cwd 指向它；`task_delete` 整体回收工作区 |
 | 广播 | `tasks:changed` 推任务列表快照给所有窗口；进度节流 300ms，开始/结束立即推 |
+
+## 定时调度（main/task-scheduler.ts）
+
+单任务一份调度配置，存 `task.schedule`（JSON，本地时间）+ `schedule_enabled` + `next_run_at`；调度器独立模块，到点复用 `runTask(id, "schedule")`——单飞/日志/超时全部继承，`task_run.trigger`（manual/schedule）区分手动与定时触发。
+
+三种形态（`catchUp?: boolean` 可选）：
+
+```jsonc
+{ "type": "interval", "everyMinutes": 30 }          // 固定间隔（下限 1 分钟，tick 30s 支撑分钟级）
+{ "type": "daily",    "at": "08:30" }               // 每天
+{ "type": "weekly",   "days": [1, 3, 5], "at": "09:00" }  // 每周指定星期几（0=周日）
+```
+
+| 语义 | 做法 |
+|---|---|
+| tick | 每 30s 一次；启动即 tick 一次（补跑入口） |
+| 领取 | `claimDueSchedules()`：`next_run_at <= now` 的任务先**把 next_run_at 从到期时刻稳态推进到未来并落库**（interval 保持节奏不漂移，防同轮重复触发），再返回 id 由调度器触发；到点仍在运行的任务单飞自动跳过（不伪造运行记录） |
+| 补跑 | 应用退出期间不执行；重启后过期的调度补跑**一次**（`next_run_at` 已过期 → 领取 → runTask），不连环补多天；`catchUp: false` 时错过超过 90s tick 容差只推进不跑 |
+| 启停 | `schedule_enabled` 与任务 `enabled` 互相独立：调度停用保留配置；任务停用则调度一并停（claim 条件含 `enabled=1`）。启动时补算缺失的 next_run_at（过期的不动，交给补跑） |
+| 命令 | `task_schedule_set { id, schedule?, enabled? }`：schedule=null 清除；省略 schedule 仅切 enabled；`task_create` 可带 schedule 一步配好（默认启用调度并计算 next_run_at）。zod 校验三种形态，引擎侧 `normalizeSchedule` 兜底 |
+
+UI（`features/tasks/task-schedule.tsx`）：详情页 header 加定时图标按钮（已配置常亮主色）打开配置对话框（类型/参数编辑 + 保存）；已配置时信息区展示 info Alert（调度摘要 + 下次执行友好展示，右侧 Switch 启停，未配置不占位）；执行记录表加「触发」列（手动/定时）。
+
+热力图（`features/tasks/task-heatmap.tsx`）：定时 Alert 下展示近一年（365 天）每日执行热力图（GitHub contribution 风格，一列一周、周日起始，`layout="fill"` 随卡片宽度自适应格距）（shadcn.io chart-kit 的 HeatmapChart， vendored 子集 `@holdwell/ui/components/charts`，@tanstack/charts 驱动）。强度=当日执行次数（chart-1 五档，与 waffle 活动卡同语言），全部失败的日子以破坏色标记（count 小数位 0.5 编码，经自定义 colorScale 上色，色阶阈值不跨界）；hover 说明带成败明细（formatLabel 闭包查表）；数据来自 `task_heatmap` 命令（本地日粒度聚合）；无执行记录不渲染。
 
 ## 命令（UI 与 MCP 共用）
 
@@ -143,4 +173,4 @@ agent 创建任务脚本时**不需要知道密钥值**，只需要键名与读�
 
 本期验证：UI 触发→进度→完成/失败/停止→历史；MCP 按 id 调用与检查；单飞；重启后 interrupted 恢复。
 
-后续（不在本期）：任务配置 CRUD 与计划调度、启动补跑、launchd 互斥协议、ashare 作业注册为预设任务（日更/周更/单作业/清洗重建）、SKILL.md SOP 改写为 MCP 调用。
+后续（不在本期）：任务配置 CRUD（定时调度已上线，其余字段仍走 MCP 创建语义）、launchd 互斥协议、ashare 作业注册为预设任务（日更/周更/单作业/清洗重建）、SKILL.md SOP 改写为 MCP 调用。

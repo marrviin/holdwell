@@ -49,6 +49,26 @@ declare global {
           } | null
         }[]) => void,
       ) => () => void
+      onDashboardCardsChanged: (
+        callback: (
+          cards: {
+            id: string
+            title: string
+            description: string
+            colSpan: number
+            height: number
+            kind: 'sql'
+            database: string
+            sql: string
+            limit: number
+            display: 'metric' | 'table' | 'line' | 'bar'
+            template: string
+            refreshSecs: number
+            createdAt: string
+            updatedAt: string
+          }[],
+        ) => void,
+      ) => () => void
       appearanceInitial: () => {
         theme: 'light' | 'dark' | 'system'
         effective: 'light' | 'dark'

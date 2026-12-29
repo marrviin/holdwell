@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import {
+  ChevronRightIcon,
   DatabaseIcon,
-  GaugeIcon,
-  LayoutDashboardIcon,
+  FlaskConicalIcon,
   MonitorActivityIcon,
+  PlusIcon,
   PlugIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -15,10 +16,16 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@holdwell/ui/components/sidebar";
 
 import { MainLayout } from "./layouts/main-layout";
 import DatasourcesView from "./features/datasources/datasources-view";
+import { DashboardView } from "./features/dashboard/dashboard-view";
+import { LabStoreProvider, useLabStore } from "./features/lab/lab-store";
+import { LabView } from "./features/lab/lab-view";
 import { useAppearance } from "./hooks/use-appearance";
 import { StableBoldText } from "./components/stable-bold-text";
 
@@ -26,14 +33,22 @@ import { StableBoldText } from "./components/stable-bold-text";
 const NAV_ITEMS = [
   { id: "dashboard", label: "仪表盘", icon: MonitorActivityIcon },
   { id: "datasources", label: "数据源", icon: DatabaseIcon },
-];
+  { id: "lab", label: "实验室", icon: FlaskConicalIcon },
+] as const;
 
-function App() {
+function AppShell() {
   const [mcpEndpoint, setMcpEndpoint] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState<string | undefined>();
   const [activeNav, setActiveNav] = useState("dashboard");
+  // 实验室二级菜单展开态；null = 未手动操作过，跟随"有无项目"自动展开
+  const [labOpenOverride, setLabOpenOverride] = useState<boolean | null>(null);
+  const lab = useLabStore();
   // 主题：响应设置窗口切换 / 跟随系统时 OS 变化的广播
   useAppearance();
+
+  const projects = lab.state?.projects ?? [];
+  const labOpen =
+    labOpenOverride ?? (lab.state !== null && projects.length > 0);
 
   useEffect(() => {
     void window.holdwell
@@ -52,20 +67,81 @@ function App() {
       <SidebarGroup>
         <SidebarGroupContent>
           <SidebarMenu>
-            {NAV_ITEMS.map((item) => (
-              <SidebarMenuItem key={item.id}>
-                <SidebarMenuButton
-                  isActive={activeNav === item.id}
-                  onClick={() => setActiveNav(item.id)}
-                >
-                  <item.icon />
-                  <StableBoldText
-                    text={item.label}
-                    active={activeNav === item.id}
-                  />
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {NAV_ITEMS.map((item) =>
+              item.id === "lab" ? (
+                // 实验室：二级菜单展示项目（每个添加的目录即一个项目）
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    isActive={activeNav === "lab"}
+                    onClick={() => {
+                      setActiveNav("lab");
+                      setLabOpenOverride(true);
+                    }}
+                  >
+                    <item.icon />
+                    <StableBoldText
+                      text={item.label}
+                      active={activeNav === item.id}
+                    />
+                    <ChevronRightIcon
+                      className={`ml-auto text-muted-foreground transition-transform ${
+                        labOpen ? "rotate-90" : ""
+                      }`}
+                    />
+                  </SidebarMenuButton>
+                  {labOpen ? (
+                    <SidebarMenuSub>
+                      {lab.state?.projects.map((project) => (
+                        <SidebarMenuSubItem key={project.id}>
+                          <SidebarMenuSubButton
+                            render={<button type="button" />}
+                            isActive={
+                              activeNav === "lab" &&
+                              project.id === lab.active?.id
+                            }
+                            onClick={() => {
+                              lab.setActive(project.id);
+                              setActiveNav("lab");
+                            }}
+                          >
+                            {!project.exists ? (
+                              <span
+                                aria-hidden
+                                className="mx-auto size-1.5 shrink-0 rounded-full bg-destructive"
+                              />
+                            ) : null}
+                            <span title={project.dir}>{project.name}</span>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton
+                          render={<button type="button" />}
+                          onClick={lab.addProject}
+                          className="text-muted-foreground"
+                        >
+                          <PlusIcon />
+                          <span>打开项目</span>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    </SidebarMenuSub>
+                  ) : null}
+                </SidebarMenuItem>
+              ) : (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    isActive={activeNav === item.id}
+                    onClick={() => setActiveNav(item.id)}
+                  >
+                    <item.icon />
+                    <StableBoldText
+                      text={item.label}
+                      active={activeNav === item.id}
+                    />
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ),
+            )}
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -120,13 +196,22 @@ function App() {
       version={appVersion}
       headerMode={activeNav === "datasources" ? "none" : "global"}
     >
-      {/* 仪表盘：内容待建，先占位空页；有内容后迁到 features/dashboard/ */}
       {activeNav === "dashboard" ? (
-        <div />
+        <DashboardView />
       ) : activeNav === "datasources" ? (
         <DatasourcesView />
+      ) : activeNav === "lab" ? (
+        <LabView />
       ) : null}
     </MainLayout>
+  );
+}
+
+function App() {
+  return (
+    <LabStoreProvider>
+      <AppShell />
+    </LabStoreProvider>
   );
 }
 

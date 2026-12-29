@@ -1,4 +1,11 @@
-import { type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { SquarePaddingLeftIcon } from "lucide-react";
 
@@ -36,8 +43,8 @@ export interface MainLayoutProps {
   collapsible?: boolean;
   /** sidebar 宽度（CSS 长度），默认 16rem；工具窗口可调窄（如设置窗口 13.5rem） */
   sidebarWidth?: string;
-  /** 内容区顶部：global = 布局渲染一条全宽拖拽 header（HeaderActions 已移除，
-   *  现仅作拖拽带 + 收起态展开按钮）；none = 布局不出 header，页面自持
+  /** 内容区顶部：global = 布局渲染一条全宽拖拽 header（两端带页面槽位，
+   *  经 HeaderActions 填充）；none = 布局不出 header，页面自持
    *  各列独立 header（WorkBuddy 式多列工作区，如数据源）。 */
   headerMode?: "global" | "none";
   children: ReactNode;
@@ -47,6 +54,32 @@ export interface MainLayoutProps {
 const IS_MAC =
   typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
 const TOGGLE_SHORTCUT = IS_MAC ? "⌘B" : "Ctrl+B";
+
+// ---- 页面级 header 槽位：页面把内容放进顶部 header 的左/右缘 ----
+
+interface HeaderSlots {
+  left: HTMLDivElement | null;
+  right: HTMLDivElement | null;
+}
+const HeaderSlotsContext = createContext<HeaderSlots>({
+  left: null,
+  right: null,
+});
+
+/** 页面级内容放进顶部 header（portal 到布局预留的挂载点）。容器 app-no-drag，
+ *  内部控件可正常点击；header 不存在（headerMode="none" 的页面）时什么都不渲染。
+ *  注意：槽位在拖拽区内，不要放 tooltip 等 hover 弹层。 */
+export function HeaderActions({
+  side,
+  children,
+}: {
+  side: "left" | "right";
+  children: ReactNode;
+}) {
+  const slots = useContext(HeaderSlotsContext);
+  const target = side === "left" ? slots.left : slots.right;
+  return target ? createPortal(children, target) : null;
+}
 
 /** 容器（overflow:hidden）上可能残留程序化滚动，收起前复位，避免内容左移越过红绿灯 */
 function resetSidebarScroll() {
@@ -91,20 +124,38 @@ function SidebarCollapseButton() {
   );
 }
 
-/** 右侧内容区：global 模式下顶部渲染一条全宽拖拽 header（收起态含展开按钮）；
- *  none 模式不出 header，由页面渲染各列独立的 header（含拖拽区）。 */
+/** 右侧内容区：global 模式下顶部渲染一条全宽拖拽 header（收起态含展开按钮），
+ *  两端带页面槽位（HeaderActions portal 目标）；none 模式不出 header，
+ *  由页面渲染各列独立的 header（含拖拽区）。 */
 function MainLayoutInset({
   children,
   fixedSidebar,
   headerMode = "global",
+  mountLeft,
+  mountRight,
 }: {
   children: ReactNode;
   fixedSidebar?: boolean;
   headerMode?: "global" | "none";
+  /** 稳定的 ref 回调（identity 不随渲染变化，否则 ref 反复重挂导致 setState 循环） */
+  mountLeft: (el: HTMLDivElement | null) => void;
+  mountRight: (el: HTMLDivElement | null) => void;
 }) {
   const { state } = useSidebar();
   const headerLeftPad =
     state === "collapsed" ? "pl-[calc(var(--mac-safe)+16px)]" : "pl-4";
+  const slots = (
+    <>
+      <div
+        ref={mountLeft}
+        className="app-no-drag flex min-w-0 items-center gap-1"
+      />
+      <div
+        ref={mountRight}
+        className="app-no-drag ml-auto flex items-center gap-1"
+      />
+    </>
+  );
 
   const header = (() => {
     if (headerMode === "none") return null;
@@ -118,18 +169,23 @@ function MainLayoutInset({
             onClick={resetSidebarScroll}
             aria-label="展开侧边栏"
           />
+          {slots}
         </header>
       );
     }
     if (fixedSidebar) {
       return (
-        <header className="app-drag flex h-12 shrink-0 items-center pr-2.5" />
+        <header className="app-drag flex h-12 shrink-0 items-center pr-2.5">
+          {slots}
+        </header>
       );
     }
     return (
       <header
         className={`app-drag flex h-14 shrink-0 items-center pr-2.5 ${headerLeftPad}`}
-      />
+      >
+        {slots}
+      </header>
     );
   })();
 
@@ -156,9 +212,33 @@ export function MainLayout({
   headerMode = "global",
   children,
 }: MainLayoutProps) {
+  // header 两端的页面槽位元素；ref 回调必须稳定（不能每次渲染新建，否则
+  // ref 反复 detach→attach 会触发 setState 无限循环）
+  const [headerSlots, setHeaderSlots] = useState<HeaderSlots>({
+    left: null,
+    right: null,
+  });
+  const mountLeft = useCallback(
+    (el: HTMLDivElement | null) => {
+      setHeaderSlots((prev) =>
+        prev.left === el ? prev : { ...prev, left: el },
+      );
+    },
+    [],
+  );
+  const mountRight = useCallback(
+    (el: HTMLDivElement | null) => {
+      setHeaderSlots((prev) =>
+        prev.right === el ? prev : { ...prev, right: el },
+      );
+    },
+    [],
+  );
+
   return (
     // hover 400ms 后才显示 tooltip，避免扫过即弹（对齐 WorkBuddy 的节流习惯）
     <TooltipProvider delay={400}>
+      <HeaderSlotsContext.Provider value={headerSlots}>
       {/* h-svh：给 wrapper 确定高度，否则固定 sidebar（collapsible="none"）的 h-full 解析不出、塌成内容高度 */}
       <SidebarProvider
         className="h-svh"
@@ -196,10 +276,16 @@ export function MainLayout({
           ) : null}
           {collapsible ? <SidebarRail /> : null}
         </Sidebar>
-        <MainLayoutInset fixedSidebar={!collapsible} headerMode={headerMode}>
+        <MainLayoutInset
+          fixedSidebar={!collapsible}
+          headerMode={headerMode}
+          mountLeft={mountLeft}
+          mountRight={mountRight}
+        >
           {children}
         </MainLayoutInset>
       </SidebarProvider>
+      </HeaderSlotsContext.Provider>
     </TooltipProvider>
   );
 }

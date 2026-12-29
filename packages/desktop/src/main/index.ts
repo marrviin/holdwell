@@ -11,16 +11,33 @@ import {
 import { registerAppCommands } from './commands'
 import { initAppearance } from './appearance'
 import { initTasks, shutdownTasks } from './tasks'
+import { initTaskScheduler, shutdownTaskScheduler } from './task-scheduler'
 import { initTaskEnv } from './task-env'
 import { openSettingsWindow } from './settings-window'
 import { createTray, destroyTray } from './tray'
+import { registerTemplateScheme, installTemplateProtocolHandler } from './template-protocol'
+import { registerLabFileScheme, installLabFileProtocolHandler } from './lab-protocol'
+import { startLabFileServer } from './lab-file-server'
 
 const MCP_DEFAULT_PORT = 14200
+
+// 强制 Chromium overlay 滚动条：零占宽、滚动时浮现、自动隐藏。
+// OverlayScrollbar 特性在 mac 默认开启，但 mode 默认 device（跟随系统设置）——
+// 用户系统设了"始终显示滚动条"时是 classic、占 15px 槽宽，内容溢出瞬间变窄导致抖动。
+// mode/overlay 强制 overlay（ui/native_theme/features/native_theme_features.cc），
+// 对所有平台生效；renderer 不再做 CSS 样式化滚动条（scrollbar-width/color 非 auto
+// 会强制 classic 渲染）。需要隐藏滚动条的容器用 no-scrollbar，需要常驻/自定义的用 ScrollArea。
+app.commandLine.appendSwitch('enable-features', 'OverlayScrollbar:mode/overlay')
 
 // dev 下开启 CDP 调试端口，便于用 Playwright/DevTools 连接检查 renderer
 if (!app.isPackaged) {
   app.commandLine.appendSwitch('remote-debugging-port', '9223')
 }
+
+// 模板文档协议：scheme 注册必须在 app ready 前
+registerTemplateScheme()
+// 实验室文件协议（HTML 预览等）：同上
+registerLabFileScheme()
 
 const registry = new CommandRegistry()
 let mainWindow: BrowserWindow | null = null
@@ -72,8 +89,16 @@ function createWindow(): BrowserWindow {
 app.whenReady().then(async () => {
   // 主题必须在创建窗口前恢复：nativeTheme 决定首帧明暗，避免错误主题闪烁
   initAppearance()
+  // 模板文档协议 handler（ready 后可挂）
+  installTemplateProtocolHandler()
+  // 实验室文件协议 handler
+  installLabFileProtocolHandler()
+  // 实验室文件回环服务（媒体预览用，127.0.0.1 + token）
+  startLabFileServer()
   // 任务系统：建库表/种子任务/崩溃恢复（遗留 running 记录置 interrupted）
   initTasks()
+  // 任务定时调度：启动即 tick 一次（补跑退出期间错过的调度），之后每 30s 检查
+  initTaskScheduler()
   // 数据任务环境变量：恢复持久化配置（spawn 时注入）
   initTaskEnv()
 
@@ -160,7 +185,8 @@ app.on('before-quit', () => {
 })
 
 app.on('will-quit', () => {
-  // 杀运行中任务进程组并把记录置 interrupted（脚本可断点续跑，中断零损失）
+  // 停调度器；杀运行中任务进程组并把记录置 interrupted（脚本可断点续跑，中断零损失）
+  shutdownTaskScheduler()
   shutdownTasks()
   destroyTray()
 })

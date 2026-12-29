@@ -87,6 +87,34 @@ contextBridge.exposeInMainWorld('holdwell', {
     ipcRenderer.on('tasks:changed', listener)
     return () => ipcRenderer.removeListener('tasks:changed', listener)
   },
+  // 订阅仪表盘卡片变化推送（UI 或 agent 经 dash_* 命令增删改卡片时广播全量快照）
+  onDashboardCardsChanged: (
+    callback: (
+      cards: {
+        id: string
+        title: string
+        description: string
+        colSpan: number
+        height: number
+        kind: 'sql'
+        database: string
+        sql: string
+        limit: number
+        display: 'metric' | 'table' | 'line' | 'bar'
+        template: string
+        refreshSecs: number
+        createdAt: string
+        updatedAt: string
+      }[],
+    ) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      cards: Parameters<typeof callback>[0],
+    ) => callback(cards)
+    ipcRenderer.on('dashboard:cards-changed', listener)
+    return () => ipcRenderer.removeListener('dashboard:cards-changed', listener)
+  },
   // 首帧前同步取主题初始值（避免错误明暗闪烁）；一次性调用，payload 极小
   appearanceInitial: (): { theme: 'light' | 'dark' | 'system'; effective: 'light' | 'dark' } =>
     ipcRenderer.sendSync('appearance:get-sync') as {

@@ -21,7 +21,9 @@ import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@holdwell/ui/components/pagination";
@@ -36,6 +38,21 @@ import {
 } from "./types";
 import ContentHeader from "./content-header";
 import TableGrid from "./table-grid";
+
+/** 页码序列：首末页及其邻页 + 当前页 ±1，间隙超过 1 页用省略号（大表页数可能上千） */
+function pageItems(current: number, total: number): (number | "ellipsis")[] {
+  const want = [1, 2, current - 1, current, current + 1, total - 1, total].filter(
+    (p) => p >= 1 && p <= total,
+  );
+  const out: (number | "ellipsis")[] = [];
+  let prev = 0;
+  for (const p of [...new Set(want)].sort((a, b) => a - b)) {
+    if (p - prev > 1) out.push("ellipsis");
+    out.push(p);
+    prev = p;
+  }
+  return out;
+}
 
 /** 表详情：内容 header（中文名 + 表名 + 数据/结构切换）+ 描述 + 数据网格/结构 */
 function DatasourceDetail({
@@ -73,6 +90,14 @@ function DatasourceDetail({
       ]),
     );
 
+  const totalPages = page ? Math.max(1, Math.ceil(page.total / PAGE_SIZE)) : 1;
+  /** 页码从 1 起；数据被删导致 offset 越界时夹到最后一页 */
+  const currentPage = Math.min(
+    Math.floor(offset / PAGE_SIZE) + 1,
+    totalPages,
+  );
+  const goToPage = (n: number) => setOffset((n - 1) * PAGE_SIZE);
+
   /** 单列唯一索引覆盖的列名（约束列展示"唯一"用） */
   const uniqueCols = useMemo(
     () =>
@@ -109,6 +134,10 @@ function DatasourceDetail({
         orderDir,
       })
         .then((p) => {
+          // 行被删导致当前页越界时，回落到最后一页
+          if (p.total > 0 && p.offset >= p.total) {
+            setOffset(Math.floor((p.total - 1) / PAGE_SIZE) * PAGE_SIZE);
+          }
           setPage(p);
           setError(null);
         })
@@ -258,31 +287,52 @@ function DatasourceDetail({
                     size="sm"
                     onClick={(e) => {
                       e.preventDefault();
-                      if (offset > 0 && !loading)
-                        setOffset(Math.max(0, offset - PAGE_SIZE));
+                      if (currentPage > 1 && !loading) goToPage(currentPage - 1);
                     }}
                     className={`h-7 px-2 text-xs ${
-                      offset <= 0 || loading
+                      currentPage <= 1 || loading
                         ? "pointer-events-none opacity-50"
                         : undefined
                     }`}
                   />
                 </PaginationItem>
+                {pageItems(currentPage, totalPages).map((it, i) =>
+                  it === "ellipsis" ? (
+                    <PaginationItem key={`gap-${i}`}>
+                      <PaginationEllipsis className="size-7" />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={it}>
+                      <PaginationLink
+                        href="#"
+                        size="icon-sm"
+                        isActive={it === currentPage}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (it !== currentPage && !loading) goToPage(it);
+                        }}
+                        className={`h-7 min-w-7 px-1 text-xs ${
+                          it !== currentPage && loading
+                            ? "pointer-events-none opacity-50"
+                            : undefined
+                        }`}
+                      >
+                        {it}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
+                )}
                 <PaginationItem>
                   <PaginationNext
                     text="下一页"
                     size="sm"
                     onClick={(e) => {
                       e.preventDefault();
-                      if (
-                        page &&
-                        offset + page.limit < page.total &&
-                        !loading
-                      )
-                        setOffset(offset + PAGE_SIZE);
+                      if (currentPage < totalPages && !loading)
+                        goToPage(currentPage + 1);
                     }}
                     className={`h-7 px-2 text-xs ${
-                      !page || offset + page.limit >= page.total || loading
+                      currentPage >= totalPages || loading
                         ? "pointer-events-none opacity-50"
                         : undefined
                     }`}

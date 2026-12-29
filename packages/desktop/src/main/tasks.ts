@@ -9,8 +9,10 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
   type WriteStream,
@@ -37,6 +39,8 @@ export interface TaskRunInfo {
   id: number;
   taskId: string;
   status: TaskRunStatus;
+  /** manual=手动/agent 触发，schedule=定时调度触发 */
+  trigger: "manual" | "schedule";
   startedAt: string;
   finishedAt: string | null;
   exitCode: number | null;
@@ -47,6 +51,16 @@ export interface TaskRunInfo {
   progressNote: string | null;
   err: string | null;
 }
+
+/** 定时调度配置（本地时间，单任务一份）：interval=固定间隔，daily=每天，weekly=每周指定星期几。
+ *  days 用 JS 惯例 0=周日…6=周六。catchUp：应用退出期间错过时是否在启动后补跑（默认补跑一次） */
+export interface TaskScheduleBase {
+  catchUp?: boolean;
+}
+export type TaskSchedule =
+  | ({ type: "interval"; everyMinutes: number } & TaskScheduleBase)
+  | ({ type: "daily"; at: string } & TaskScheduleBase)
+  | ({ type: "weekly"; days: number[]; at: string } & TaskScheduleBase);
 
 export interface TaskInfo {
   id: string;
@@ -59,6 +73,9 @@ export interface TaskInfo {
   cwd: string | null;
   timeoutSecs: number;
   enabled: boolean;
+  schedule: TaskSchedule | null;
+  scheduleEnabled: boolean;
+  nextRunAt: string | null;
   running: boolean;
   lastRun: TaskRunInfo | null;
 }
@@ -74,6 +91,9 @@ CREATE TABLE IF NOT EXISTS task(
   cwd TEXT,
   timeout_secs INTEGER NOT NULL DEFAULT 3600,
   enabled INTEGER NOT NULL DEFAULT 1,
+  schedule TEXT,
+  schedule_enabled INTEGER NOT NULL DEFAULT 0,
+  next_run_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -81,6 +101,7 @@ CREATE TABLE IF NOT EXISTS task_run(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id TEXT NOT NULL,
   status TEXT NOT NULL,
+  trigger TEXT NOT NULL DEFAULT 'manual',
   started_at TEXT NOT NULL,
   finished_at TEXT,
   exit_code INTEGER,
@@ -113,6 +134,88 @@ const nowIso = (): string => new Date().toISOString();
 function getDb(): DatabaseSync {
   if (!db) throw new Error("任务系统未初始化");
   return db;
+}
+
+// ---- 调度模型：解析（读库，宽容）/ 校验（写入入口，严格）/ 下次执行时间 ----
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** 读库宽容解析：坏数据返回 null（调度器跳过），不抛错 */
+function parseSchedule(json: string | null): TaskSchedule | null {
+  if (!json) return null;
+  try {
+    const s = JSON.parse(json) as TaskSchedule;
+    if (s.type === "interval" && Number.isFinite(s.everyMinutes)) return s;
+    if ((s.type === "daily" || s.type === "weekly") && typeof s.at === "string")
+      return s;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** 写入入口严格校验：zod 之后引擎侧兜底 */
+export function normalizeSchedule(input: unknown): TaskSchedule {
+  const s = (input ?? {}) as Record<string, unknown>;
+  const bad = (msg: string): Error =>
+    new Error(`非法定时配置：${msg}`);
+  if (s.type === "interval") {
+    const every = s.everyMinutes;
+    if (
+      typeof every !== "number" ||
+      !Number.isInteger(every) ||
+      every < 1 ||
+      every > 525600
+    ) {
+      throw bad("everyMinutes 须为 1–525600 的整数（最小 1 分钟）");
+    }
+    return { type: "interval", everyMinutes: every };
+  }
+  if (s.type === "daily" || s.type === "weekly") {
+    const at = s.at;
+    if (typeof at !== "string" || !TIME_RE.test(at)) {
+      throw bad(`at 须为 HH:mm（24 小时制），得到 ${String(at)}`);
+    }
+    if (s.type === "daily") return { type: "daily", at };
+    const daysRaw = s.days;
+    if (!Array.isArray(daysRaw) || daysRaw.length === 0) {
+      throw bad("days 至少一天");
+    }
+    const days = [...new Set<number>(daysRaw.map(Number))].sort(
+      (a: number, b: number) => a - b,
+    );
+    if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
+      throw bad("days 取值 0–6（0=周日）");
+    }
+    return { type: "weekly", days, at };
+  }
+  throw bad(`未知 type：${String(s.type)}`);
+}
+
+/** 计算 fromMs 之后的下一次执行时刻（本地时间，含 DST 由 Date.setDate 自然处理）。
+ *  interval 为稳态推进：fromMs + everyMinutes（调用方从上次 due 值起迭代，追到未来为止） */
+export function computeNextRun(sched: TaskSchedule, fromMs: number): number {
+  if (sched.type === "interval") {
+    return fromMs + sched.everyMinutes * 60_000;
+  }
+  const [hh, mm] = sched.at.split(":").map(Number);
+  const base = new Date(fromMs);
+  base.setHours(hh, mm, 0, 0);
+  if (sched.type === "daily") {
+    if (base.getTime() > fromMs) return base.getTime();
+    const next = new Date(base);
+    next.setDate(next.getDate() + 1);
+    return next.getTime();
+  }
+  // weekly：从当天起往后扫 8 天（days 非空时必命中）
+  for (let add = 0; add < 8; add++) {
+    const d = new Date(base);
+    d.setDate(d.getDate() + add);
+    if (!sched.days.includes(d.getDay())) continue;
+    if (add === 0 && d.getTime() <= fromMs) continue;
+    return d.getTime();
+  }
+  return base.getTime() + 7 * 86_400_000; // 防御：days 为空时退化为一周后
 }
 
 // ---- 初始化：目录 / 库表 / 崩溃恢复 ----
@@ -156,18 +259,175 @@ function recoverOrphans(): void {
 }
 
 export function initTasks(): void {
-  mkdirSync(SCRIPTS_DIR, { recursive: true });
-  mkdirSync(LOGS_DIR, { recursive: true });
+  // 旧扁平 scripts/ 与 logs/ 目录不再无条件创建：新布局下脚本与日志均按需 mkdir
+  // （writeTaskScript / runTask），避免每次启动把迁移清掉的旧目录又建回来
   db = new DatabaseSync(DB_PATH, { timeout: 5000 });
   db.exec("PRAGMA journal_mode=WAL;");
   db.exec(SCHEMA);
-  // 旧库升级：补 category 列（已存在则忽略）
-  try {
-    db.exec("ALTER TABLE task ADD COLUMN category TEXT NOT NULL DEFAULT 'data'");
-  } catch {
-    /* 列已存在 */
+  // 旧库升级：补列（已存在则忽略）
+  const migrations = [
+    "ALTER TABLE task ADD COLUMN category TEXT NOT NULL DEFAULT 'data'",
+    "ALTER TABLE task ADD COLUMN schedule TEXT",
+    "ALTER TABLE task ADD COLUMN schedule_enabled INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE task ADD COLUMN next_run_at TEXT",
+    "ALTER TABLE task_run ADD COLUMN trigger TEXT NOT NULL DEFAULT 'manual'",
+  ];
+  for (const ddl of migrations) {
+    try {
+      db.exec(ddl);
+    } catch {
+      /* 列已存在 */
+    }
+  }
+  // 启动补算：调度启用但 next_run_at 缺失的任务，从当前时刻算下一次。
+  // 已过期的 next_run_at 不动——交给调度器首 tick 走补跑逻辑
+  const needNext = db
+    .prepare(
+      "SELECT id, schedule FROM task WHERE schedule_enabled=1 AND enabled=1 AND next_run_at IS NULL",
+    )
+    .all() as { id: string; schedule: string | null }[];
+  for (const row of needNext) {
+    const sched = parseSchedule(row.schedule);
+    if (!sched) continue;
+    db.prepare("UPDATE task SET next_run_at=? WHERE id=?").run(
+      new Date(computeNextRun(sched, Date.now())).toISOString(),
+      row.id,
+    );
   }
   recoverOrphans();
+  migrateTaskWorkspaces();
+}
+
+/** 存量工作区迁移版本：递增即有新迁移段要跑（幂等，每段只执行一次）。
+ *  v1 = 脚本入工作区（args/cwd 改写）；v2 = 旧运行日志入工作区 */
+const WORKSPACE_MIGRATION_VERSION = 2;
+
+const escapeRegExp = (s: string): string =>
+  s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 存量迁移 v1：把旧扁平 scripts/ 里的脚本迁入各任务工作区 <task-id>/scripts/。
+ * - 主脚本 = resolveScriptPath 解析结果（在旧 scripts/ 目录内才迁）；脚本内容中
+ *   指向旧目录的绝对引用一并改写，被引用的其他旧脚本（helper）复制进同一工作区；
+ * - args 里的旧路径改写为新路径；cwd 为空或共享根目录时指向任务工作区；
+ * - 全部迁完后删除不再被任何任务 args 引用的旧脚本文件（按名字裸引用的 helper
+ *   无法可靠归属，留在旧目录，不影响运行）。
+ */
+function migrateWorkspacesScripts(): void {
+  const db = getDb();
+  const legacyDir = SCRIPTS_DIR;
+  const legacyPrefix = legacyDir + "/";
+  const refRe = new RegExp(escapeRegExp(legacyDir) + "/scripts/([A-Za-z0-9._-]+)", "g");
+
+  const tasks = db.prepare("SELECT id FROM task").all() as { id: string }[];
+  for (const { id } of tasks) {
+    const task = getTaskRow(id);
+    if (!task) continue;
+    const main = resolveScriptPath(task);
+    if (!main || !main.startsWith(legacyPrefix)) continue;
+
+    const dir = join(taskWorkspaceDir(id), "scripts");
+    mkdirSync(dir, { recursive: true });
+    const newName = main.split("/").pop()!;
+
+    // 主脚本：读内容 → 复制到工作区（改写旧目录绝对引用）→ 删旧文件
+    let content = readFileSync(main, "utf8");
+    for (const m of content.matchAll(refRe)) {
+      const helper = join(legacyDir, m[1]);
+      if (m[1] !== newName && existsSync(helper)) {
+        writeFileSync(
+          join(dir, m[1]),
+          readFileSync(helper, "utf8").replaceAll(legacyPrefix, dir + "/"),
+        );
+        chmodSync(join(dir, m[1]), 0o755);
+      }
+    }
+    content = content.replaceAll(legacyPrefix, dir + "/");
+    writeFileSync(join(dir, newName), content);
+    chmodSync(join(dir, newName), 0o755);
+    rmSync(main);
+
+    // args 与 cwd 改写
+    const newArgs = task.args.map((a) => a.replaceAll(legacyPrefix, dir + "/"));
+    const cwd = task.cwd && task.cwd !== TASKS_DIR ? task.cwd : taskWorkspaceDir(id);
+    db.prepare("UPDATE task SET args=?, cwd=? WHERE id=?").run(
+      JSON.stringify(newArgs),
+      cwd,
+      id,
+    );
+    console.log(`[tasks] 迁移任务 ${id}：${main} → ${join(dir, newName)}`);
+  }
+
+  // 清理不再被引用的旧脚本（args 已改写；按名字裸引用的 helper 会因查不到引用保留）
+  if (existsSync(legacyDir)) {
+    const referenced = new Set<string>();
+    for (const { id } of tasks) {
+      const task = getTaskRow(id);
+      if (!task) continue;
+      for (const a of task.args) {
+        if (a.includes(legacyPrefix)) {
+          referenced.add(a.split("/").pop()!);
+        }
+      }
+    }
+    for (const f of statSyncSafe(legacyDir)) {
+      if (!referenced.has(f)) {
+        rmSync(join(legacyDir, f), { force: true });
+      }
+    }
+  }
+}
+
+/** 存量迁移 v2：旧运行日志迁入任务工作区 <task-id>/logs/。
+ *  task_run 每条记录带 task_id，归属精确；文件缺失的记录只改写路径不动文件 */
+function migrateRunLogs(): void {
+  const db = getDb();
+  const runRows = db
+    .prepare(
+      "SELECT id, task_id, log_path FROM task_run WHERE log_path IS NOT NULL",
+    )
+    .all() as { id: number; task_id: string; log_path: string }[];
+  for (const r of runRows) {
+    if (!r.log_path.startsWith(LOGS_DIR + "/")) continue;
+    const logsDir = join(taskWorkspaceDir(r.task_id), "logs");
+    mkdirSync(logsDir, { recursive: true });
+    const newPath = join(logsDir, r.log_path.split("/").pop()!);
+    if (existsSync(r.log_path)) {
+      try {
+        renameSync(r.log_path, newPath);
+      } catch {
+        /* 文件被外部占用/已移走：仍改写路径，指向工作区 */
+      }
+    }
+    db.prepare("UPDATE task_run SET log_path=? WHERE id=?").run(newPath, r.id);
+  }
+  // 旧日志目录回收：剩下的文件均无 task_run 记录（历史删除任务遗留的孤儿日志），直接清掉
+  if (existsSync(LOGS_DIR)) {
+    for (const f of statSyncSafe(LOGS_DIR)) {
+      rmSync(join(LOGS_DIR, f), { force: true });
+    }
+    rmSync(LOGS_DIR, { recursive: true, force: true });
+  }
+}
+
+function migrateTaskWorkspaces(): void {
+  const db = getDb();
+  const { user_version: version } = db
+    .prepare("PRAGMA user_version")
+    .get() as { user_version: number };
+  if (version >= WORKSPACE_MIGRATION_VERSION) return;
+  if (version < 1) migrateWorkspacesScripts();
+  if (version < 2) migrateRunLogs();
+  db.exec(`PRAGMA user_version = ${WORKSPACE_MIGRATION_VERSION}`);
+  console.log(`[tasks] 存量工作区迁移完成（${version} → ${WORKSPACE_MIGRATION_VERSION}）`);
+}
+
+function statSyncSafe(dir: string): string[] {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
+  }
 }
 
 /** will-quit：杀全部运行中进程组，运行记录置 interrupted（脚本可断点续跑，中断零损失） */
@@ -211,12 +471,16 @@ interface TaskRow {
   cwd: string | null;
   timeout_secs: number;
   enabled: number;
+  schedule: string | null;
+  schedule_enabled: number;
+  next_run_at: string | null;
 }
 
 interface RunRow {
   id: number;
   task_id: string;
   status: TaskRunStatus;
+  trigger: string | null;
   started_at: string;
   finished_at: string | null;
   exit_code: number | null;
@@ -233,6 +497,7 @@ function rowToRun(r: RunRow): TaskRunInfo {
     id: r.id,
     taskId: r.task_id,
     status: r.status,
+    trigger: r.trigger === "schedule" ? "schedule" : "manual",
     startedAt: r.started_at,
     finishedAt: r.finished_at,
     exitCode: r.exit_code,
@@ -283,7 +548,7 @@ function broadcastTasks(immediate = false): void {
 export function listTasks(): TaskInfo[] {
   const rows = getDb()
     .prepare(
-      `SELECT t.*, r.id AS r_id, r.task_id AS r_task_id, r.status AS r_status,
+      `SELECT t.*, r.id AS r_id, r.task_id AS r_task_id, r.status AS r_status, r.trigger AS r_trigger,
               r.started_at AS r_started, r.finished_at AS r_finished,
               r.exit_code AS r_exit, r.pid AS r_pid, r.log_path AS r_log,
               r.progress_done AS r_done, r.progress_total AS r_total,
@@ -304,6 +569,9 @@ export function listTasks(): TaskInfo[] {
     cwd: row.cwd,
     timeoutSecs: row.timeout_secs,
     enabled: row.enabled === 1,
+    schedule: parseSchedule(row.schedule),
+    scheduleEnabled: row.schedule_enabled === 1,
+    nextRunAt: row.next_run_at ?? null,
     running: running.has(row.id),
     lastRun:
       row.r_id == null
@@ -312,6 +580,7 @@ export function listTasks(): TaskInfo[] {
             id: row.r_id as number,
             task_id: row.r_task_id as string,
             status: row.r_status as TaskRunStatus,
+            trigger: row.r_trigger as string | null,
             started_at: row.r_started as string,
             finished_at: row.r_finished as string | null,
             exit_code: row.r_exit as number | null,
@@ -376,6 +645,56 @@ export function taskHistory(id: string, limit: number): TaskRunInfo[] {
     .prepare("SELECT * FROM task_run WHERE task_id=? ORDER BY id DESC LIMIT ?")
     .all(id, limit) as unknown as RunRow[];
   return rows.map(rowToRun);
+}
+
+export interface HeatmapDay {
+  /** 本地日期 YYYY-MM-DD */
+  date: string;
+  total: number;
+  ok: number;
+  fail: number;
+  /** 已停止/已中断 */
+  stopped: number;
+}
+
+/** 每日执行聚合（热力图用）：本地日粒度，从今天往回 days 天，缺数据的天补零 */
+export function taskHeatmap(id: string, days: number): {
+  taskId: string;
+  days: HeatmapDay[];
+} {
+  if (!getTaskRow(id)) throw new Error(`任务 ${id} 不存在`);
+  const start = new Date();
+  start.setDate(start.getDate() - (days - 1));
+  const startDate = start.toISOString().slice(0, 10);
+  const rows = getDb()
+    .prepare(
+      `SELECT strftime('%Y-%m-%d', started_at, 'localtime') AS d, status, COUNT(*) AS n
+       FROM task_run
+       WHERE task_id=? AND strftime('%Y-%m-%d', started_at, 'localtime') >= ?
+       GROUP BY d, status`,
+    )
+    .all(id, startDate) as { d: string; status: string; n: number }[];
+  const byDate = new Map<string, HeatmapDay>();
+  for (const r of rows) {
+    const day =
+      byDate.get(r.d) ?? { date: r.d, total: 0, ok: 0, fail: 0, stopped: 0 };
+    day.total += r.n;
+    if (r.status === "ok") day.ok += r.n;
+    else if (r.status === "fail") day.fail += r.n;
+    else day.stopped += r.n;
+    byDate.set(r.d, day);
+  }
+  const out: HeatmapDay[] = [];
+  const cursor = new Date(start);
+  const today = new Date();
+  while (cursor <= today) {
+    const date =
+      `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-` +
+      String(cursor.getDate()).padStart(2, "0");
+    out.push(byDate.get(date) ?? { date, total: 0, ok: 0, fail: 0, stopped: 0 });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return { taskId: id, days: out };
 }
 
 // ---- 脚本查看 ----
@@ -482,11 +801,19 @@ function envKeys(): string[] {
   return listTaskEnv().vars.map((v) => v.key);
 }
 
+/** 任务工作区：~/.holdwell/tasks/<task-id>/（scripts/ + logs/ + 默认 cwd），新任务专用；
+ *  存量任务仍在旧的扁平 scripts/ 与 logs/，不做强制迁移 */
+function taskWorkspaceDir(taskId: string): string {
+  return join(TASKS_DIR, taskId);
+}
+
 /**
- * 写任务脚本到白名单目录 ~/.holdwell/tasks/scripts/（不允许路径穿越/绝对路径）。
+ * 写任务脚本。taskId 给出时写入任务工作区 ~/.holdwell/tasks/<taskId>/scripts/
+ * （推荐：归属清晰、cwd 隔离、删任务整体回收）；省略时写入旧扁平目录（存量兼容）。
  * 返回 path + envKeys：脚本内以 $KEY（bash）/ os.environ["KEY"]（python）读取注入的环境变量。
  */
 export function writeTaskScript(opts: {
+  taskId?: string;
   name: string;
   content: string;
   overwrite?: boolean;
@@ -497,8 +824,15 @@ export function writeTaskScript(opts: {
   if (opts.content.length > SCRIPT_MAX_CHARS) {
     throw new Error(`脚本超长（上限 ${SCRIPT_MAX_CHARS} 字符）`);
   }
-  mkdirSync(SCRIPTS_DIR, { recursive: true });
-  const path = join(SCRIPTS_DIR, opts.name);
+  let dir = SCRIPTS_DIR;
+  if (opts.taskId) {
+    if (!getTaskRow(opts.taskId)) {
+      throw new Error(`任务 ${opts.taskId} 不存在`);
+    }
+    dir = join(taskWorkspaceDir(opts.taskId), "scripts");
+  }
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, opts.name);
   if (existsSync(path) && !opts.overwrite) {
     throw new Error(`脚本已存在：${path}（覆盖需 overwrite=true）`);
   }
@@ -509,7 +843,8 @@ export function writeTaskScript(opts: {
   return { path, envKeys: envKeys() };
 }
 
-/** 注册新任务（command+args 指向解释器与脚本/参数）；id 冲突报错，不做更新 */
+/** 注册新任务（command+args 指向解释器与脚本/参数）；id 冲突报错，不做更新。
+ *  schedule 可选：一步配好定时（默认启用调度并计算下次执行时间） */
 export function createTask(opts: {
   id: string;
   name: string;
@@ -520,6 +855,7 @@ export function createTask(opts: {
   cwd?: string;
   timeoutSecs?: number;
   enabled?: boolean;
+  schedule?: TaskSchedule | null;
 }): {
   id: string;
   name: string;
@@ -529,6 +865,9 @@ export function createTask(opts: {
   cwd: string | null;
   timeoutSecs: number;
   enabled: boolean;
+  schedule: TaskSchedule | null;
+  scheduleEnabled: boolean;
+  nextRunAt: string | null;
   envKeys: string[];
 } {
   if (!TASK_ID_RE.test(opts.id)) {
@@ -539,7 +878,13 @@ export function createTask(opts: {
   if (opts.cwd && !existsSync(opts.cwd)) {
     throw new Error(`cwd 不存在：${opts.cwd}`);
   }
+  const schedule = opts.schedule ? normalizeSchedule(opts.schedule) : null;
   const now = new Date().toISOString();
+  // 工作区已存在（task_script_write 带 taskId 先建了脚本）则默认 cwd = 任务工作区，
+  // 临时文件/断点状态与脚本同区；存量任务与无工作区的新任务沿用共享根目录
+  const defaultCwd = existsSync(taskWorkspaceDir(opts.id))
+    ? taskWorkspaceDir(opts.id)
+    : null;
   const row = {
     id: opts.id,
     name: opts.name,
@@ -547,14 +892,19 @@ export function createTask(opts: {
     category: opts.category ?? "data",
     command: opts.command,
     args: opts.args ?? [],
-    cwd: opts.cwd ?? null,
+    cwd: opts.cwd ?? defaultCwd,
     timeoutSecs: opts.timeoutSecs ?? 3600,
     enabled: opts.enabled ?? true,
+    schedule,
+    scheduleEnabled: schedule != null,
+    nextRunAt: schedule
+      ? new Date(computeNextRun(schedule, Date.now())).toISOString()
+      : null,
   };
   getDb()
     .prepare(
-      `INSERT INTO task (id,name,description,category,command,args,cwd,timeout_secs,enabled,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO task (id,name,description,category,command,args,cwd,timeout_secs,enabled,schedule,schedule_enabled,next_run_at,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       row.id,
@@ -566,6 +916,9 @@ export function createTask(opts: {
       row.cwd,
       row.timeoutSecs,
       row.enabled ? 1 : 0,
+      row.schedule ? JSON.stringify(row.schedule) : null,
+      row.scheduleEnabled ? 1 : 0,
+      row.nextRunAt,
       now,
       now,
     );
@@ -599,12 +952,72 @@ export function setTaskCategory(id: string, category: string): {
   return { id, category };
 }
 
-/** 删除任务：移除注册记录与运行历史；运行中拒绝（先 stop），脚本文件保留在磁盘 */
+/**
+ * 设置/清除定时调度。schedule=null 清除（enabled 置 0）；schedule omitted 仅切 enabled（保留配置）。
+ * 保存后重算 next_run_at 并广播 tasks:changed。
+ */
+export function setTaskSchedule(opts: {
+  id: string;
+  schedule?: TaskSchedule | null;
+  enabled?: boolean;
+}): {
+  id: string;
+  schedule: TaskSchedule | null;
+  scheduleEnabled: boolean;
+  nextRunAt: string | null;
+} {
+  const task = getTaskRow(opts.id);
+  if (!task) throw new Error(`任务 ${opts.id} 不存在`);
+  let scheduleJson = task.schedule;
+  let enabled = task.schedule_enabled === 1;
+  if (opts.schedule !== undefined) {
+    if (opts.schedule === null) {
+      scheduleJson = null;
+      enabled = false;
+    } else {
+      scheduleJson = JSON.stringify(normalizeSchedule(opts.schedule));
+      // 首次配置默认启用；已有配置的编辑保持原启用状态（enabled 显式传参优先）
+      if (opts.enabled === undefined && task.schedule === null) enabled = true;
+    }
+  }
+  if (opts.enabled !== undefined) {
+    if (scheduleJson === null && opts.enabled) {
+      throw new Error(`任务 ${opts.id} 尚未配置定时，无法启用`);
+    }
+    enabled = opts.enabled;
+  }
+  let nextRunAt: string | null = null;
+  if (scheduleJson !== null && enabled) {
+    const sched = parseSchedule(scheduleJson);
+    if (sched) {
+      nextRunAt = new Date(computeNextRun(sched, Date.now())).toISOString();
+    }
+  }
+  getDb()
+    .prepare(
+      "UPDATE task SET schedule=?, schedule_enabled=?, next_run_at=?, updated_at=? WHERE id=?",
+    )
+    .run(scheduleJson, enabled ? 1 : 0, nextRunAt, nowIso(), opts.id);
+  broadcastTasks(true);
+  return {
+    id: opts.id,
+    schedule: parseSchedule(scheduleJson),
+    scheduleEnabled: enabled,
+    nextRunAt,
+  };
+}
+
+/** 删除任务：移除注册记录与运行历史；任务工作区（~/.holdwell/tasks/<id>/，含脚本与
+ *  日志）一并回收；存量任务无工作区，脚本留在旧扁平目录。运行中拒绝（先 stop） */
 export function deleteTask(id: string): { deleted: boolean } {
   if (!getTaskRow(id)) throw new Error(`任务 ${id} 不存在`);
   if (running.has(id)) throw new Error(`任务 ${id} 正在运行，请先停止再删除`);
   getDb().prepare("DELETE FROM task_run WHERE task_id=?").run(id);
   getDb().prepare("DELETE FROM task WHERE id=?").run(id);
+  const workspace = taskWorkspaceDir(id);
+  if (existsSync(workspace)) {
+    rmSync(workspace, { recursive: true, force: true });
+  }
   broadcastTasks(true);
   return { deleted: true };
 }
@@ -675,7 +1088,10 @@ function finalize(
   broadcastTasks(true);
 }
 
-export function runTask(id: string): { runId: number; alreadyRunning: boolean } {
+export function runTask(
+  id: string,
+  trigger: "manual" | "schedule" = "manual",
+): { runId: number; alreadyRunning: boolean } {
   const existing = running.get(id);
   if (existing) return { runId: existing.runId, alreadyRunning: true };
   const task = getTaskRow(id);
@@ -685,11 +1101,15 @@ export function runTask(id: string): { runId: number; alreadyRunning: boolean } 
   const startedAt = nowIso();
   const ins = getDb()
     .prepare(
-      "INSERT INTO task_run(task_id,status,started_at,log_path) VALUES(?,?,?,?)",
+      "INSERT INTO task_run(task_id,status,trigger,started_at,log_path) VALUES(?,?,?,?,?)",
     )
-    .run(id, "running", startedAt, "");
+    .run(id, "running", trigger, startedAt, "");
   const runId = Number(ins.lastInsertRowid);
-  const logPath = join(LOGS_DIR, `run-${runId}.log`);
+  // 日志写入任务工作区（<task-id>/logs/，无共享目录冲突）；task_logs 按 db 里的
+  // log_path 读取，存量运行记录的老路径不受影响
+  const logsDir = join(taskWorkspaceDir(id), "logs");
+  mkdirSync(logsDir, { recursive: true });
+  const logPath = join(logsDir, `run-${runId}.log`);
   getDb()
     .prepare("UPDATE task_run SET log_path=?, pid=? WHERE id=?")
     .run(logPath, null, runId);
@@ -780,4 +1200,44 @@ export function stopTask(id: string): { runId: number; stopped: boolean } {
   entry.stopping = "cancelled";
   killGroup(entry);
   return { runId: entry.runId, stopped: true };
+}
+
+// ---- 定时调度：领取到期任务（调度器 task-scheduler.ts 每 tick 调用） ----
+
+/** tick 容差：错过不超过该值视为「正常到点」（tick 周期内），catchUp=false 也照跑 */
+const TICK_TOLERANCE_MS = 90_000;
+
+/**
+ * 领取到期的定时任务：把 next_run_at 从到期时刻稳态推进到未来并落库（防同轮重复触发），
+ * 返回待触发任务 id 列表。触发由调用方执行（runTask），单飞已在运行的任务自动跳过。
+ * catchUp=false 的任务错过超过 tick 容差（应用退出期间）只推进不补跑。
+ */
+export function claimDueSchedules(now = Date.now()): string[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT id, schedule, next_run_at FROM task WHERE schedule_enabled=1 AND enabled=1 AND next_run_at IS NOT NULL",
+    )
+    .all() as { id: string; schedule: string | null; next_run_at: string }[];
+  const claimed: string[] = [];
+  let advanced = false;
+  for (const row of rows) {
+    const sched = parseSchedule(row.schedule);
+    if (!sched) continue;
+    const due = Date.parse(row.next_run_at);
+    if (!Number.isFinite(due) || due > now) continue;
+    // 从上次 due 起稳态推进到未来（interval 保持节奏不漂移），上限防御异常配置
+    let next = due;
+    for (let i = 0; i < 10000 && next <= now; i++) {
+      next = computeNextRun(sched, next);
+    }
+    if (next <= now) next = computeNextRun(sched, now);
+    getDb()
+      .prepare("UPDATE task SET next_run_at=? WHERE id=?")
+      .run(new Date(next).toISOString(), row.id);
+    advanced = true;
+    if (sched.catchUp === false && now - due > TICK_TOLERANCE_MS) continue;
+    claimed.push(row.id);
+  }
+  if (advanced) broadcastTasks(); // 推进后的下次执行时间推给 UI（节流）
+  return claimed;
 }

@@ -230,7 +230,7 @@ function TableGrid({
                   return (
                     <TableHead
                       key={h.id}
-                      className={`sticky top-0 z-10 relative border-b border-r border-border/60 bg-muted px-0 text-[13px] font-medium text-muted-foreground last:border-r-0 ${
+                      className={`sticky top-0 z-10 border-b border-r border-border/60 bg-muted px-0 text-[13px] font-medium text-muted-foreground last:border-r-0 ${
                         numeric ? "text-right" : ""
                       }`}
                       title={meta?.description || undefined}

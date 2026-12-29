@@ -39,6 +39,7 @@ import {
   runTask,
   stopTask,
   taskHistory,
+  taskHeatmap,
   taskLogs,
   taskScript,
   taskStatus,
@@ -46,9 +47,21 @@ import {
   createTask,
   deleteTask,
   setTaskCategory,
+  setTaskSchedule,
   writeTaskScript,
 } from "./tasks";
 import { listTaskEnv, setTaskEnv } from "./task-env";
+import {
+  createCard,
+  deleteCard,
+  listCards,
+  updateCard,
+  validateCardSql,
+  type CardInput,
+} from "./dashboard";
+import { putTemplateDoc } from "./template-protocol";
+import { getLabState, listLabArtifacts, listLabDir, openLabFile, pickLabDir, readLabFile, revealLabFile, setLabActive } from "./lab";
+import { labFileServerOrigin } from "./lab-file-server";
 
 /**
  * 业务命令注册处。新功能 = 在这里注册一个命令，
@@ -473,10 +486,28 @@ export function registerAppCommands(
 
   // ---- 数据任务：注册表 + 执行器（~/.holdwell/tasks/，设计见 docs/tasks.md） ----
 
+  /** 定时调度入参（本地时间）：interval=固定间隔 / daily=每天 / weekly=每周指定星期几（0=周日） */
+  const scheduleSchema = z.union([
+    z.object({
+      type: z.literal("interval"),
+      everyMinutes: z.number().int().min(1).max(525600),
+    }),
+    z.object({
+      type: z.literal("daily"),
+      at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "at 须为 HH:mm"),
+    }),
+    z.object({
+      type: z.literal("weekly"),
+      days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+      at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "at 须为 HH:mm"),
+    }),
+  ]);
+  type ScheduleInput = z.infer<typeof scheduleSchema>;
+
   registry.register({
     name: "task_list",
     description:
-      "[任务] 列出全部数据任务：id、中文名、描述、命令与参数、超时、启用状态、running 标记，以及最近一次运行摘要（状态/进度/起止时间/错误）",
+      "[任务] 列出全部数据任务：id、中文名、描述、命令与参数、超时、启用状态、定时配置（schedule/scheduleEnabled/nextRunAt）、running 标记，以及最近一次运行摘要（状态/进度/起止时间/错误）",
     readOnly: true,
     handler: () => listTasks(),
   });
@@ -521,7 +552,7 @@ export function registerAppCommands(
   registry.register({
     name: "task_delete",
     description:
-      "[任务] 删除任务：移除注册记录与全部运行历史（含日志索引），脚本文件保留在磁盘。运行中的任务拒绝删除，需先 task_stop",
+      "[任务] 删除任务：移除注册记录与全部运行历史（含日志索引）；任务工作区 ~/.holdwell/tasks/<id>/（脚本与日志）一并回收，无工作区的存量任务脚本留在旧扁平目录。运行中的任务拒绝删除，需先 task_stop",
     inputSchema: z.object({ id: z.string().min(1).max(64) }),
     readOnly: false,
     handler: (input: unknown) => {
@@ -578,6 +609,21 @@ export function registerAppCommands(
     handler: (input: unknown) => {
       const { id, limit } = input as { id: string; limit: number };
       return taskHistory(id, limit);
+    },
+  });
+
+  registry.register({
+    name: "task_heatmap",
+    description:
+      "[任务] 查任务近 N 天（默认 91 天，上限 365）的每日执行聚合（本地日粒度）：[{ date: YYYY-MM-DD, total, ok, fail, stopped }]，缺数据的天补零。做执行热力图/统计用",
+    inputSchema: z.object({
+      id: z.string().min(1).max(64),
+      days: z.number().int().min(7).max(365).default(91),
+    }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { id, days } = input as { id: string; days: number };
+      return taskHeatmap(id, days);
     },
   });
 
@@ -642,27 +688,29 @@ export function registerAppCommands(
   registry.register({
     name: "task_script_write",
     description:
-      "[任务] 写任务脚本到白名单目录 ~/.holdwell/tasks/scripts/（文件名仅字母数字._-；已存在需 overwrite=true）。返回 { path, envKeys }：envKeys 为当前可注入的环境变量键名，脚本内 bash 用 $KEY、python 用 os.environ[\"KEY\"] 读取；值不下发。写完用 task_create 注册（command=解释器、args=[path,...]）",
+      "[任务] 写任务脚本（文件名仅字母数字._-；已存在需 overwrite=true）。推荐传 taskId：脚本写入任务工作区 ~/.holdwell/tasks/<taskId>/scripts/（task_create 若未指定 cwd 将默认指向该工作区，临时文件不冲突，删任务整体回收）；省略 taskId 则写入旧扁平目录（存量兼容）。返回 { path, envKeys }：envKeys 为当前可注入的环境变量键名，脚本内 bash 用 $KEY、python 用 os.environ[\"KEY\"] 读取；值不下发。写完用 task_create 注册（command=解释器、args=[path,...]）",
     inputSchema: z.object({
+      taskId: z.string().min(1).max(64).optional(),
       name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
       content: z.string().max(200000),
       overwrite: z.boolean().default(false),
     }),
     readOnly: false,
     handler: (input: unknown) => {
-      const { name, content, overwrite } = input as {
+      const { taskId, name, content, overwrite } = input as {
+        taskId?: string;
         name: string;
         content: string;
         overwrite: boolean;
       };
-      return writeTaskScript({ name, content, overwrite });
+      return writeTaskScript({ taskId, name, content, overwrite });
     },
   });
 
   registry.register({
     name: "task_create",
     description:
-      "[任务] 注册新任务（id 小写字母数字连字符；冲突报错不更新）。command+args 指向解释器与脚本（如 /bin/bash + [path]）或任意可执行命令；执行时注入 task_env 配置的环境变量。返回任务摘要 + envKeys。典型闭环：task_env_keys → task_script_write → task_create → task_run → task_status/task_logs",
+      "[任务] 注册新任务（id 小写字母数字连字符；冲突报错不更新）。command+args 指向解释器与脚本（如 /bin/bash + [path]）或任意可执行命令；执行时注入 task_env 配置的环境变量。cwd 未指定时：任务工作区存在（脚本经 task_script_write{taskId} 写入）则默认指向它，否则用共享根目录。可选 schedule 一步配好定时（interval/daily/weekly，见 task_schedule_set）。返回任务摘要 + envKeys。典型闭环：task_env_keys → task_script_write{taskId} → task_create → task_run → task_status/task_logs",
     inputSchema: z.object({
       id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
       name: z.string().min(1).max(64),
@@ -673,6 +721,7 @@ export function registerAppCommands(
       cwd: z.string().max(512).optional(),
       timeoutSecs: z.number().int().min(1).max(86400).default(3600),
       enabled: z.boolean().default(true),
+      schedule: scheduleSchema.optional(),
     }),
     readOnly: false,
     handler: (input: unknown) => {
@@ -686,8 +735,237 @@ export function registerAppCommands(
         cwd?: string;
         timeoutSecs: number;
         enabled: boolean;
+        schedule?: ScheduleInput;
       };
       return createTask(o);
+    },
+  });
+
+  registry.register({
+    name: "task_schedule_set",
+    description:
+      "[任务] 设置/清除任务定时执行（本地时间）：interval=每 N 分钟、daily=每天 HH:mm、weekly=每周指定星期几（days 用 0=周日…6=周六）+ HH:mm。schedule=null 清除定时；schedule 省略时仅切 enabled 启停（保留配置）。设置后 app 在运行期间自动触发，行为等同 task_run（单飞：到点时仍在运行则跳过本轮）；应用退出期间不执行，重启后错过的调度补跑一次（配置 catchUp=false 关闭补跑）。返回 { schedule, scheduleEnabled, nextRunAt }",
+    inputSchema: z.object({
+      id: z.string().min(1).max(64),
+      schedule: scheduleSchema.nullable().optional(),
+      enabled: z.boolean().optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { id, schedule, enabled } = input as {
+        id: string;
+        schedule?: ScheduleInput | null;
+        enabled?: boolean;
+      };
+      return setTaskSchedule({ id, schedule, enabled });
+    },
+  });
+
+  // ---- 仪表盘：观测卡片注册表（~/.holdwell/dashboard.json，设计见 docs/dashboard.md） ----
+
+  /** 卡片指向的库必须真实存在：agent 建卡即得反馈，不把坏卡留到渲染时才报错 */
+  async function assertDatabaseExists(database: string): Promise<void> {
+    const dbs = await listDatabases();
+    if (!dbs.some((d) => d.name === database)) {
+      throw new Error(`数据库不存在: ${database}（用 db_list_databases 查看可用库）`);
+    }
+  }
+
+  // ---- 实验室：用户自选的实验项目目录集合（~/.holdwell/lab.json） ----
+
+  registry.register({
+    name: "lab_get_dir",
+    description:
+      "[实验室] 获取实验项目列表与当前激活项目：projects 各含 id/name/dir/exists（exists=false 表示目录被外部删除）；activeId 为 null 表示无激活项目（UI 引导添加）；previewOrigin 为本地媒体预览服务的带 token 基址（127.0.0.1，启动期有效，勿外传）。切换用 lab_set_active，添加用 lab_pick_dir",
+    readOnly: true,
+    handler: () => ({ ...getLabState(), previewOrigin: labFileServerOrigin() }),
+  });
+
+  registry.register({
+    name: "lab_pick_dir",
+    description:
+      "[实验室] 打开系统目录选择对话框（macOS 对话框内可直接新建文件夹）供用户选择/创建实验文件夹，选中后作为一个实验项目加入列表并设为激活项目（同目录已存在则仅切换激活）；取消时状态不变。此命令必须由用户在 UI 中触发（agent 调用会弹出模态对话框）",
+    readOnly: false,
+    handler: async () => ({
+      ...(await pickLabDir()),
+      previewOrigin: labFileServerOrigin(),
+    }),
+  });
+
+  registry.register({
+    name: "lab_set_active",
+    description:
+      "[实验室] 切换激活的实验项目：后续 lab_list_dir / lab_list_artifacts / lab_open_file 默认作用于该项目",
+    inputSchema: z.object({ id: z.string().min(1).max(64) }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { id } = input as { id: string };
+      // 返回与 lab_get_dir 同构（含 previewOrigin）：renderer 的 store 以回包整体覆盖状态
+      return { ...setLabActive(id), previewOrigin: labFileServerOrigin() };
+    },
+  });
+
+  registry.register({
+    name: "lab_list_dir",
+    description:
+      "[实验室] 列出实验项目目录（或其子目录 path，相对路径 / 分隔）下的文件与文件夹：名称、相对路径、类型、大小、修改时间；目录在前、按名称排序。默认作用于激活项目（projectId 可指定），未添加项目或 path 越出项目目录报错",
+    inputSchema: z.object({
+      path: z.string().max(1024).default(""),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { path, projectId } = input as { path?: string; projectId?: string };
+      return listLabDir(path ?? "", projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_list_artifacts",
+    description:
+      "[实验室] 递归扫描实验项目收集产物文件（按扩展名分类：markdown/html/image/video），返回名称/相对路径/类型分组/大小/修改时间，按修改时间倒序。跳过隐藏项与 node_modules 等噪音目录，深度 6、上限 2000 个（truncated 标记截断）。默认作用于激活项目（projectId 可指定），未添加项目报错",
+    inputSchema: z.object({ projectId: z.string().max(64).optional() }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { projectId } = input as { projectId?: string };
+      return listLabArtifacts(projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_open_file",
+    description:
+      "[实验室] 用系统默认应用打开实验项目内的产物文件（path 为相对路径，越界报错；仅限文件）：HTML/图片/视频走系统预览、md 走默认编辑器。默认作用于激活项目（projectId 可指定）",
+    inputSchema: z.object({
+      path: z.string().min(1).max(1024),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { path, projectId } = input as { path: string; projectId?: string };
+      return openLabFile(path, projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_read_file",
+    description:
+      "[实验室] 读取实验项目内的文件供预览（path 相对路径，越界报错，仅限文件）：文本文件返回 utf8 内容（上限 40 万字符，truncated 标记截断），二进制（图片/视频等）返回 base64 + MIME（上限 20MB）。默认作用于激活项目（projectId 可指定）",
+    inputSchema: z.object({
+      path: z.string().min(1).max(1024),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { path, projectId } = input as { path: string; projectId?: string };
+      return readLabFile(path, projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_reveal_file",
+    description:
+      "[实验室] 在 Finder 中显示实验项目内的文件/目录并选中（path 相对路径，越界或不存在报错）。默认作用于激活项目（projectId 可指定）",
+    inputSchema: z.object({
+      path: z.string().min(1).max(1024),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { path, projectId } = input as { path: string; projectId?: string };
+      return revealLabFile(path, projectId);
+    },
+  });
+
+  registry.register({
+    name: "dash_list",
+    description:
+      "[仪表盘] 列出仪表盘全部观测卡片：标题/口径/布局参数（colSpan 占列数、height px）/指向的库与 SQL/display 形态/自定义 template（有则优先于 display）/刷新间隔。创建卡片前先调本命令看现有布局，避免同义卡",
+    readOnly: true,
+    handler: () => listCards(),
+  });
+
+  registry.register({
+    name: "dash_create",
+    description:
+      "[仪表盘] 创建观测卡片：一条只读 SQL（单条 SELECT/WITH，把聚合/排序写进语句）供数的常驻展示，渲染为 HTML 模板+数据注入——卡片存查询定义而非数据快照，数据现查、改库自动反映。传 template（自包含 HTML）做自定义展示：{{#rows}}…{{/rows}} 遍历行，块内 {{列名}} 取行值（默认 HTML 转义，{{{列名}}} 原样），块外取首行，特殊变量 rowCount / _first（首行首列）。模板可含 <script>（在隔离沙箱执行：无宿主 DOM/preload 访问、无网络请求），含脚本时卡片 header 会显示脚本徽标。模板约束：①颜色只用注入的主题变量（--foreground/--background/--muted-foreground/--border/--primary 等），禁止硬编码颜色，别用 prefers-color-scheme（iframe 反映 OS 而非 app 主题）；②沙箱无网络，外链 CSS/JS/图片/字体不可用，样式内联 <style>、图标用 Unicode/内联 SVG；③渲染进固定高度 iframe，内容超高被裁切而非撑开，长文本自行 line-clamp/overflow；④metric/table/line/bar 能表达的优先内置 display，模板留给特殊排版。不传 template 则用内置形态 display：metric 首行首列大数字（建议 colSpan 1 / height 160）；line|bar 单系列图，首列为 x 轴、次列为值（建议 2 / 280）；table 渲染全部行列（建议 3-4 / 360+）。id 可选 kebab-case，不传自动生成，冲突报错",
+    inputSchema: z.object({
+      id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional(),
+      title: z.string().min(1).max(64),
+      description: z.string().max(500).default(""),
+      colSpan: z.number().int().min(1).max(4).default(1),
+      height: z.number().int().min(160).max(800).default(280),
+      database: z.string().min(1).max(64),
+      sql: z.string().min(1).max(4000),
+      limit: z.number().int().min(1).max(500).default(100),
+      display: z.enum(["metric", "table", "line", "bar"]).default("table"),
+      template: z.string().max(65536).default(""),
+      refreshSecs: z.number().int().min(0).max(86400).default(0),
+    }),
+    readOnly: false,
+    handler: async (input: unknown) => {
+      const o = input as CardInput;
+      validateCardSql(o.sql);
+      await assertDatabaseExists(o.database);
+      return createCard(o);
+    },
+  });
+
+  registry.register({
+    name: "dash_update",
+    description:
+      "[仪表盘] 按 id 更新卡片任意字段（title/description/colSpan/height/database/sql/limit/display/template/refreshSecs），只传要改的；改 sql/database 时校验。template 语法同 dash_create（有则优先于 display，传空串可回退内置形态）。可选 beforeId 重排：卡片移到该 id 卡片之前（null = 移到末尾）。排版口径同 dash_create",
+    inputSchema: z.object({
+      id: z.string().min(1).max(64),
+      title: z.string().min(1).max(64).optional(),
+      description: z.string().max(500).optional(),
+      colSpan: z.number().int().min(1).max(4).optional(),
+      height: z.number().int().min(160).max(800).optional(),
+      database: z.string().min(1).max(64).optional(),
+      sql: z.string().min(1).max(4000).optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+      display: z.enum(["metric", "table", "line", "bar"]).optional(),
+      template: z.string().max(65536).optional(),
+      refreshSecs: z.number().int().min(0).max(86400).optional(),
+      beforeId: z.string().min(1).max(64).nullable().optional(),
+    }),
+    readOnly: false,
+    handler: async (input: unknown) => {
+      const { id, sql, database, beforeId, ...patch } = input as Partial<CardInput> & {
+        id: string;
+        beforeId?: string | null;
+      };
+      if (sql !== undefined) validateCardSql(sql);
+      if (database !== undefined) await assertDatabaseExists(database);
+      // sql/database 校验后要合回 patch（normalizeCard 对 undefined 字段跳过）
+      return updateCard(
+        id,
+        { ...(patch as Partial<CardInput>), sql, database },
+        { beforeId },
+      );
+    },
+  });
+
+  registry.register({
+    name: "dash_delete",
+    description: "[仪表盘] 按 id 删除观测卡片",
+    inputSchema: z.object({ id: z.string().min(1).max(64) }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { id } = input as { id: string };
+      return deleteCard(id);
+    },
+  });
+
+  registry.register({
+    name: "dash_template_doc",
+    description:
+      "[仪表盘] 把渲染好的模板 HTML 放入内置模板文档服务，返回可作卡片 iframe src 的 holdwell-template:// URL。模板卡含脚本时 TemplateView 走本通道（srcdoc 会继承宿主 CSP、脚本被拦）；响应自带 CSP：脚本/样式放行，网络请求全禁",
+    inputSchema: z.object({ html: z.string().min(1).max(200000) }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { html } = input as { html: string };
+      return { url: putTemplateDoc(html) };
     },
   });
 }

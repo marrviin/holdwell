@@ -1,86 +1,50 @@
-import { useEffect, useState } from "react";
+import { Gauge } from "@holdwell/ui/components/gauge";
 
 /**
  * 任务运行中的可视化组件集（features/tasks 共用）：
- * RunSegments 分段进度条（执行记录表行内）、deriveLogActivity 活动重建（执行对话框活动卡）。
- * 动效色统一用 --color-teal（语义：进行中），prefers-reduced-motion 时静帧。
+ * RunGauge 行内进度（执行记录表，Linear Gauge + 无 total 时的扫描动画）、
+ * deriveLogActivity 活动重建（执行对话框活动卡）。
  */
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
-/**
- * 分段进度条：确定态逐格点亮、尾格脉动；运行中但无进度数据（total=0 或尚未上报）
- * 退化为三点扫描的不确定态。段数/高度由调用方控制（segments + className）。
- */
-export function RunSegments({
+/** 表格行内进度：有 total 用确定态 Gauge（运行中随广播实时推进）；
+ * 运行中但无 total（total=0 或尚未上报）渲染满格轨道 + .gauge-scan 扫描动画
+ * （main.css），进度不可知时给出"活着且在忙"的信号而非哑条。 */
+export function RunGauge({
   done,
   total,
   running,
-  segments = 24,
   className = "",
 }: {
   done: number;
   total: number;
   running: boolean;
-  segments?: number;
   className?: string;
 }) {
-  const reduced = usePrefersReducedMotion();
-  const filled =
-    total > 0
-      ? Math.min(segments, Math.floor((done / total) * segments))
-      : 0;
-  const marquee = running && filled === 0;
-  const [sweep, setSweep] = useState(segments - 3);
-  useEffect(() => {
-    if (!marquee || reduced) return;
-    const timer = setInterval(
-      () => setSweep((s) => (s + 1) % segments),
-      180,
+  if (total > 0) {
+    return (
+      <Gauge
+        value={(done / total) * 100}
+        totalNotches={10}
+        spacing={25}
+        activeFill="var(--foreground)"
+        inactiveFill="var(--muted)"
+        height={10}
+        ariaLabel={`进度 ${done}/${total}`}
+        className={className}
+      />
     );
-    return () => clearInterval(timer);
-  }, [marquee, reduced, segments]);
-  const head = reduced ? segments - 3 : sweep;
+  }
   return (
-    <div
-      className={`flex gap-[2px] ${className}`}
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={total > 0 ? total : undefined}
-      aria-valuenow={done}
-      aria-label={total > 0 ? `进度 ${done}/${total}` : "进行中"}
-    >
-      {Array.from({ length: segments }, (_, i) => {
-        let cls = "flex-1 rounded-[2px] bg-muted";
-        if (marquee) {
-          if (i === head) cls = "flex-1 rounded-[2px] bg-teal";
-          else if (
-            i === (head + segments - 1) % segments ||
-            i === (head + segments - 2) % segments
-          )
-            cls = "flex-1 rounded-[2px] bg-teal/40";
-        } else if (i < filled) {
-          cls =
-            i === filled - 1 && running
-              ? "flex-1 rounded-[2px] bg-teal motion-safe:animate-pulse"
-              : "flex-1 rounded-[2px] bg-teal";
-        }
-        return <span key={i} className={cls} />;
-      })}
-    </div>
+    <Gauge
+      value={100}
+      totalNotches={10}
+      spacing={25}
+      activeFill="var(--foreground)"
+      inactiveFill="var(--muted)"
+      height={10}
+      ariaLabel="进行中"
+      className={`${className} gauge-scan`}
+    />
   );
 }
 

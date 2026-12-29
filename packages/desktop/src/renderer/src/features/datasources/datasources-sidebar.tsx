@@ -50,10 +50,7 @@ import {
 } from "@holdwell/ui/components/collapsible";
 
 import type { DbInfo, TableLite } from "./types";
-import {
-  type TaskInfo,
-  TASK_CATEGORY_ICON,
-} from "../tasks/types";
+import { type TaskInfo, TASK_CATEGORY_ICON } from "../tasks/types";
 
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import { StableBoldText } from "@/components/stable-bold-text";
@@ -94,19 +91,6 @@ function NewItemRow({
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
-}
-
-/** 任务状态点：运行中呼吸闪烁，成功/失败用对应语义色 */
-function taskDotClass(task: TaskInfo): string {
-  if (task.running) return "bg-primary animate-pulse";
-  switch (task.lastRun?.status) {
-    case "ok":
-      return "bg-success";
-    case "fail":
-      return "bg-destructive";
-    default:
-      return "bg-muted-foreground/40";
-  }
 }
 
 /** 表行：有中文名时两行（中文名 + 原表名） */
@@ -376,10 +360,12 @@ function DatasourcesSidebar({
                           active={selectedTaskId === task.id}
                           className="flex-1"
                         />
-                        <span
-                          aria-hidden
-                          className={`size-1.5 shrink-0 rounded-full ${taskDotClass(task)}`}
-                        />
+                        {task.running ? (
+                          <span
+                            aria-hidden
+                            className="size-1.5 shrink-0 rounded-full bg-primary animate-pulse"
+                          />
+                        ) : null}
                       </ContextMenuTrigger>
                       <ContextMenuContent className="text-xs">
                         <ContextMenuItem
@@ -444,7 +430,7 @@ function DatasourcesSidebar({
           <AlertDialogHeader>
             <AlertDialogTitle>{promptDialog?.title}</AlertDialogTitle>
             <AlertDialogDescription>
-              复制提示词发给已连接 HoldWell 的 agent，它会先向你确认信息，再完成创建。
+              复制提示词发给已连接 HoldWell 的 Agent 完成创建
             </AlertDialogDescription>
           </AlertDialogHeader>
           <pre className="max-h-56 overflow-auto rounded-lg bg-muted/50 px-3 py-2.5 font-mono text-xs leading-5 whitespace-pre-wrap text-foreground/80">

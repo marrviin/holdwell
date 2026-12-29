@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "target": "ES2023",
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {

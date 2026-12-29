@@ -9,7 +9,9 @@
     "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
     "./lib/highlighter": "./src/lib/highlighter.tsx",
-    "./styles/*": "./src/styles/*"
+    "./styles/*": "./src/styles/*",
+    "./components/charts/*": "./src/components/charts/*",
+    "./components/charts": "./src/components/charts/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
@@ -20,16 +22,22 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@tanstack/charts": "~1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.1",
     "lucide-react": "^1.96.0",
     "react-resizable-panels": "^4.28.1",
     "recharts": "3.8.0",
     "shiki": "^4.8.2",
-    "tailwind-merge": "^3.3.0"
+    "tailwind-merge": "^3.3.0",
+    "tailwind-variants": "^4.2.1"
   },
   "devDependencies": {
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "react": "^19.3.1",

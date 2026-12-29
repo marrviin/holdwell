@@ -123,3 +123,12 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - **收起动效**：`width` 收敛 + 右侧裁切（0.3s + standard easing），内容不滑过红绿灯。**教训：宽度过渡和内容钉位（`sidebar-inner` 绝对定位 + 定宽）必须是双向常驻规则，不能挂在收起态选择器上**——否则展开瞬间规则失效、内容回流重排，右对齐的图标会从红绿灯底下滑出来。配套：收起态隐藏 SidebarRail、切换时复位容器 scrollLeft（否则残留滚动会让内容左移越过红绿灯）。
 - **动效 token**：duration 档位 instant .1s / fast .15s / base .2s / gentle .3s / slow .4s，easing standard(=ease-in-out)/emphasized/decelerate——后续做动效时按此档位用 Tailwind 的 duration-_/ease-_。
 - **层级**：topbar z-index 101，浮层 portal 在其上；HoldWell shadcn 体系 z-50 起步，保持。
+
+## 8. 滚动条（2026-12-29）
+
+目标是**滚动条零占宽**：内容从不溢出变为溢出时容器宽度不变（占宽滚动条会让内容瞬间变窄、布局抖动）。
+
+- **走 Chromium overlay 滚动条，主进程强制开启**：`main/index.ts` 里 `app.commandLine.appendSwitch('enable-features', 'OverlayScrollbar:mode/overlay')`。特性在 macOS 默认开启，但 `mode` 默认 `device`（跟随系统设置）——用户系统设了「始终显示滚动条」（`AppleShowScrollBars=Always`）时是 classic、实测占 15px 槽宽；`mode/overlay` 强制 overlay（Chromium `ui/native_theme/features/native_theme_features.cc`），零占宽、滚动时浮现、自动隐藏、颜色随主题明暗（`nativeTheme.themeSource` 映射 `prefers-color-scheme`，切主题已走 `set_appearance`，无坑）。所有平台生效；改此开关需重启应用（electron-vite 不会热重启主进程）。
+- **renderer 禁止 CSS 样式化滚动条**：`scrollbar-width`/`scrollbar-color` 非 `auto`（含 `::-webkit-scrollbar` 定尺寸）会让 Chromium 强制 classic 渲染、固定占据布局宽度（thin 与 auto 一样占 11px，并不变窄），抖动回潮。2026-12 曾用全局 `* { scrollbar-width: thin; scrollbar-color: … }` 弱化滚动条，实测导致抖动，已删除。
+- **三种用法**：普通容器什么都不写（原生 overlay）；要隐藏滚动条的容器加 `no-scrollbar`（main.css 的 `@utility`，`scrollbar-width: none`——此前 sidebar 用过同名类但从未定义，属死类）；要常驻可见/自定义样式的滚动容器用 `ScrollArea`（Base UI，viewport 已隐藏原生滚动条、自定义滚动条 `position: absolute` 真 overlay，不受全局约定影响）。
+- **验证方式**：CDP 连 dev 应用（9223），对 `overflow: scroll` 探针元素量 `offsetWidth - clientWidth`，应为 0；再向容器注入超长内容对比溢出前后 `clientWidth` 应不变。

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  CalendarClockIcon,
   CheckIcon,
-  ChevronDownIcon,
   CopyIcon,
   FileCodeIcon,
   FolderOpenIcon,
@@ -11,11 +11,7 @@ import {
   TerminalIcon,
 } from "lucide-react";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@holdwell/ui/components/alert";
+import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
 import { Badge } from "@holdwell/ui/components/badge";
 import { Button } from "@holdwell/ui/components/button";
 import { Card, CardContent } from "@holdwell/ui/components/card";
@@ -50,7 +46,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@holdwell/ui/components/empty";
-import { ScrollArea } from "@holdwell/ui/components/scroll-area";
 import {
   Table,
   TableBody,
@@ -64,12 +59,15 @@ import { Tabs, TabsList, TabsTrigger } from "@holdwell/ui/components/tabs";
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import ContentHeader from "../datasources/content-header";
 import { splitLogTimestamp, logLineBody, logLineClassName } from "./log-line";
-import { RunSegments, deriveLogActivity } from "./run-viz";
+import { RunGauge, deriveLogActivity } from "./run-viz";
+import TaskHeatmap from "./task-heatmap";
+import { TaskScheduleDialog } from "./task-schedule";
 import {
   RUN_STATUS_LABEL,
   TASK_CATEGORIES,
   TASK_CATEGORY_BADGE,
   TASK_CATEGORY_LABEL,
+  scheduleSummary,
   formatDuration,
   formatDateTime,
   formatTime,
@@ -78,14 +76,6 @@ import {
   type TaskRunStatus,
   type TaskScript,
 } from "./types";
-
-/** 错误摘要：traceback 类长错误取末行（异常名+消息），超长截断；完整堆栈始终在执行日志里 */
-function errSummary(err: string | null): string {
-  if (!err) return "";
-  const lines = err.split("\n").filter((l) => l.trim());
-  const last = lines[lines.length - 1] ?? "";
-  return last.length > 240 ? `${last.slice(0, 239)}…` : last;
-}
 
 /** 状态徽标配色（语义 token）：执行中=主色，成功=success，失败=destructive，其余=中性 */
 function statusBadgeProps(status: TaskRunStatus): {
@@ -111,6 +101,7 @@ function statusBadgeProps(status: TaskRunStatus): {
  */
 function TaskDetail({ task }: { task: TaskInfo }) {
   const [tab, setTab] = useState<"runs" | "script">("runs");
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [history, setHistory] = useState<TaskRun[]>([]);
   const [script, setScript] = useState<TaskScript | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,11 +112,12 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   const [copied, setCopied] = useState(false);
   const run = task.lastRun;
 
-  // 换任务时回到列表态
+  // 换任务时回到列表态（定时配置对话框一并关闭）
   useEffect(() => {
     setSelectedRunId(null);
     setSelectedRun(null);
     setRunLogs([]);
+    setScheduleOpen(false);
   }, [task.id]);
 
   // 执行记录列表在执行开始/结束时刷新
@@ -241,7 +233,64 @@ function TaskDetail({ task }: { task: TaskInfo }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ContentHeader title={task.name}>
+      <ContentHeader
+        title={
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate">{task.name}</span>
+            {/* 类别徽标：可点击，下拉切换类别（task_set_category，广播实时刷新侧栏分组） */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Badge
+                    variant="secondary"
+                    className={`app-no-drag shrink-0 cursor-pointer ${
+                      TASK_CATEGORY_BADGE[task.category] ??
+                      "bg-muted text-muted-foreground"
+                    }`}
+                  />
+                }
+                nativeButton={false}
+                aria-label="切换任务类别"
+              >
+                {TASK_CATEGORY_LABEL[task.category] ?? task.category}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {TASK_CATEGORIES.map((c) => (
+                  <DropdownMenuItem
+                    key={c.value}
+                    className="text-xs"
+                    onClick={() => void setCategory(c.value)}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${c.dotClass}`}
+                    />
+                    {c.label}
+                    {task.category === c.value ? (
+                      <CheckIcon className="ml-auto text-muted-foreground" />
+                    ) : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        }
+      >
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="定时任务配置"
+          title={
+            task.schedule
+              ? `定时执行：${scheduleSummary(task.schedule)}`
+              : "定时任务配置"
+          }
+          onClick={() => setScheduleOpen(true)}
+        >
+          <CalendarClockIcon
+            className={task.scheduleEnabled ? "text-primary" : undefined}
+          />
+        </Button>
         {task.running ? (
           <Button
             size="sm"
@@ -271,8 +320,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           </Alert>
         ) : null}
 
-        {/* 顶部任务信息卡：左侧标题/描述自适应，右侧类别徽标垂直居中。
-            徽标可点击，下拉切换类别（task_set_category，广播实时刷新侧栏分组） */}
+        {/* 顶部任务信息卡：标题/描述自适应 */}
         <Card className="shrink-0 gap-1 py-3">
           <CardContent className="flex items-center gap-6">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -288,70 +336,49 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                 {task.description}
               </p>
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Badge
-                    variant="secondary"
-                    className={`${
-                      TASK_CATEGORY_BADGE[task.category] ??
-                      "bg-muted text-muted-foreground"
-                    } shrink-0 cursor-pointer`}
-                  />
-                }
-                nativeButton={false}
-                aria-label="切换任务类别"
-              >
-                {TASK_CATEGORY_LABEL[task.category] ?? task.category}
-                <ChevronDownIcon data-icon="inline-end" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {TASK_CATEGORIES.map((c) => (
-                  <DropdownMenuItem
-                    key={c.value}
-                    className="text-xs"
-                    onClick={() => void setCategory(c.value)}
-                  >
-                    <span
-                      aria-hidden
-                      className={`size-2 shrink-0 rounded-full ${c.dotClass}`}
-                    />
-                    {c.label}
-                    {task.category === c.value ? (
-                      <CheckIcon className="ml-auto text-muted-foreground" />
-                    ) : null}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </CardContent>
         </Card>
 
-        {/* 页签：执行记录 / 任务脚本 */}
+        {/* 每日执行热力图：近 91 天强度 + 成败（无执行记录不占位） */}
+        <TaskHeatmap task={task} />
+
+        {/* 页签：执行记录 / 任务脚本；右侧展示定时执行状态文本 */}
         <Tabs
           value={tab}
           onValueChange={(v) => setTab(v as "runs" | "script")}
           className="flex min-h-0 flex-1 flex-col gap-3"
         >
-          <TabsList className="shrink-0 self-start">
-            <TabsTrigger value="runs">执行记录</TabsTrigger>
-            <TabsTrigger value="script">任务脚本</TabsTrigger>
-          </TabsList>
+          <div className="flex shrink-0 items-center">
+            <TabsList>
+              <TabsTrigger value="runs">执行记录</TabsTrigger>
+              <TabsTrigger value="script">任务脚本</TabsTrigger>
+            </TabsList>
+            {/* 定时执行状态文本：仅启用时展示，停用不占位 */}
+            {task.schedule && task.scheduleEnabled ? (
+              <span className="ml-auto text-xs text-muted-foreground mr-2">
+                {scheduleSummary(task.schedule)} ·{" "}
+                {task.nextRunAt
+                  ? `下次执行 ${formatDateTime(task.nextRunAt).slice(5).replace("-", "/")}`
+                  : "等待调度"}
+              </span>
+            ) : null}
+          </div>
 
           {tab === "runs" ? (
             history.length > 0 ? (
               /* 执行记录列表：点击行打开详情对话框 */
               <Card className="flex min-h-0 flex-1 flex-col gap-2 py-3">
                 <CardContent className="min-h-0 flex-1">
-                  <ScrollArea className="h-full">
-                    <Table>
+                  {/* 普通滚动容器（非 ScrollArea）：Radix 视口的 display:table 内容包裹层会阻断 sticky 表头 */}
+                  <div className="h-full overflow-auto">
+                    <Table containerClassName="overflow-x-visible">
                       <TableHeader className="sticky top-0 z-10 bg-card">
                         <TableRow>
                           <TableHead>执行序号</TableHead>
                           <TableHead>开始时间</TableHead>
                           <TableHead>结束时间</TableHead>
-                          <TableHead>耗时</TableHead>
                           <TableHead>进度</TableHead>
+                          <TableHead>触发</TableHead>
                           <TableHead>状态</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -365,42 +392,40 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                             <TableCell className="font-mono text-xs">
                               {h.id}
                             </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
+                            <TableCell className="text-sm text-foreground tabular-nums">
                               {formatDateTime(h.startedAt)}
                             </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
+                            <TableCell className="text-sm text-foreground tabular-nums">
                               {h.finishedAt
                                 ? formatDateTime(h.finishedAt)
                                 : "—"}
                             </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
-                              {formatDuration(h.startedAt, h.finishedAt)}
-                            </TableCell>
-                            <TableCell className="text-xs tabular-nums text-muted-foreground">
-                              {h.status === "running" && h.progressTotal > 0 ? (
+                            <TableCell className="text-sm text-foreground tabular-nums">
+                              {h.progressTotal > 0 || h.status === "running" ? (
                                 <span className="flex items-center gap-2">
-                                  <RunSegments
+                                  <RunGauge
                                     done={h.progressDone}
                                     total={h.progressTotal}
-                                    running
-                                    segments={14}
-                                    className="h-1.5 w-16 shrink-0"
+                                    running={h.status === "running"}
+                                    className="w-16 shrink-0"
                                   />
-                                  {h.progressDone}/{h.progressTotal}
+                                  {formatDuration(h.startedAt, h.finishedAt)}
                                 </span>
-                              ) : h.status === "running" ? (
-                                <RunSegments
-                                  done={0}
-                                  total={0}
-                                  running
-                                  segments={14}
-                                  className="h-1.5 w-16 shrink-0"
-                                />
-                              ) : h.progressTotal > 0 ? (
-                                `${h.progressDone}/${h.progressTotal}`
                               ) : (
-                                "—"
+                                formatDuration(h.startedAt, h.finishedAt)
                               )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant="secondary"
+                                className={
+                                  h.trigger === "schedule"
+                                    ? "bg-primary/10 text-primary"
+                                    : "bg-muted text-muted-foreground"
+                                }
+                              >
+                                {h.trigger === "schedule" ? "定时" : "手动"}
+                              </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge {...statusBadgeProps(h.status)}>
@@ -411,7 +436,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                         ))}
                       </TableBody>
                     </Table>
-                  </ScrollArea>
+                  </div>
                 </CardContent>
               </Card>
             ) : (
@@ -490,6 +515,13 @@ function TaskDetail({ task }: { task: TaskInfo }) {
           )}
         </Tabs>
       </div>
+
+      {/* 定时任务配置对话框：header 图标按钮进入 */}
+      <TaskScheduleDialog
+        task={task}
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+      />
 
       {/* 执行详情对话框：状态/进度/错误 + 日志，跟随广播实时刷新 */}
       <Dialog
