@@ -1,0 +1,876 @@
+packages/ui/src/components/charts/core/markup/patterns.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-383
+packages/ui/src/styles/theme.css
+  s_e4d069d18d8d56::t_ac09967059a539 141-533,562-1151
+  s_92261b594de9c5::t_1d9eca743738b8 534-561
+packages/ui/package.json
+  s_92261b594de9c5::t_429b3815f5fcdc 39-40
+  s_92261b594de9c5::t_df80ceb9b727b2 30
+  s_92261b594de9c5::t_ee4ce07db65bc0 13-14
+  s_92261b594de9c5::t_03643cb30ce9e3 12,25,29,49
+  s_e4d069d18d8d56::t_116224d3f7df3c 35-36
+packages/desktop/src/renderer/src/features/lab/types.ts
+  s_be2824a892a679::t_462f5c3b115dad 28-29
+  s_be2824a892a679::t_768f86a7b661fd 31-43
+  s_52d17f2d08e1db::t_a7bffc518203d3 1,14-20,22-27
+  s_be2824a892a679::t_7d826a6dc166a9 2-13,21,30
+  s_be2824a892a679::t_3a44c5d7ab0632 44-94
+packages/ui/src/components/charts/core/tooltip/bklit-tooltip-portal.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-113
+packages/ui/src/components/charts/core/cartesian/decimate.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-104
+packages/ui/src/components/charts/core/heatmap/format.ts
+  s_92261b594de9c5::t_7747c27a3f9495 3-8,10-12,14-30
+  s_92261b594de9c5::t_f91e5dd742e37a 1-2,9,13
+packages/ui/src/components/charts/heatmap/chart.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-126
+skills/holdwell/SKILL.md
+  s_2433935f7689ca::t_1827176af0c033 80
+  s_2433935f7689ca::t_3b051533be8fcb 19
+  s_18fdd96e752161::t_14a1fc149efc70 72-78
+  s_4d2c332e0149c6::t_a1ff3d07a78d2f 82-91
+  s_4d2c332e0149c6::t_920607a16168e5 12,20
+  s_92261b594de9c5::t_7f941151024a36 39
+  s_92261b594de9c5::t_3104c408db8a34 44
+  s_2433935f7689ca::t_836a0ae9511020 67-71,79,81
+  s_4d2c332e0149c6::t_04c6b418e4cc22 3
+  s_2433935f7689ca::t_5c4e044791fbfe 94
+packages/ui/src/components/code-block.tsx
+  s_68a2e4e7cec092::t_c4d41193581b5d 155
+packages/ui/src/components/charts/core/helpers.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-615
+packages/ui/src/components/charts/core/format.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-24
+packages/ui/src/components/charts/core/a11y/data-table.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-72
+packages/desktop/src/renderer/src/layouts/main-layout.tsx
+  s_2433935f7689ca::t_7c7be58f9ace9a 215-216,221-222,224-232
+  s_2433935f7689ca::t_9d0a5356adfb20 46-47
+  s_2433935f7689ca::t_d4959a1742ee7b 1-8
+  s_2433935f7689ca::t_f978dcc386201c 282-283
+  s_2433935f7689ca::t_48e4978bd33b61 58-83
+  s_2433935f7689ca::t_ea0070d1d1da77 217-220,223,233-237
+  s_2433935f7689ca::t_807bee17b413e4 127-129,147-149,151-153,155-158,172,178-180,186-188
+  s_2433935f7689ca::t_ebeff4977b9d97 279-281,284,288
+  s_2433935f7689ca::t_f4dea97b13475e 241
+  s_2433935f7689ca::t_0139da4248d2f7 134-135,140-142,150,154
+packages/ui/src/components/charts/core/motion/spring-curve.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-97
+packages/ui/src/components/charts/core/interaction/host-pointer.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-14
+packages/ui/src/components/charts/core/a11y/describe.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-474
+packages/ui/src/components/charts/core/chart/controller.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-61
+packages/ui/src/components/charts/core/motion/spring-animate.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-161
+packages/ui/src/components/charts/core/cartesian/wipe.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-120
+packages/ui/src/components/charts/core/tooltip/tooltip-carriers.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-46
+packages/desktop/src/renderer/src/features/tasks/run-viz.tsx
+  s_a17a28c2df4ece::t_34f6b87da9cab0 1
+  s_e4d069d18d8d56::t_a3b04192822f0c 5-6,9-12,23-26,28,32-34,36,38-39,41,45-47
+  s_e4d069d18d8d56::t_11820c0a732cb7 27,40
+  s_a17a28c2df4ece::t_d5bb7873d2917f 31
+  s_e4d069d18d8d56::t_e5a6a6866b254c 42-43
+  s_e4d069d18d8d56::t_6618784f79fa4e 29-30
+  s_a17a28c2df4ece::t_3202658f24eec8 44
+packages/ui/src/components/charts/core/style.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-27
+packages/ui/src/components/charts/core/projection-forecast.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-93
+packages/ui/src/components/charts/core/erase.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-6
+packages/ui/src/components/charts/core/cartesian/chart-config.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-11
+pnpm-lock.yaml
+  s_92261b594de9c5::t_4960a413942e4e 29-31,48-50,106-108,118-123,139-141,143-148,784-827,854-862,866-868,872-874,878-880,896-898,908-913,917-919,1025-1027,1252-1258,1263-1266,1271-1286,1291-1294,1299-1309,1314-1316,1321-1331,1336-1346,1363-1372,1401-1403,1512-1515,1784-1786,1975-1977,2004-2007,2019-2021,2265-2268,2408-2410,2576-2579,2652-2654,3435-3459,3486-3493,3498-3499,3502-3505,3510-3513,3530-3531,3542-3548,3553-3554,3676-3677,3890-3897,3902-3909,3912-3926,3929-3934,3937-3944,3949-3950,3953-3967,3976-3985,4000-4016,4045-4048,4213-4214,4544-4545,4677-4680,4703-4711,4731-4732,4949-4950,5095-5096,5316-5317,5393-5394
+packages/ui/src/components/charts/core/cartesian/series.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-346
+packages/ui/src/components/charts/core/erased-types.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-12
+packages/ui/src/components/charts/core/projection-utils.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-231
+packages/ui/src/components/charts/core/surface/surface.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-180
+packages/ui/src/components/charts/core/types/cartesian.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-1651
+packages/ui/src/components/charts/core/pattern/pattern-geometry.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-23
+packages/ui/src/components/charts/core/theme.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-103
+packages/ui/src/components/charts/core/guards.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-24
+packages/desktop/src/renderer/src/features/datasources/datasources-sidebar.tsx
+  s_92261b594de9c5::t_8e2acbef14c4de 363-368
+  s_92261b594de9c5::t_7ffacb11ed013c 53,433
+packages/ui/src/components/charts/core/markup/node.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-145
+packages/desktop/src/renderer/src/features/dashboard/use-masonry.ts
+  s_2433935f7689ca::t_2155a166b27bbd 2-68,71,73-74,76-78,81-84,86,88-92,94
+  s_2433935f7689ca::t_55d22f88aac538 1
+  s_2433935f7689ca::t_bd2603d9667f60 69-70,72,75,79-80,85,87,93
+packages/ui/src/components/charts/core/renderer-dom.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-38
+packages/ui/src/components/charts/core/heatmap/describe.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-37
+packages/ui/src/components/charts/core/types/legend.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-199
+packages/ui/src/components/charts/core/cartesian/band-config.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-63
+packages/ui/src/components/charts/core/surface/text-measure.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-233
+packages/ui/src/components/charts/core/surface/svg-css-mask.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-887
+packages/desktop/src/renderer/index.html
+  s_be2824a892a679::t_e3967a49c66e14 8
+packages/ui/src/components/charts/core/interaction/keyboard-hold.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-170
+packages/ui/src/components/charts/core/cartesian/grid-guides.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-153
+packages/ui/src/components/charts/core/heatmap/cell-layer.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-336
+packages/ui/src/components/charts/core/canvas/renderer.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-23
+packages/desktop/src/renderer/src/features/datasources/datasource-detail.tsx
+  s_a17a28c2df4ece::t_275c3639c9f05d 93-100
+  s_a17a28c2df4ece::t_225dd808c5e3f8 24,26
+  s_a17a28c2df4ece::t_33c9ffc200b3cc 137-140
+  s_a17a28c2df4ece::t_2ad368c6c06c38 290,293,299-324,331-332,335
+  s_a17a28c2df4ece::t_8b47503e8cca92 42-56
+packages/ui/src/components/charts/core/cartesian/y-axis.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-103
+packages/ui/src/components/charts/core/palette.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-2
+packages/ui/src/components/charts/core/types/gradients.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-103
+packages/desktop/src/main/template-protocol.ts
+  s_2433935f7689ca::t_d706d729fc0bd5 1-32,35-60
+  s_2433935f7689ca::t_8d0ca2afacdc13 33-34
+packages/ui/src/components/charts/core/cartesian/brush-factory.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-12
+packages/ui/src/components/charts/core/scale-ticks.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-202
+packages/ui/src/components/charts/core/text-width.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-14
+packages/ui/src/components/charts/core/types/tooltip.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-184
+packages/ui/src/components/charts/core/interaction/x-window.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-54
+packages/desktop/src/renderer/src/features/dashboard/types.ts
+  s_2433935f7689ca::t_84fc539c9a9526 1-17,20-44
+  s_18fdd96e752161::t_d2a61f2fb2c06d 18-19
+packages/ui/src/components/charts/core/polar/tau.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1
+packages/ui/tsconfig.json
+  s_e4d069d18d8d56::t_dc84e6272a6670 4
+packages/desktop/src/renderer/src/features/datasources/table-grid.tsx
+  s_e4d069d18d8d56::t_df4461b35bd6d1 233
+packages/desktop/src/renderer/src/features/dashboard/card-views/chart-view.tsx
+  s_2433935f7689ca::t_aed36281213bdb 1-136
+packages/desktop/src/renderer/src/env.d.ts
+  s_18fdd96e752161::t_575aeeee4e89ec 65
+  s_2433935f7689ca::t_79691ec12947e6 52-64,66-71
+packages/ui/src/components/sidebar.tsx
+  s_52d17f2d08e1db::t_e2b69ebed91572 682-683
+  s_52d17f2d08e1db::t_acf7533031f179 644
+packages/ui/src/components/charts/core/loading/reduced-motion.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-17
+packages/ui/src/components/charts/core/cartesian/stroke-paint.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-132
+packages/ui/src/components/table.tsx
+  s_e4d069d18d8d56::t_0c9b0297df5719 4-8,12
+packages/ui/src/components/charts/core/cartesian/range-overlays.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-557
+packages/ui/src/components/charts/core/heatmap/label-classes.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-40
+packages/ui/src/components/charts/core/heatmap/calendar.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-125
+packages/ui/src/components/charts/core/analytics/trend.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-84
+packages/ui/src/components/charts/core/scales.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-114
+packages/ui/src/components/charts/core/profit-loss.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-40
+docs/tasks.md
+  s_92261b594de9c5::t_90a86676007bba 87-93,95-106,108
+  s_92261b594de9c5::t_e1b5387702dc4a 24,27-29
+  s_92261b594de9c5::t_aa69788d3fb77a 110
+  s_92261b594de9c5::t_67c1549735f86f 94
+  s_92261b594de9c5::t_251686d9949a71 109
+  s_92261b594de9c5::t_ea4b198a7b3703 32
+  s_92261b594de9c5::t_9474c3d4f2ff6a 18
+  s_92261b594de9c5::t_653d551f044169 25-26
+  s_92261b594de9c5::t_ae6ffc9a83023d 33
+  s_92261b594de9c5::t_9036560781daff 107
+  s_92261b594de9c5::t_c234f0e69e8ebb 176
+  s_92261b594de9c5::t_7b8dd7a2d9ee43 83-84
+packages/ui/src/components/charts/core/heatmap/loading.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-13
+packages/ui/src/components/charts/core/cartesian/plot-focus.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-58
+packages/desktop/src/renderer/src/features/lab/lab-view.tsx
+  s_be2824a892a679::t_2ad84c1c9dfa92 2
+  s_be2824a892a679::t_9df4ef4c3e9bca 179
+  s_be2824a892a679::t_e20b2819d17e2b 237
+  s_be2824a892a679::t_6cd1a0743c38d8 255-256,259-260,262,264-270
+  s_be2824a892a679::t_d85121737ce0c1 365
+  s_be2824a892a679::t_98fa2176d9ba88 358-359
+  s_be2824a892a679::t_9a26026692186e 124
+  s_be2824a892a679::t_fd9ca35219df72 6,19-23
+  s_be2824a892a679::t_fc1bf65677cb88 5,7,27
+  s_be2824a892a679::t_d8fa0aae1deb6e 193-199
+  s_be2824a892a679::t_66e2dfc3192048 204,209,211
+  s_be2824a892a679::t_2b0d4e81195507 60,90-94,97,99,101-104,106-108
+  s_be2824a892a679::t_c6fdfab7cfd97e 125,172-174,191-192,210
+  s_be2824a892a679::t_4ea9ff4c4e00df 138-142
+  s_be2824a892a679::t_32b71fc1917ebc 170-171,175-178,180-190
+  s_be2824a892a679::t_8ea2ced719a5c8 26
+  s_52d17f2d08e1db::t_c20b4573b82879 29,31,33-36,39,44-49,52-53,61-83,86,95-96,98,105,115,127,131,212,217,219
+  s_be2824a892a679::t_c897b296ec088b 143-169
+  s_be2824a892a679::t_d6c3313a2f6626 213,216
+  s_be2824a892a679::t_b0f81392fca87b 3-4,8-18,24-25,28,32,37-38,42-43,50-51,54-59,84-85,87-89,100,109-111,126,128-130,132-134,200,245,253-254,357,376-378
+  s_be2824a892a679::t_7aa5e62160f6c8 271-274,279-310,312-328,335-337,339,343,345-355,361-364,366
+  s_be2824a892a679::t_249eb85fc2c06a 329-334,338,340-342,344,356,360,367-373
+  s_be2824a892a679::t_87125d00307806 201-203,205-208
+  s_be2824a892a679::t_34e8bd58c24054 119-120,122-123
+  s_be2824a892a679::t_f569d28f483886 30
+  s_be2824a892a679::t_02b0466c28ab98 135-137
+  s_be2824a892a679::t_7ff9e3d39e964f 112-114,116-118,223-236,238-244,246,257-258,261,263,311,374-375
+  s_be2824a892a679::t_2000414f0a20cc 214-215,218,220-222
+  s_be2824a892a679::t_4f18809d97d75f 247-252
+  s_be2824a892a679::t_5fe23b039599d3 40-41
+  s_be2824a892a679::t_171243d7d021de 121
+  s_be2824a892a679::t_14e2c6bae9714a 275-278
+  s_be2824a892a679::t_cc0deb56f4aeca 1
+packages/ui/src/components/charts/core/heatmap/day-labels.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-58
+packages/desktop/src/renderer/src/features/lab/lab-store.tsx
+  s_52d17f2d08e1db::t_9ed4ad080ecd7b 33
+  s_52d17f2d08e1db::t_992df5a0ff9017 1-32,34-82
+packages/desktop/src/renderer/src/features/lab/file-tree.tsx
+  s_be2824a892a679::t_e5f9b932bf0221 36
+  s_be2824a892a679::t_8dc61e55194be9 187-194,217
+  s_be2824a892a679::t_efaa36ebc14ba3 82,97,105,150,164,172,222
+  s_be2824a892a679::t_0a4143e618a133 1-11,13-24,33-35,37-78,80,83-86,88-96,98-101,103-104,106-109,111-149,151-153,155-163,165-167,169-171,173-175,177-180,219-221,223-226,228-232
+  s_be2824a892a679::t_b2b154ef65d4dd 25-32,87,102,110,154,168,176,227
+  s_be2824a892a679::t_2db0da721fce1e 79,81
+  s_be2824a892a679::t_2aa318130153e5 12
+  s_be2824a892a679::t_0617deaee3c5f8 181-186,195-216,218
+packages/ui/src/components/charts/core/cartesian/hover-overlay.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-651
+packages/ui/src/components/charts/core/heatmap/hover-attrs.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-83
+packages/ui/src/components/charts/core/heatmap/definition.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-424
+packages/ui/src/components/charts/core/cn.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-5
+packages/desktop/src/renderer/src/features/lab/file-context-menu.tsx
+  s_be2824a892a679::t_772814053ba55d 1-75
+packages/ui/src/components/charts/core/css-hooks.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-2
+packages/ui/src/components/charts/core/types/heatmap.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-621
+packages/desktop/src/renderer/src/features/tasks/task-heatmap.tsx
+  s_92261b594de9c5::t_1425f5a311efa9 34
+  s_92261b594de9c5::t_c2721a5882d063 131
+  s_92261b594de9c5::t_fd31e1f1467140 1-2,13-24,26,31-33,38-40,42-43,53-54,58,78,89,109,124,128-129,165-168
+  s_92261b594de9c5::t_34bca2509ef82f 114-115,118-119
+  s_92261b594de9c5::t_48bc5c85a77c2d 25
+  s_92261b594de9c5::t_1af6c42d83c316 140-146,152
+  s_92261b594de9c5::t_ed3a737e98790f 147,158
+  s_92261b594de9c5::t_3dfd92f3335da3 3-12,27-30,35-37,41,44-52,55-57,59-72,74,79-88,90-108,110-113,116-117,120-123,125-127,130,132,161-164
+  s_92261b594de9c5::t_f3f72fccfc8a1e 149
+  s_92261b594de9c5::t_1c057112412f8f 133-135
+  s_92261b594de9c5::t_2621625d44454f 136-139,148,151,159-160
+  s_92261b594de9c5::t_6796b89236be40 150
+  s_92261b594de9c5::t_c81b9ce415d94f 153-157
+  s_92261b594de9c5::t_db8e81a820fd4d 73,75-77
+packages/ui/src/components/charts/kit/stable-children.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-62
+packages/ui/src/components/charts/core/sunburst/arcs.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-255
+packages/ui/src/components/charts/core/heatmap/context.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-172
+packages/ui/src/components/charts/core/heatmap/pass.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-497
+packages/ui/src/components/charts/core/cartesian/series-marks.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-501
+packages/desktop/src/main/lab-protocol.ts
+  s_be2824a892a679::t_7963f8185dba73 57
+  s_be2824a892a679::t_3e078799ec97ad 55-56,59-91,93
+  s_be2824a892a679::t_ea1c868a0ffda6 31
+  s_be2824a892a679::t_752ab64220b8fd 1-24,34-54,92,94-99
+  s_be2824a892a679::t_72b126e974b9c2 58
+  s_be2824a892a679::t_d6af3d34f55e55 25-30,32-33
+packages/desktop/src/renderer/src/features/lab/markdown.ts
+  s_be2824a892a679::t_c1af243d0bd92a 6,8,23-26,28-44,55-61,63-64
+  s_be2824a892a679::t_a6897a39d28fd4 1-2,4-5,7,10-21
+  s_be2824a892a679::t_0b519db28239f7 45-54,62
+  s_be2824a892a679::t_34cafc6157aa27 3,9,22,65
+  s_be2824a892a679::t_88c68cfdf3c7f0 27
+packages/ui/src/components/charts/core/heatmap/legend.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-262
+packages/ui/src/components/charts/core/surface/default-body.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-54
+packages/ui/src/components/charts/heatmap/context.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-83
+packages/ui/src/components/charts/core/types/context.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-182
+packages/ui/src/components/charts/core/cartesian/date-ranges.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-215
+packages/ui/src/components/charts/core/heatmap/columns.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-177
+packages/desktop/src/main/task-scheduler.ts
+  s_92261b594de9c5::t_39706f2ffa98f1 1-45
+packages/ui/src/components/charts/core/a11y/layer.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-284
+packages/ui/src/components/charts/heatmap/legend.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-387
+packages/ui/src/components/charts/core/cartesian/series-layers.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-270
+packages/desktop/src/renderer/src/features/dashboard/card-views/table-view.tsx
+  s_2433935f7689ca::t_e9d8dcb55efb4e 1-77
+packages/ui/src/components/charts/core/types/range-overlays.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-400
+packages/ui/src/components/charts/core/heatmap/tooltip.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-124
+packages/ui/src/components/charts/core/motion/springs.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-66
+packages/desktop/src/main/commands.ts
+  s_be2824a892a679::t_58f485106cb4d4 64
+  s_2433935f7689ca::t_aa97f98e260ca5 54-61
+  s_92261b594de9c5::t_9c984b1ef74a34 555
+  s_be2824a892a679::t_cac85cc62354ae 803-804
+  s_92261b594de9c5::t_9819c9de438137 724,738,743-760
+  s_92261b594de9c5::t_c1ce7175a2a9e3 493
+  s_92261b594de9c5::t_20eb4338e31682 50
+  s_be2824a892a679::t_760dfc7a196fbf 789-792
+  s_2433935f7689ca::t_1b1b4cc884a57a 930,934,936
+  s_92261b594de9c5::t_2df41be5dd1148 616-629
+  s_18fdd96e752161::t_a987ac32f82b7f 891
+  s_18fdd96e752161::t_3f1fe62cbdeb93 917,928
+  s_2433935f7689ca::t_6feac30c0ac265 615,761-762,959-970
+  s_92261b594de9c5::t_6db60cdcbdc259 42
+  s_92261b594de9c5::t_f7e84165c5eb12 489-492,494-506
+  s_be2824a892a679::t_84c4db7be85e41 866-880
+  s_2433935f7689ca::t_38c935bf5011fa 62
+  s_18fdd96e752161::t_1ddb223da31392 883,901-902
+  s_52d17f2d08e1db::t_1c4baf4eefa416 774,787,796-802,805-808,811-815,818-819,826-827,829-832,838-842,845-846
+  s_be2824a892a679::t_9d0c8c4f7e9c32 851-865
+  s_be2824a892a679::t_3492e69638a75f 824-825,828,833-837,843-844,847-850
+  s_92261b594de9c5::t_14f1bca335cf0c 510
+  s_92261b594de9c5::t_7fd459cf747f2e 691,693,700-701,706
+  s_be2824a892a679::t_3f7b373c59bf21 775-778,780,782-786,788,793-795,809-810,816-817,820-822
+  s_be2824a892a679::t_d7c28c14d3be0f 63
+  s_2433935f7689ca::t_c7ce5b79acb72a 763-773,823,881-882,884-890,892-900,903-916,918-927,929,931-933,935,937-939,946-958
+  s_be2824a892a679::t_96326c0f579ccb 779,781
+  s_92261b594de9c5::t_c1741a44fea1c3 713
+  s_2433935f7689ca::t_257211aeb484d6 940-945
+packages/desktop/src/renderer/src/features/dashboard/template-view.tsx
+  s_2433935f7689ca::t_08256af7f7fa91 1-2,7,14-18,32-63,67
+  s_2433935f7689ca::t_f43341eb522ec3 8-13,19,31
+  s_18fdd96e752161::t_e11dd9dcf918d2 3-6,20-30,64-66,68-72
+docs/design.md
+  s_68a2e4e7cec092::t_c025ff2a94683f 126-134
+packages/ui/src/components/charts/core/cartesian/segment-marks.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-98
+packages/ui/src/components/charts/core/legend/store.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-79
+packages/ui/src/components/charts/core/heatmap/colors.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-186
+packages/ui/src/components/charts/core/cartesian/context.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-389
+packages/ui/src/components/charts/heatmap/carriers.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-24
+packages/ui/src/components/charts/core/heatmap/contribution-level.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-13
+packages/desktop/src/renderer/src/features/tasks/task-detail.tsx
+  s_92261b594de9c5::t_465fc7dda98950 358
+  s_e4d069d18d8d56::t_dfe225520ce8c8 395
+  s_92261b594de9c5::t_e8e485b26f22c0 63
+  s_92261b594de9c5::t_0bb3a97974484c 238-239,246,276
+  s_92261b594de9c5::t_3b7dea7ba4b4e6 3
+  s_92261b594de9c5::t_4e415ca46ec542 64,359
+  s_92261b594de9c5::t_9b854abb11ff74 247-249
+  s_92261b594de9c5::t_4f9536cd40141b 519-525
+  s_92261b594de9c5::t_c9f79076a2512a 323
+  s_e4d069d18d8d56::t_98cacc33f761bb 398,403
+  s_e4d069d18d8d56::t_e2a283eca70782 404,406,409-410
+  s_92261b594de9c5::t_8064f9b1e8a102 419-429
+  s_e4d069d18d8d56::t_7cf23097663157 62
+  s_92261b594de9c5::t_ad39059f37493d 418
+  s_92261b594de9c5::t_452005ac4c5b41 115,120
+  s_92261b594de9c5::t_3ee8864ee7d14f 345
+  s_92261b594de9c5::t_86cea2d88220be 381
+  s_92261b594de9c5::t_5a169732254666 70
+  s_92261b594de9c5::t_379cbfe0fc7efd 342-344
+  s_92261b594de9c5::t_8e796003c46c62 356-357,360-362
+  s_92261b594de9c5::t_9a91665f89de8d 279-293
+  s_92261b594de9c5::t_665f996427474e 236-237,240-245,250-275,277-278
+  s_92261b594de9c5::t_4fb4f854e6406f 354-355,363-365
+  s_e4d069d18d8d56::t_9405c486da6cae 412,415
+  s_92261b594de9c5::t_7ced1924e0f17c 14
+  s_e4d069d18d8d56::t_bda56a2859c39a 439
+  s_e4d069d18d8d56::t_0b1a49ee736bef 372-374
+  s_92261b594de9c5::t_08f4e813ffa9f3 104
+  s_92261b594de9c5::t_434eb929769d0f 351-353
+packages/desktop/src/main/lab.ts
+  s_be2824a892a679::t_9fc811750183f1 1,7,9-17,21-33,43,50,121,124,160-163,165-167,169-170,172-174,177-178,184,186-191,193,217-218,238,245-280
+  s_be2824a892a679::t_264c9c968b51fa 281-327,330-332,334-340,347-356
+  s_52d17f2d08e1db::t_09f0b57bcca5ce 2-6,8
+  s_be2824a892a679::t_185f184e8098c6 357,373-439
+  s_52d17f2d08e1db::t_90dc1b75182105 192
+  s_52d17f2d08e1db::t_97f7d5053067e2 122-123,125-159,164,168,171,175-176,179-183,185,194-216,221-237,239-244
+  s_52d17f2d08e1db::t_6003ab013eb58d 34-42,44-49
+  s_be2824a892a679::t_b5e7d2cf3d44c7 219-220
+  s_be2824a892a679::t_20977c6dc06f51 358-372
+  s_52d17f2d08e1db::t_234fcf8ed790d9 18-19
+  s_be2824a892a679::t_f87252fc4db21f 20,51-86,108-120
+  s_be2824a892a679::t_2cca9dcb750393 87-107
+  s_52d17f2d08e1db::t_6b24fbd3c64b0b 328-329,333,341-346
+packages/ui/src/components/charts/core/markup/band-clip.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-58
+packages/ui/src/components/charts/core/heatmap/legend-gradient.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-16
+packages/ui/src/components/charts/core/cartesian/overlays.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-507
+packages/ui/src/components/charts/core/axis-fit.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-83
+packages/ui/src/components/charts/core/cartesian/reference-pattern.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-21
+packages/ui/src/components/charts/core/cartesian/x-axis.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-179
+packages/ui/src/components/charts/core/tooltip/write-placement.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-17
+packages/ui/src/components/charts/runtime/markup.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-65
+packages/ui/src/components/charts/core/types/stat-flow.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-52
+packages/ui/src/components/charts/core/projection-extents.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-47
+packages/ui/src/components/charts/kit/read-children.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-129
+packages/ui/src/components/charts/core/cartesian/input.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-80
+packages/ui/src/components/charts/core/heatmap/view.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-49
+packages/ui/src/components/charts/core/cartesian/hover-css.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-188
+packages/ui/src/components/charts/kit/role.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-33
+packages/ui/src/components/charts/kit/loading-label.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-48
+packages/desktop/package.json
+  s_be2824a892a679::t_0606aa1ab3f795 21,29
+packages/ui/src/components/charts/core/cartesian/background.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-61
+packages/ui/src/components/charts/core/tooltip/track-panel-size.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-30
+packages/ui/src/components/charts/core/heatmap/scales.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-37
+packages/ui/src/components/charts/core/pattern/pattern-preset-helpers.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-205
+packages/desktop/src/renderer/src/assets/main.css
+  s_e4d069d18d8d56::t_343298172364a9 109,112
+  s_a17a28c2df4ece::t_2bee632505a374 104
+  s_a17a28c2df4ece::t_03390675fcb836 115,127
+  s_e4d069d18d8d56::t_80b8b828437e1e 103,105-108,110-111,113-114,116-126,128-131
+  s_68a2e4e7cec092::t_d3c0ee87100d1b 67-70,72-73
+packages/ui/src/components/alert.tsx
+  s_92261b594de9c5::t_28d2a1db92fab2 13
+packages/ui/src/components/charts/core/size/resize.ts
+  s_92261b594de9c5::t_b1f1872bdbd8e4 15,17,23-27,30
+  s_92261b594de9c5::t_7747c27a3f9495 1-14,16,18-22,28-29,31-72
+packages/ui/src/components/charts/core/heatmap/separators.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-290
+packages/ui/src/components/charts/core/tooltip/bklit-tooltip.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-93
+packages/ui/src/components/charts/core/motion/marker-springs.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-157
+packages/ui/src/components/charts/core/cartesian/value-labels.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-198
+packages/ui/src/components/charts/core/cartesian/hover-guides.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-154
+packages/ui/src/components/charts/core/cartesian/y-domain-utils.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-110
+packages/ui/src/components/charts/core/carriers/roles.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-11
+packages/ui/src/components/charts/core/carriers/registry.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-279
+packages/desktop/src/renderer/src/features/lab/text-context-menu.tsx
+  s_be2824a892a679::t_814222b95902c9 47-48,50-52
+  s_be2824a892a679::t_177ba074fc383d 8-12,14-17,21-23,25-34,43-46,53-55,57,61-65
+  s_be2824a892a679::t_6527698faee21f 49
+  s_be2824a892a679::t_5793e405b47c1b 13,18-20,24,35-42,56,58-60
+  s_be2824a892a679::t_9907b065e739bc 1-7
+packages/ui/src/components/charts/core/carriers/table.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-38
+packages/ui/src/components/charts/core/entrance/entrance-origin.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-53
+packages/ui/src/components/charts/core/cartesian/crosshair.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-363
+packages/ui/src/components/charts/core/pattern/pattern-line-utils.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-50
+packages/ui/src/components/charts/heatmap-chart.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-20
+packages/ui/src/components/charts/core/carrier-props.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-79
+packages/desktop/src/renderer/src/features/lab/artifact-board.tsx
+  s_a17a28c2df4ece::t_618d0fcb4b244e 160,163-165,172
+  s_be2824a892a679::t_f770bab6521f89 114
+  s_be2824a892a679::t_8ef909efd8c328 139,144
+  s_be2824a892a679::t_1ff5bacd25dc77 124
+  s_be2824a892a679::t_0a6f6c90def5e1 150-159,173-178
+  s_be2824a892a679::t_5cac624308f866 1-19,21-41,50-54,63-102,104-113,115-121,129-138,140-141,143,145-146,148-149,179-180
+  s_a17a28c2df4ece::t_bbcf3a5508d51e 161-162
+  s_be2824a892a679::t_baebf75c0d6a0e 20
+  s_be2824a892a679::t_0d64c528797f62 103
+  s_a17a28c2df4ece::t_ea72092583c693 166-169
+  s_a17a28c2df4ece::t_94b9fae6fa5f18 170-171
+  s_be2824a892a679::t_8ab6059e74a812 55-62,122-123,125-128,142,147
+  s_a17a28c2df4ece::t_7c504bc5e80b64 42-49
+packages/desktop/src/renderer/src/features/tasks/types.ts
+  s_92261b594de9c5::t_2e54d38a7fa2d4 155-176
+  s_92261b594de9c5::t_474b61bd3f0ce0 14-15,27-35,46-48
+packages/ui/src/components/charts/index.ts
+  s_92261b594de9c5::t_f8e7dffcd30d5d 66-67,69-70
+  s_92261b594de9c5::t_abca2cdd4b2770 1-65,68,71-84
+packages/desktop/src/renderer/src/features/lab/file-preview.tsx
+  s_be2824a892a679::t_f25e5a001db145 1-5,7-9,13,24-31,33-37,61-88,90-98,115-121,136-137
+  s_be2824a892a679::t_060c1e964c54eb 104-111
+  s_be2824a892a679::t_eb3dfe1eea2455 102
+  s_be2824a892a679::t_5555922d5c9c58 6
+  s_be2824a892a679::t_e62fd34a415098 14-16,18-20,23,32,89
+  s_be2824a892a679::t_fb90fb304a2cca 112-113,122-123,125-135
+  s_be2824a892a679::t_e55d2d99a2f7cf 11-12,17,21-22
+  s_be2824a892a679::t_2a81391a6b3b9c 99-101,103
+  s_be2824a892a679::t_203838a5040434 10
+  s_be2824a892a679::t_2b879af80bc3ba 124
+  s_be2824a892a679::t_9e17db9e279236 114
+  s_be2824a892a679::t_37372830d10542 38-40,42-48,54
+  s_be2824a892a679::t_84c472e4349566 41,49-53,55-60
+packages/ui/src/components/charts/core/host-write.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-75
+packages/ui/src/components/charts/core/cartesian/domains.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-203
+packages/ui/src/components/charts/core/lifecycle/after-paint.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-21
+packages/ui/src/components/charts/core/motion/easing.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-77
+packages/ui/src/components/charts/core/cartesian/tick-layout.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-181
+packages/ui/src/components/charts/core/cartesian/date-pill.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-354
+packages/ui/src/components/charts/core/cartesian/build-state.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-32
+packages/ui/src/components/charts/core/cartesian/definition.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-377
+packages/ui/src/components/charts/core/motion/phase.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-72
+packages/ui/src/components/charts/core/cartesian/gate-css.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-17
+packages/desktop/src/renderer/src/app.tsx
+  s_52d17f2d08e1db::t_2dd53837444bf0 49-52
+  s_be2824a892a679::t_6116d2b1ef4cf7 28
+  s_a17a28c2df4ece::t_212068bc65102a 215-217
+  s_be2824a892a679::t_8c756f243b39b3 36
+  s_2433935f7689ca::t_6de14ac6b4e0c9 26
+  s_be2824a892a679::t_e43b3dd8962183 203-204
+  s_2433935f7689ca::t_b22250b22c4f20 200
+  s_a17a28c2df4ece::t_c6eb21c7e9d43b 124
+  s_be2824a892a679::t_a00a260b633283 5
+  s_52d17f2d08e1db::t_914a80c4a1f9cf 3,7,19-21,27,37,39,43-45,70-123,125-144,210-214
+packages/ui/src/components/charts/core/motion/resume-enter.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-38
+packages/ui/src/components/charts/core/markup/resources.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-76
+packages/ui/src/components/charts/core/heatmap/focus.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-19
+packages/desktop/src/renderer/src/features/dashboard/template.ts
+  s_18fdd96e752161::t_c0d1bd616885ba 1-71,83-84,86
+  s_18fdd96e752161::t_b0a691d14acefa 72-82,85
+packages/ui/src/components/charts/kit/cartesian/chart-config.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-38
+packages/ui/src/components/charts/core/entrance/ready-gate.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-97
+packages/ui/src/components/charts/core/heatmap/hover-style.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-50
+packages/ui/src/components/charts/kit/use-sanitized-id.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-3
+packages/ui/src/components/charts/core/cartesian/features.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-158
+packages/desktop/src/main/lab-file-server.ts
+  s_be2824a892a679::t_b8a3acc96c42ca 1-115
+packages/desktop/src/main/index.ts
+  s_92261b594de9c5::t_97f5a35d66c40f 188-189
+  s_be2824a892a679::t_ea9a07a955709d 39-40
+  s_be2824a892a679::t_41a97bb891c6c3 19
+  s_2433935f7689ca::t_868de38396523c 37-38,41
+  s_92261b594de9c5::t_6aba703becf42b 100-101
+  s_92261b594de9c5::t_dbf485f8e8b937 14
+  s_2433935f7689ca::t_8aa99775eb150d 18
+  s_68a2e4e7cec092::t_379a6111576343 24,31
+  s_be2824a892a679::t_8588bb6afff902 20
+  s_2433935f7689ca::t_7021c60c67a0d0 92-93
+  s_68a2e4e7cec092::t_f578e14644ade8 25-30
+  s_be2824a892a679::t_ef22791715093f 94-95
+  s_be2824a892a679::t_7b59f5e5b8af72 96-97
+packages/desktop/src/main/tasks.ts
+  s_92261b594de9c5::t_0441533d7a233f 385-403,410,412
+  s_92261b594de9c5::t_9a351f062ee63a 804-809,811-812,816,827-835
+  s_92261b594de9c5::t_c2496aee7eda70 301-303,316,379-384,411,413-420,422
+  s_92261b594de9c5::t_dd106fb1b6026f 297
+  s_92261b594de9c5::t_51f9cc10c2d009 267-295
+  s_92261b594de9c5::t_a25d162c695b9c 650-699
+  s_92261b594de9c5::t_fbe77e66799c32 94-96,104
+  s_92261b594de9c5::t_e75eeb29285832 262-263
+  s_92261b594de9c5::t_87d7d55f4bb495 551
+  s_92261b594de9c5::t_c382a697caadc6 955-978,981-1009
+  s_92261b594de9c5::t_088675eaa982a6 42-43
+  s_92261b594de9c5::t_e90ed63d6f98e5 12
+  s_92261b594de9c5::t_f6063581568bd2 160-161,177,181-186,188,192
+  s_92261b594de9c5::t_4f9d0c9fd39135 298-300,304-315,317-378,421,423-425,429
+  s_92261b594de9c5::t_0d5536dd2d0bbf 404-408
+  s_92261b594de9c5::t_09e07756ffce7e 572-574
+  s_92261b594de9c5::t_b9c893972365ac 15
+  s_92261b594de9c5::t_8295ea982c13df 296,1204-1243
+  s_92261b594de9c5::t_a4a5f93a4cb2cd 474-476,483
+  s_92261b594de9c5::t_0a987ca85353a7 846-847,858,868-870,881,898-902,906-907,919-921
+  s_92261b594de9c5::t_e81b1e01da07e8 500
+  s_92261b594de9c5::t_30e78c6017ba40 139-156,158,162,164,169,171,173,191,193-220
+  s_92261b594de9c5::t_a295fa387fad4c 883-887,895
+  s_92261b594de9c5::t_9d2297f972d06c 167,170
+  s_92261b594de9c5::t_3849e971d77f9d 427
+  s_92261b594de9c5::t_cf43e49ff96fc7 1010-1011,1017-1020
+  s_92261b594de9c5::t_a2af5145e6f4ca 1108-1112
+  s_92261b594de9c5::t_6d26fd520d4509 55-64,76-78
+  s_92261b594de9c5::t_b65d3a5e31f5ce 1091-1094,1104,1106
+  s_92261b594de9c5::t_6de892876bf5a4 979-980
+  s_92261b594de9c5::t_1d759fde2446d3 157,159,163,165-166,168,172,174-176,178-180,187,189-190
+  s_92261b594de9c5::t_17d2edb25c8ad0 409
+  s_92261b594de9c5::t_63746b744730e0 583
+packages/ui/src/components/charts/core/heatmap/tooltip-glide.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-146
+packages/ui/src/components/charts/core/store.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-74
+docs/MCP.md
+  s_be2824a892a679::t_2d3fa5b61fde54 102
+  s_18fdd96e752161::t_5ea80bdbd6fbc9 103-105
+  s_be2824a892a679::t_95107dd52a71dd 101
+  s_92261b594de9c5::t_10c10f2e6bcf8a 86
+  s_52d17f2d08e1db::t_1d99b8951fdad6 95-100
+  s_2433935f7689ca::t_90aa24e3bd423c 106
+  s_92261b594de9c5::t_ac468d3dfc7866 93
+  s_92261b594de9c5::t_aa2855f3ad27a2 80
+  s_2433935f7689ca::t_210141d5a1c2ef 107
+  s_92261b594de9c5::t_ed4892b381ddd4 94
+  s_92261b594de9c5::t_c488f14bc59df3 92
+packages/ui/src/components/charts/core/heatmap/motion.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-158
+packages/desktop/src/main/dashboard.ts
+  s_18fdd96e752161::t_799193d67acd3b 141-144
+  s_2433935f7689ca::t_f38da032c14340 101,104
+  s_18fdd96e752161::t_0fc0bbfd613c38 206
+  s_2433935f7689ca::t_c34045f8681191 219-223,229-230,242
+  s_18fdd96e752161::t_081f9d272e2634 42-46,57
+  s_18fdd96e752161::t_43d88794504bb1 106-111
+  s_2433935f7689ca::t_b9eef32be075e4 1-41,47-56,58-100,102-103,105,112-126,128-140,145-205,207-218,224-228,243-255
+  s_18fdd96e752161::t_d00e8bc5c53286 127
+  s_2433935f7689ca::t_d708899e61e60e 231-241
+packages/ui/src/components/charts/core/memo.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-27
+packages/ui/src/components/charts/core/surface/tooltip-target.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-65
+packages/ui/src/components/charts/core/resource-ids.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-20
+packages/ui/src/components/charts/core/gradients.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-131
+packages/desktop/src/preload/index.ts
+  s_2433935f7689ca::t_a01e9279ed8280 90-103,105-117
+  s_18fdd96e752161::t_ff34eab1a18a30 104
+packages/ui/src/components/charts/core/surface/final-positions.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-54
+packages/desktop/src/renderer/src/features/dashboard/dashboard-view.tsx
+  s_2433935f7689ca::t_030ef65df1ffad 171-173
+  s_2433935f7689ca::t_bf70660e3520d7 156
+  s_18fdd96e752161::t_1eb334210ceb20 6
+  s_18fdd96e752161::t_6dfda33a3b85ff 135-137,142-143,145
+  s_2433935f7689ca::t_4ef2b8a40a45e3 175-189,191-215,218-242
+  s_2433935f7689ca::t_cb2546c1b15a30 252
+  s_2433935f7689ca::t_b965bb8d1db0d9 112,117-118
+  s_2433935f7689ca::t_64b61a70f8aa45 158
+  s_2433935f7689ca::t_99fd7d6d41c1f1 138,141,147,149
+  s_2433935f7689ca::t_b8e1b8e8230897 89-111,113-116,119-121
+  s_2433935f7689ca::t_b8dea9dd390188 45-50
+  s_2433935f7689ca::t_dc9ad07f9842a3 34-39
+  s_2433935f7689ca::t_299a9e2c0df64e 32
+  s_2433935f7689ca::t_ba44e63059675e 216-217
+  s_2433935f7689ca::t_c405c406956bf6 250
+  s_2433935f7689ca::t_efb02927df0712 1-5,7-31,33,40-44,51-88,122-134,139-140,144,146,148,150-155,157,159-170,174,190,243-249,251,253-275
+packages/ui/src/components/charts/core/size/fluid-width.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-38,56-67
+  s_92261b594de9c5::t_8363c53ff5cf22 55
+  s_92261b594de9c5::t_9031588903c92b 39-54
+packages/desktop/src/renderer/src/features/dashboard/card-views/metric-view.tsx
+  s_2433935f7689ca::t_6628dbd92c6e6d 1-38
+packages/desktop/src/renderer/src/features/dashboard/dashboard-card.tsx
+  s_2433935f7689ca::t_4e261b1e8e0e19 7
+  s_2433935f7689ca::t_2e4154f16041ae 240,247
+  s_2433935f7689ca::t_5c07057411df25 187
+  s_2433935f7689ca::t_567fa190661c70 218
+  s_18fdd96e752161::t_491f96fe12a898 142
+  s_2433935f7689ca::t_fe9a2b7e6510ad 5-6
+  s_18fdd96e752161::t_d9846724ae7aa0 86-87,89
+  s_2433935f7689ca::t_c863831f72c913 109
+  s_2433935f7689ca::t_f75a5207d69357 209
+  s_2433935f7689ca::t_142f10fc357518 42-47
+  s_2433935f7689ca::t_d875f9c9b6c59f 41,49-52
+  s_2433935f7689ca::t_8dbe28e4f24d77 183-184
+  s_18fdd96e752161::t_f4bbc38d912de0 88
+  s_18fdd96e752161::t_a865ac22a03ad2 123
+  s_2433935f7689ca::t_08387ef618d26d 63
+  s_2433935f7689ca::t_fd4c113c2555aa 131
+  s_2433935f7689ca::t_a4f0953c288e5c 189
+  s_18fdd96e752161::t_6ffe52fa0e1091 174
+  s_2433935f7689ca::t_5a6aedf64ccf2a 10-11
+  s_2433935f7689ca::t_03d84b46d2c7c2 1-4,8-9,12-40,48,53-62,64-85,90-108,110-122,124-130,132-141,143-173,175-182,188,204-208,210-217,219-239,241-246,248-295
+  s_2433935f7689ca::t_10113cc1377f47 185-186
+  s_2433935f7689ca::t_86e7995b3a163d 190-203
+packages/ui/src/components/charts/core/heatmap/grid-focus.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-162
+packages/ui/src/components/charts/core/tooltip/range-rows.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-41
+packages/ui/src/components/charts/core/cartesian/plot-size.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-47
+packages/ui/src/components/charts/runtime/surface.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-132
+packages/ui/src/components/charts/kit/carrier-registry.tsx
+  s_92261b594de9c5::t_7747c27a3f9495 1-35
+packages/ui/src/components/charts/core/tooltip/box-motion.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-31
+packages/ui/src/components/charts/core/types/link.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-46
+packages/desktop/src/renderer/src/features/tasks/task-schedule.tsx
+  s_92261b594de9c5::t_5033c45eb4254e 159-165,171,182,229,293,300,303-311
+  s_92261b594de9c5::t_8e6c9b80d24fe8 19
+  s_92261b594de9c5::t_b9fbb9b32792cb 278-291
+  s_92261b594de9c5::t_971e9f15e80482 83,91-94
+  s_92261b594de9c5::t_575a70367a3c86 253
+  s_92261b594de9c5::t_1b0ef737783bf0 192
+  s_92261b594de9c5::t_c04c42c8ae4eaf 7
+  s_92261b594de9c5::t_2631503ec1e233 130,147-149
+  s_92261b594de9c5::t_8d629e6ddc25f0 167
+  s_92261b594de9c5::t_019b096310ba15 223
+  s_92261b594de9c5::t_d88b768de3c119 20-23
+  s_92261b594de9c5::t_24dd45d5a70df2 41-52,54,67,74
+  s_92261b594de9c5::t_2945b1027c74bc 1-6,8-18,24-40,53,55-66,68-73,75-82,84-90,95,97-108,110-117,119-129,131-136,138-146,150-158,166,168-170,172-181,183,220-222,224-228,230,275,292,312-315
+  s_92261b594de9c5::t_0de0f39ff57a8a 294-299,301-302
+  s_92261b594de9c5::t_fd46ec103a1e16 184-191,193-219,231-252,254-274,276-277
+  s_92261b594de9c5::t_4082580fb4c3b7 96,109,118,137
+packages/ui/src/components/charts/core/interaction/touch-focus.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-301
+docs/dashboard.md
+  s_2433935f7689ca::t_22792eba4c697e 54
+  s_18fdd96e752161::t_fff4bacd53dde1 30,37
+  s_2433935f7689ca::t_05575683fc560c 106
+  s_18fdd96e752161::t_fdad3a3da99c9d 3
+  s_18fdd96e752161::t_27234806ef2eb0 82-83
+  s_18fdd96e752161::t_e5eb4f3774054e 79
+  s_18fdd96e752161::t_c699778aaf6197 39-45
+  s_2433935f7689ca::t_98a463e20b996d 38,46
+  s_18fdd96e752161::t_34391e556bb670 65-66
+  s_2433935f7689ca::t_b4013bdec57092 94
+packages/ui/src/components/charts/core/types/reference-area.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-126
+packages/ui/src/components/charts/core/range.ts
+  s_92261b594de9c5::t_7747c27a3f9495 1-20
+packages/ui/src/components/gauge.tsx
+  s_a17a28c2df4ece::t_aee8c9822e2d3e 1-51,53-58,61-79
+  s_a17a28c2df4ece::t_0a12771c748e77 52,59-60
+packages/ui/src/components/charts/core/heatmap/controller.ts
+  s_92261b594de9c5::t_27c5104683d779 262
+  s_92261b594de9c5::t_310dcbb0881f11 423-428
+  s_92261b594de9c5::t_7747c27a3f9495 1-261,263-422,429-463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "01b985ed62683261502d1eccf8f6d73d275dd609",
+  "prompts": {},
+  "sessions": {
+    "s_18fdd96e752161": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0167a13e-d960-425d-9501-32cfa6cb9e36",
+        "model": "unknown"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_2433935f7689ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4170c571-bd32-4ae2-8b43-ca6385e4ba2a",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_4d2c332e0149c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e1b22d-a002-4918-b878-85eddf76dcbb",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_52d17f2d08e1db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed17071b-23cd-452e-b34b-393e476176c1",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_68a2e4e7cec092": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c2f5bc90-40f9-493e-9c05-71098a40c08d",
+        "model": "unknown"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_92261b594de9c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69daa578-3deb-4a28-a304-b8fb2b48ef11",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_a17a28c2df4ece": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "512e62e6-dc56-4abb-95ae-caae8cca10f2",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_be2824a892a679": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6acf570d-1c80-4dd1-ae03-bed3bd225e3d",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_e4d069d18d8d56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "10d739b1-48bc-450b-a4b0-39d2a1bb5c7b",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    }
+  }
+}
