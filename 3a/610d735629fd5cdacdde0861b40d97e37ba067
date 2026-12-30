@@ -1,0 +1,27 @@
+packages/ui/src/components/charts/core/heatmap/definition.ts
+  s_92261b594de9c5::t_6908f7d34b38a3 365
+  s_92261b594de9c5::t_ff138fed002fa3 42-43,92,253,364,367-370
+packages/ui/src/components/charts/core/heatmap/columns.ts
+  s_92261b594de9c5::t_ff138fed002fa3 12-13
+packages/desktop/src/renderer/src/features/tasks/task-heatmap.tsx
+  s_92261b594de9c5::t_51b8c2ede0809b 67-68,70,72-77
+  s_92261b594de9c5::t_cf202dde09e988 35-36
+docs/tasks.md
+  s_92261b594de9c5::t_994dcd8b9533b8 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a610d735629fd5cdacdde0861b40d97e37ba067",
+  "prompts": {},
+  "sessions": {
+    "s_92261b594de9c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69daa578-3deb-4a28-a304-b8fb2b48ef11",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    }
+  }
+}
