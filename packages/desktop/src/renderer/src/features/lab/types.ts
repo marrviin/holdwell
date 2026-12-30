@@ -9,6 +9,8 @@ export interface LabEntry {
   /** 文件字节大小（目录为 null） */
   size: number | null;
   modifiedAt: string;
+  /** 是否加星标（加星的排在同类最前） */
+  starred: boolean;
 }
 
 /** 实验项目：一个用户选择的目录即一个项目 */
@@ -19,6 +21,8 @@ export interface LabProjectInfo {
   dir: string;
   /** 目录是否仍存在（false = 被外部删除） */
   exists: boolean;
+  /** 项目专属数据目录（~/.holdwell/lab/<项目名>/，主进程保证存在） */
+  dataDir: string;
 }
 
 /** 实验室整体状态：项目列表 + 激活项目 id（null = 无激活项目） */
@@ -32,7 +36,7 @@ export interface LabFullState {
 /** 产物类型分组（与主进程 lab.ts 的 ArtifactGroup 对齐） */
 export type ArtifactGroup = "markdown" | "html" | "image" | "video";
 
-/** 工作区内的一件产物（按扩展名归类，修改时间倒序返回） */
+/** 工作区内的一件产物（加星的排在最前，其余修改时间倒序返回） */
 export interface LabArtifact {
   name: string;
   /** 相对工作区目录的路径 */
@@ -40,12 +44,24 @@ export interface LabArtifact {
   group: ArtifactGroup;
   size: number;
   modifiedAt: string;
+  /** 是否加星标 */
+  starred: boolean;
+}
+
+/** 实验日志元数据（与主进程 lab.ts 的 LabLogMeta 对齐；正文经 lab_read_log 取） */
+export interface LabLogMeta {
+  id: string;
+  title: string;
+  /** 实验日期 YYYY-MM-DD */
+  date: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ---- 侧栏预览标签页 ----
 
-/** 预览分组：产物四类 + 其余文件按文本预览 */
-export type TabGroup = ArtifactGroup | "text";
+/** 预览分组：产物四类 + 其余文件按文本预览 + 实验日志（path 为 log:<logId>） */
+export type TabGroup = ArtifactGroup | "text" | "log";
 
 /** 侧栏打开的一个预览标签 */
 export interface PreviewTab {

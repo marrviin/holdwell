@@ -3,6 +3,15 @@ import { contextBridge, ipcRenderer } from 'electron'
 contextBridge.exposeInMainWorld('holdwell', {
   mcpStatus: (): Promise<{ endpoint: string | null }> => ipcRenderer.invoke('mcp:status'),
   appInfo: (): Promise<{ version: string }> => ipcRenderer.invoke('app:info'),
+  // 数据目录（~/.holdwell）git 同步配置（设置窗口「数据管理」页消费）
+  dataSyncConfig: (): Promise<{ root: string; gitReady: boolean; remoteUrl: string | null }> =>
+    ipcRenderer.invoke('holdwell-data:get-config'),
+  setDataSyncRemote: (
+    url: string,
+  ): Promise<{ root: string; gitReady: boolean; remoteUrl: string | null }> =>
+    ipcRenderer.invoke('holdwell-data:set-remote', url),
+  openDataDir: (): Promise<{ opened: boolean }> =>
+    ipcRenderer.invoke('holdwell-data:open-dir'),
   // renderer 与 MCP tool 共用 command 层：UI 触发功能一律 dispatch 命令
   dispatch: (name: string, input?: unknown): Promise<unknown> =>
     ipcRenderer.invoke('commands:dispatch', name, input),
@@ -131,5 +140,49 @@ contextBridge.exposeInMainWorld('holdwell', {
     ) => callback(state)
     ipcRenderer.on('appearance:changed', listener)
     return () => ipcRenderer.removeListener('appearance:changed', listener)
+  },
+  // 订阅应用级快捷动作（主进程菜单 accelerator 转发：newTask / find / commandPalette）
+  onAppShortcut: (callback: (action: string) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, action: string) => callback(action)
+    ipcRenderer.on('app:shortcut', listener)
+    return () => ipcRenderer.removeListener('app:shortcut', listener)
+  },
+  // 订阅通知点击等带来的应用内导航（消息 link → 切页/定位实体）
+  onAppNavigate: (
+    callback: (target: {
+      link: {
+        page: "dashboard" | "datasources" | "lab" | "messages"
+        taskId?: string
+        db?: string
+        table?: string
+        labPath?: string
+      }
+    }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      target: {
+        link: {
+          page: "dashboard" | "datasources" | "lab" | "messages"
+          taskId?: string
+          db?: string
+          table?: string
+          labPath?: string
+        }
+      },
+    ) => callback(target)
+    ipcRenderer.on('app:navigate', listener)
+    return () => ipcRenderer.removeListener('app:navigate', listener)
+  },
+  // 订阅消息未读数变化（新消息 / 已读 / 删除 / 清空），返回取消订阅函数
+  onMessagesChanged: (
+    callback: (payload: { unreadCount: number }) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { unreadCount: number },
+    ) => callback(payload)
+    ipcRenderer.on('messages:changed', listener)
+    return () => ipcRenderer.removeListener('messages:changed', listener)
   },
 })

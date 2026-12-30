@@ -3,6 +3,7 @@ import {
   FlaskConicalIcon,
   FolderOpenIcon,
   FolderTreeIcon,
+  ScrollTextIcon,
   SquarePaddingRightIcon,
   XIcon,
 } from "lucide-react";
@@ -26,8 +27,14 @@ import { HeaderActions } from "../../layouts/main-layout";
 import { ArtifactBoard } from "./artifact-board";
 import { FilePreview } from "./file-preview";
 import { FileTree } from "./file-tree";
+import { LogDetail, LogPanel, writeLogPrompt } from "./log-panel";
 import { useLabStore } from "./lab-store";
-import { tabGroupForFile, type LabProjectInfo, type PreviewTab } from "./types";
+import {
+  tabGroupForFile,
+  type LabLogMeta,
+  type LabProjectInfo,
+  type PreviewTab,
+} from "./types";
 
 /**
  * 实验室：用户自选的系统文件夹作为实验项目（每个添加的目录即一个项目，
@@ -139,6 +146,8 @@ function LabWorkspace({
   const [panelWidth, setPanelWidth] = useState(PANEL_DEFAULT_W);
   // 拖拽中：关闭面板 right / 内容 margin 的过渡动画，跟手不滞后
   const [resizing, setResizing] = useState(false);
+  // 侧栏内容模式：文件树/预览 or 实验日志（header 日志钮切换）
+  const [mode, setMode] = useState<"files" | "logs">("files");
 
   // 侧栏预览标签页：activeTabPath 为 null = 文件树视图
   const [tabs, setTabs] = useState<PreviewTab[]>([]);
@@ -146,12 +155,26 @@ function LabWorkspace({
   const activeTab = tabs.find((t) => t.path === activeTabPath) ?? null;
 
   const openFile = (file: { path: string; name: string }): void => {
+    setMode("files");
     setTabs((prev) =>
       prev.some((t) => t.path === file.path)
         ? prev
         : [...prev, { ...file, group: tabGroupForFile(file.name) }],
     );
     setActiveTabPath(file.path);
+    // 侧栏收起时点产物卡片：自动展开侧栏展示预览（LabView 把开合提升到了上层）
+    if (!panelOpen) onTogglePanel();
+  };
+
+  /** 点日志列表条目：日志也开成侧栏标签页（path = log:<logId>），与文件标签同轨 */
+  const openLog = (log: LabLogMeta): void => {
+    const path = `log:${log.id}`;
+    setTabs((prev) =>
+      prev.some((t) => t.path === path)
+        ? prev
+        : [...prev, { path, name: log.title, group: "log" }],
+    );
+    setActiveTabPath(path);
   };
   const closeTab = (path: string): void => {
     setTabs((prev) => {
@@ -220,10 +243,30 @@ function LabWorkspace({
         </span>
       </HeaderActions>
 
-      {/* 展开钮：镜像左侧栏——面板展开时收起钮在面板自身 header 内，
-          全局 header 右缘只在收起后出现展开钮（左侧为 SidebarTrigger） */}
+      {/* 展开钮与日志钮：镜像左侧栏——两者都在面板自身 header 内时
+          （面板展开），全局 header 右缘不显示（左侧为 SidebarTrigger）；
+          面板收起时全局 header 右缘为 [实验日志] [展开侧栏] */}
       {!panelOpen ? (
         <HeaderActions side="right">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="实验日志"
+                  onClick={() => {
+                    setMode("logs");
+                    onTogglePanel();
+                  }}
+                  className="text-muted-foreground"
+                >
+                  <ScrollTextIcon />
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">实验日志</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -268,10 +311,10 @@ function LabWorkspace({
           onPointerDown={startResize}
           onDoubleClick={() => setPanelWidth(PANEL_DEFAULT_W)}
         />
-        {/* 行1（56px titlebar）：左侧树切换 + 预览标签（有标签时出现），
-            右侧收起钮；整条可拖拽，标签均为 app-no-drag */}
-        <div className="app-drag flex h-14 shrink-0 items-center pr-2.5">
-          {tabs.length > 0 ? (
+        {/* 行1（56px titlebar）：左侧视图切换（文件列表/实验日志）+ 预览标签
+            （files 模式且有标签时出现），右侧收起钮；整条可拖拽，按钮均为 app-no-drag */}
+        <div className="app-drag flex h-14 shrink-0 items-center border-b border-border pr-2.5">
+          {tabs.length > 0 || mode === "logs" ? (
             <div
               className="no-scrollbar app-no-drag flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-contain px-2.5"
               onWheel={onTabStripWheel}
@@ -284,11 +327,14 @@ function LabWorkspace({
                       size="icon-sm"
                       aria-label="查看文件列表"
                       className={`app-no-drag ${
-                        activeTab === null
+                        mode === "files" && activeTab === null
                           ? "bg-sidebar-accent"
                           : "text-muted-foreground"
                       }`}
-                      onClick={() => setActiveTabPath(null)}
+                      onClick={() => {
+                        setMode("files");
+                        setActiveTabPath(null);
+                      }}
                     >
                       <FolderTreeIcon />
                     </Button>
@@ -325,7 +371,31 @@ function LabWorkspace({
               ))}
             </div>
           ) : null}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            {/* 日志钮：收起钮左侧（展开时入口随面板走，与展开/收起钮镜像同款） */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="实验日志"
+                    className={`app-no-drag ${
+                      mode === "logs"
+                        ? "bg-sidebar-accent"
+                        : "text-muted-foreground"
+                    }`}
+                    onClick={() => {
+                      setMode("logs");
+                      setActiveTabPath(null);
+                    }}
+                  >
+                    <ScrollTextIcon />
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">实验日志</TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -344,9 +414,10 @@ function LabWorkspace({
             </Tooltip>
           </div>
         </div>
-        {/* 行2：项目名（镜像左侧栏的应用名行，14px/700），路径悬停可见 */}
-        {activeTab === null ? (
-          <div className="app-drag px-4 pb-2">
+        {/* 行2：项目名（镜像左侧栏的应用名行，14px/700），路径悬停可见；
+            日志模式由 LogPanel 自带标题行 */}
+        {mode === "files" && activeTab === null ? (
+          <div className="app-drag px-4 pt-3 pb-1">
             <div
               className="truncate text-sm font-bold leading-5 text-foreground/90"
               title={project.dir}
@@ -355,14 +426,30 @@ function LabWorkspace({
             </div>
           </div>
         ) : null}
-        {/* 预览/文件树是阅读面：放开文本选择（外层 select-none 只为防拖拽误选） */}
+        {/* 预览/文件树/日志是阅读面：放开文本选择（外层 select-none 只为防拖拽误选）；
+            有激活标签一律显示标签内容（日志标签 = LogDetail），无标签按模式分流 */}
         <div className="min-h-0 flex-1 select-text">
           {activeTab !== null ? (
-            <FilePreview
-              key={activeTab.path}
-              tab={activeTab}
-              projectId={project.id}
-              previewOrigin={previewOrigin}
+            activeTab.group === "log" ? (
+              <LogDetail
+                key={activeTab.path}
+                logId={activeTab.path.slice("log:".length)}
+                projectId={project.id}
+                previewOrigin={previewOrigin}
+              />
+            ) : (
+              <FilePreview
+                key={activeTab.path}
+                tab={activeTab}
+                projectId={project.id}
+                previewOrigin={previewOrigin}
+              />
+            )
+          ) : mode === "logs" ? (
+            <LogPanel
+              key={project.id}
+              promptText={writeLogPrompt(project)}
+              onOpen={openLog}
             />
           ) : (
             <FileTree

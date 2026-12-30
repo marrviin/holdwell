@@ -5,7 +5,8 @@
   "type": "module",
   "main": "./out/main/index.js",
   "scripts": {
-    "postinstall": "install-electron",
+    "postinstall": "install-electron && node scripts/sign-electron.mjs",
+    "predev": "node scripts/sign-electron.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",

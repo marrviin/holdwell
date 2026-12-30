@@ -6,6 +6,7 @@ import type { DbInfo, TableLite } from "./types";
 import type { TaskInfo } from "../tasks/types";
 import DatasourcesSidebar, {
   NEW_DB_PROMPT,
+  NEW_TASK_PROMPT,
   type PromptDialog,
 } from "./datasources-sidebar";
 import DatasourcesPanel from "./datasources-panel";
@@ -18,8 +19,21 @@ export interface SelectedTable {
   table: string;
 }
 
+/** 新建入口请求信号（AppShell：⌘N/命令面板/通知入口触发）；nonce 变化即打开对应对话框 */
+export type NewPromptRequest = { kind: "task" | "db"; nonce: number } | null;
+
 /** 数据源工作区：二级 sidebar（库分组 + 表列表）+ 右侧内容（总览 ↔ 表详情） */
-function DatasourcesView() {
+function DatasourcesView({
+  newPrompt = null,
+  focusTaskId = null,
+  onFocusTaskHandled,
+}: {
+  /** 全局入口（⌘N/命令面板）请求打开新建对话框 */
+  newPrompt?: NewPromptRequest;
+  /** 通知点击等回跳：选中并打开该任务 */
+  focusTaskId?: string | null;
+  onFocusTaskHandled?: () => void;
+} = {}) {
   const [dbs, setDbs] = useState<DbInfo[] | null>(null);
   const [tablesByDb, setTablesByDb] = useState<Record<string, TableLite[]>>({});
   const [selected, setSelected] = useState<SelectedTable | null>(null);
@@ -74,6 +88,26 @@ function DatasourcesView() {
       setTasks(list as unknown as TaskInfo[]),
     );
   }, []);
+
+  // 全局入口（⌘N/命令面板）请求新建对话框
+  useEffect(() => {
+    if (!newPrompt) return;
+    setPromptDialog({
+      title: newPrompt.kind === "task" ? "新建数据任务" : "新建数据库",
+      text: newPrompt.kind === "task" ? NEW_TASK_PROMPT : NEW_DB_PROMPT,
+    });
+  }, [newPrompt]);
+
+  // 通知点击等回跳：任务列表就绪后选中目标任务，并通知上层已消费
+  useEffect(() => {
+    if (!focusTaskId || !tasks) return;
+    if (tasks.some((t) => t.id === focusTaskId)) {
+      setSelectedTask(focusTaskId);
+      setSelected(null);
+    }
+    onFocusTaskHandled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTaskId, tasks]);
 
   /** 表与任务互斥选择：选其一清另一个 */
   const selectTable = (sel: SelectedTable) => {
@@ -135,7 +169,6 @@ function DatasourcesView() {
             <DatasourcesPanel
               dbs={dbs}
               onOpen={openDb}
-              onChanged={refresh}
               onNewDatabase={() =>
                 setPromptDialog({ title: "新建数据库", text: NEW_DB_PROMPT })
               }

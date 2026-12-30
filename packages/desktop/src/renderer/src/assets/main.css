@@ -64,11 +64,24 @@ html.settings [data-slot='sidebar-inset'] {
   background: var(--sidebar);
 }
 
-/* 滚动条走 macOS 原生 overlay：零占宽、滚动时浮现、随 nativeTheme 主题明暗。
-   不做 CSS 样式化（scrollbar-width/color 非 auto 会让 Chromium 强制 classic、
-   固定占 11px 布局宽度，内容溢出瞬间变窄导致抖动）。
+/* 文本选区：主色 20%（native 选区跟随系统强调色，这里随明暗主题的 --primary 走） */
+::selection {
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
+}
+
+/* 滚动条统一走 Chromium overlay：零占宽、滚动时浮现、随 nativeTheme 主题明暗。
+   颜色/粗细用标准 scrollbar-color / scrollbar-width 统一（实测主进程开了
+   OverlayScrollbar:mode/overlay 后仍保持 overlay、offsetWidth-clientWidth = 0；
+   不能碰 ::-webkit-scrollbar——那会强制 classic 占宽、内容溢出瞬间变窄抖动）。
+   滑块颜色取 --scrollbar-thumb，与 ScrollArea 自定义滚动条（ui 包）同一 token。
    需要隐藏滚动条的容器用 no-scrollbar；需要常驻/自定义滚动条的用 ScrollArea。
    滚动一律发生在页面/容器内部，main 本身 overflow-hidden 不出窗口级滚动条 */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
 @utility no-scrollbar {
   scrollbar-width: none;
 }
@@ -130,6 +143,15 @@ html.settings [data-slot='sidebar-inset'] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* 系统「减弱动态效果」：全局收敛动画/过渡（dialog 弹出、菜单、骨架等一律即时） */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .run-breathe {
     animation: none;
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--teal) 55%, transparent);

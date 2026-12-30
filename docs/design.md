@@ -9,6 +9,8 @@
 - macOS 使用 `titleBarStyle: 'hidden'`：系统标题栏隐藏，**红绿灯保留**；其他平台暂时 `default`，自绘窗口控件为待办。
 - 红绿灯位置：`trafficLightPosition: { x: 16, y: 21 }`——顶栏高度 56px（`h-14`），红绿灯高约 12px，y=21 使其垂直居中。
 - 窗口最小尺寸 `minWidth: 960` / `minHeight: 640`，防止布局在极小窗口下崩坏。
+- **窗口状态记忆**（`main/window-state.ts`）：main / settings 窗口的尺寸/位置/最大化持久化到 `userData/window-state.json`，启动恢复前校验可见显示器范围；新建工具窗口照接 `loadWindowState` + `trackWindowState`。
+- **macOS 侧栏材质**：试过 `vibrancy: 'sidebar'` 毛玻璃（半透明侧栏露出材质），因透出壁纸、观感偏深于 2026-12-30 回退——侧栏保持纯色 `--sidebar`，`backgroundColor: '#ffffff'` 不透明。系统级惯例（应用菜单、文本右键菜单、通知等）见 §9。
 
 ### 1.2 红绿灯安全区（对齐 WorkBuddy 的做法）
 
@@ -38,7 +40,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - 布局组件统一放 `layouts/`，入口处选择；布局只管骨架，不含业务语义，业务内容通过 props 注入。
 - 当前默认：`MainLayout`（左侧 sidebar + 右侧内容区）。
   - sidebar 收起为 **整体隐藏**（`collapsible="offcanvas"`，WorkBuddy 式），不收窄条：收起按钮在 sidebar 顶部行1 右端，展开按钮只在收起后的内容区 header 出现（`SidebarTrigger`，Cmd/Ctrl+B 亦可）。
-  - **内容区 header 分状态**：展开态没有可见 header（只渲染透明 56px 拖拽带，内容直接开始）；收起态渲染 header（border-b，只含展开按钮，**不显示应用名**，左缘 `calc(var(--mac-safe)+16px)` 让位红绿灯）。
+  - **内容区 header 分状态**：展开态只渲染 56px 拖拽带（底部 `border-b border-border` 作分隔线，内容从线下开始）；收起态渲染 header（同样 `border-b`，只含展开按钮，**不显示应用名**，左缘 `calc(var(--mac-safe)+16px)` 让位红绿灯）。实验室右侧文件侧栏 header 同样 `border-b border-border`，与内容区 header 底线对齐。
   - **页面级内容进顶部 header**：页面需要把内容放到最顶部 header 区域时，用 `layouts/main-layout.tsx` 导出的 `<HeaderActions side="left" | "right">`（portal 到布局在 header 左/右缘预留的挂载点，容器 `app-no-drag`，其余区域保持可拖拽）——左槽放页面标题，右槽放操作按钮，不要在内容里自己绝对定位到顶部，也不要在内容首行放页面标题/主操作。收起态 header 上它与展开按钮共存。
   - sidebar 顶部两行结构见 §1.2：应用名 + 版本号（版本经 preload `appInfo()` 注入），不放 logo。
   - 内容区 `main` 是 **`flex-1 overflow-hidden`**（不滚动），**滚动由页面自管**：详情/工作区页用 `flex h-full min-h-0 flex-col` 撑满，固定区（header/状态卡）`shrink-0`，可变区 `flex-1 min-h-0` 内放**单一**滚动容器——表格/列表用 `ScrollArea`，执行日志用 Code Block（`CodeBlockContent` 自带滚动内容区，不再外套 ScrollArea）。禁止页面级 `overflow-auto` 再套内部滚动容器（双层滚动）；同一页多个可变面板用 Tabs 切换，各自一个滚动容器。
@@ -61,6 +63,7 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - **类别区分色 token（2026-12-28）**：`--info`（蓝）/`--warning`（琥珀）/`--violet`（紫）/`--teal`（青），与 `--success`/`--destructive` 同风格，明暗两套都在 theme.css。用途：任务类别等多态标签，配色公式 `bg-{token}/10 text-{token}`；类别清单与映射在 `features/tasks/types.ts` 的 `TASK_CATEGORIES`（含每个类别的 `dotClass`/`icon`，侧栏行图标按类别区分但不带色）。**坑：Tailwind 只扫描源码字面量**——运行时拼接/替换出的类（如 `"bg-info/10".replace("/10","")` 得到的 `bg-info`）不会生成工具类，需要动态变体时把完整类名写成字面量字段。
 - **图表色板（2026-12-28）：Apple 系统色**。`--chart-1..5` 取 HIG systemBlue/green/teal/orange/purple 换算的 oklch（浅色 `#007AFF/#34C759/#30B0C7/#FF9500/#AF52DE`，深色 `#0A84FF/#30D158/#40C8E0/#FF9F0A/#BF5AF2`，hex 都在 theme.css 注释里）。Apple 语境里红/绿是涨跌/成败语义色，不做普通类别色；单系列图表只用一个主色。配套风格：只留横向虚线网格、柱体小圆角、tooltip 用 ChartTooltipContent。
 - token 定义在 `packages/ui/src/styles/theme.css`（Tailwind v4 `@theme inline` + CSS 变量），支持 `.dark` class 切换深色模式。
+- **color-scheme 与选区**：theme.css 在 `:root`/`.dark` 声明 `color-scheme: light/dark`（原生控件、插入符、拼写检查线随主题）；文本选区 `::selection` 用主色 20%（main.css，`color-mix(in oklab, var(--primary) 20%)`），不要用浏览器默认蓝。
 - **主题切换走外观命令，不要手写 classList.toggle**：`set_appearance`（light/dark/system）持久化在 `userData/appearance.json`，主进程 `appearance.ts` 用 `nativeTheme.themeSource` 解析生效明暗（system 跟随 OS），变化经 `appearance:changed` 广播给所有窗口；renderer 用 `hooks/use-appearance.ts` 订阅并按 effective 切 `.dark`，入口 `main.tsx` 首帧前经 preload `appearanceInitial()`（sendSync）应用初始明暗防闪烁。设置窗口「外观」页提供 WorkBuddy 式三张预览卡（浅色/深色/跟随系统，SVG 插图 + radio）。预览插图用固定色板（浅色预览在深色模式下也保持浅色），属语义 token 规则的豁免项。
 - 圆角体系来自 `--radius`（默认组件用 `rounded-md`），不要自定 `rounded-[3px]` 之类的任意值。
 - 阴影用 token 化的 `shadow-xs` / `shadow-sm`，不自定 box-shadow。
@@ -80,10 +83,12 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - Tailwind 类名扫描范围由 desktop 的 `main.css` 中 `@source` 决定（指向 `packages/ui/src`）；ui 包新增组件后样式不生效时先检查这里。
 - **空状态一律用 shadcn `Empty`**（2026-12-28）：`EmptyMedia variant="icon"` + `EmptyTitle` + `EmptyDescription`，主操作按钮放 `EmptyContent`；容器给 `h-full` / `flex-1` 让组件自带的 flex 居中生效，不要手写灰底占位 `<p>`。
 - **激活加粗用假加粗 `StableBoldText`**（`components/stable-bold-text.tsx`，2026-12-28）：真加粗（font-weight 400→500）时拉丁字符字形会变宽（字体度量使然，任何占位副本只能稳外框、稳不住字形），菜单行会视觉抖动。组件把字重锁死 400、激活时用 0.4px `-webkit-text-stroke` 描粗——度量不变，宽度从构造上稳定；嫌粗细不合适调组件里的 0.4。一级导航与二级侧栏任务行已应用。
+- **快捷键展示一律用 shadcn `Kbd`，组合键用 `KbdGroup` 逐键拆分**（2026-12-30）：应用内统一走 `ShortcutKbd`（`renderer/src/components/shortcut-kbd.tsx`），传 Electron accelerator 原文（如 `CmdOrCtrl+N`），由 `shared/shortcuts.ts` 的 `acceleratorParts()` 拆成修饰键符号 + 主键，中间以 `+` 连接——不要手写 `<kbd>`、不要预格式化成 "⌘N" 单串。tooltip 里（如收起侧边栏）、命令面板右侧都走它；tooltip 深底的适配样式 Kbd 已内建（`in-data-[slot=tooltip-content]:bg-background/20`）。
 - **Dialog/AlertDialog 宽度覆盖的坑**：组件内部宽度类可能带变体前缀（AlertDialog 是 `data-[size=default]:sm:max-w-sm`），tailwind-merge 不认为它与 `max-w-xl` 冲突，变体规则会胜出——**AlertDialog 覆盖必须用 important（`max-w-xl!`）**；Dialog 是普通 `sm:max-w-sm`，`sm:max-w-2xl` 直接合并覆盖。
 - **ContextMenu 行内右键菜单**：列表行的次级操作（执行/删除等）放右键菜单而非常驻按钮堆；菜单项 `text-xs` 对齐侧栏行字号，破坏性项用 `variant="destructive"`，删除一律先 AlertDialog 确认。
 - **react-resizable-panels v4（shadcn Resizable）三个坑**（2026-12-28）：① 属性叫 `orientation`（不是 v3 的 `direction`）；② 尺寸约束**数字=像素、字符串=百分比**（`minSize="30"` 是 30%）；③ 手柄命中区要覆盖组件内的 `aria-[orientation=horizontal]:h-px`——普通 `h-1.5` 优先级不够，要写 `aria-[orientation=horizontal]:h-1.5`。数据表页数据 tab 的长值查看面板即此实现（表格 minSize 30% + 面板 default 25%/10–70%，拖拽调整高度；后续同页新增面板往同一 `PanelGroup` 加）。
 - **与 Card 并列切换的 CodeBlock 描边要对齐 Card**：Card 是 `ring-1 ring-foreground/10 rounded-xl`（ring 不占布局），CodeBlock 默认 `border border-input rounded-lg`（真实 1px、占布局）——同位置页签切换会 1px 错位；给 CodeBlock 实例加 `border-0 ring-1 ring-foreground/10 rounded-xl` 对齐（见任务详情页任务脚本页签），不要反向改 ui 包的 Card。
+- **数据表密度与键盘导航**（2026-12-30）：数据密集表（执行记录等）用 `Table density="compact"`（ui 包新增 prop，行高约 34px，macOS 数据表惯例）；可交互行列表挂方向键导航——容器上加 `onKeyDown={handleListKeyDown}`（`hooks/use-list-keyboard.ts`，↑/↓/Home/End 移动焦点、输入框焦点时不拦截），表格行用 roving tabindex（参照任务执行记录表：↑/↓ 移动、Enter 打开）。应用级快捷键（⌘N/⌘F/⌘K/⌘,）统一走主进程应用菜单 + `src/shared/shortcuts.ts` 映射 + `app:shortcut` IPC，不要 renderer 各自 bind；命令面板（`components/command-palette.tsx`，基于 shadcn `Command`/cmdk，ui 包 `command.tsx`——`CommandDialog` 已包 cmdk 根节点，Item 必须在 Context 内）是新入口的挂载点。
 
 ## 6. 文件与命名
 
@@ -118,17 +123,59 @@ WorkBuddy（本机 /Applications/WorkBuddy.app，Electron 45）的方案已反�
 - **sidebar 顶部为两行**（此前"单行"的推断是错的）：
   - **行1（56px titlebar）**：图标按钮组**右对齐**（32×32、圆角 8px、间距 4px、右边距 10px），红绿灯区留空拖拽。WorkBuddy 三个按钮（收起/搜索/筛选）x=140/176/228；HoldWell 仅收起按钮，x≈213（同右缘）。
   - **行2（y=64 起）**：应用名 **14px/700、黑 90%**（x=24），**版本号 10px/400、黑 50% 紧贴名称正下方**（y=84），左内边距 24px。名称行右侧是"发现应用"下拉（HoldWell 暂无对应功能，未实现）。
-- **内容区展开态没有 header bar**：页面内容直接开始（WorkBuddy 首页如此）；仅在 sidebar 收起后出现主顶栏，且**只包含展开按钮**（不显示应用名），按钮左缘 = `calc(var(--mac-safe) + 16px)`（红绿灯右缘再留 16px+ 间距）。HoldWell：展开态渲染透明 56px 拖拽带，收起态渲染 header。
+- **内容区展开态只渲染拖拽带，不渲染 header 内容**：页面内容直接开始（WorkBuddy 首页如此）；仅在 sidebar 收起后出现主顶栏，且**只包含展开按钮**（不显示应用名），按钮左缘 = `calc(var(--mac-safe) + 16px)`（红绿灯右缘再留 16px+ 间距）。HoldWell：展开态渲染 56px 拖拽带（底部 `border-b` 分隔线），收起态渲染 header。
 - **收起/展开按钮**：两处统一 lucide `SquarePaddingLeft` 图标；ghost + iconOnly。**只有收起按钮有 tooltip**（bottom + 快捷键提示 ⌘B）；展开按钮无 tooltip。`TooltipProvider` 全局 `delay=400`——hover 停留 400ms 才弹出，避免扫过即弹；新加 tooltip 一律走 Provider 延迟，不要单独设置。WorkBuddy 收起态把 actions 集群经 portal 移入主顶栏（`data-titlebar-entry="expand"`），另有 hover-peek 变体（未实现）；其图标是自绘 16px 实心面板 glyph（`SidebarToggleGlyph`），HoldWell 保持 lucide 体系。
 - **收起动效**：`width` 收敛 + 右侧裁切（0.3s + standard easing），内容不滑过红绿灯。**教训：宽度过渡和内容钉位（`sidebar-inner` 绝对定位 + 定宽）必须是双向常驻规则，不能挂在收起态选择器上**——否则展开瞬间规则失效、内容回流重排，右对齐的图标会从红绿灯底下滑出来。配套：收起态隐藏 SidebarRail、切换时复位容器 scrollLeft（否则残留滚动会让内容左移越过红绿灯）。
+- **内容区 header 标题不滑过红绿灯**（2026-12-30）：收起态 header 的展开按钮（`SidebarTrigger`）与二级 sidebar 标题左侧的同款按钮**常驻挂载**，展开态用 `w-0 opacity-0`（`transition-[width,opacity]`，与 sidebar 宽度同曲线）收窄淡出、`tabIndex={-1}` 退出焦点序——不要按状态卸载按钮：按钮瞬时消失会让标题先左跳（失去占位）再右滑，观感上从红绿灯下方钻出。header 自身 `pl-[calc(var(--mac-safe)+16px)] ↔ pl-4` 的 padding-left 过渡与 sidebar 宽度同曲线同步，标题全程单调右移（实测 rAF/定时采样 x 从 135 单调到 280，最低 135 > mac-safe 79）。
 - **动效 token**：duration 档位 instant .1s / fast .15s / base .2s / gentle .3s / slow .4s，easing standard(=ease-in-out)/emphasized/decelerate——后续做动效时按此档位用 Tailwind 的 duration-_/ease-_。
 - **层级**：topbar z-index 101，浮层 portal 在其上；HoldWell shadcn 体系 z-50 起步，保持。
 
-## 8. 滚动条（2026-12-29）
+## 8. 滚动条（2026-12-29，2026-12-30 修订）
 
 目标是**滚动条零占宽**：内容从不溢出变为溢出时容器宽度不变（占宽滚动条会让内容瞬间变窄、布局抖动）。
 
 - **走 Chromium overlay 滚动条，主进程强制开启**：`main/index.ts` 里 `app.commandLine.appendSwitch('enable-features', 'OverlayScrollbar:mode/overlay')`。特性在 macOS 默认开启，但 `mode` 默认 `device`（跟随系统设置）——用户系统设了「始终显示滚动条」（`AppleShowScrollBars=Always`）时是 classic、实测占 15px 槽宽；`mode/overlay` 强制 overlay（Chromium `ui/native_theme/features/native_theme_features.cc`），零占宽、滚动时浮现、自动隐藏、颜色随主题明暗（`nativeTheme.themeSource` 映射 `prefers-color-scheme`，切主题已走 `set_appearance`，无坑）。所有平台生效；改此开关需重启应用（electron-vite 不会热重启主进程）。
-- **renderer 禁止 CSS 样式化滚动条**：`scrollbar-width`/`scrollbar-color` 非 `auto`（含 `::-webkit-scrollbar` 定尺寸）会让 Chromium 强制 classic 渲染、固定占据布局宽度（thin 与 auto 一样占 11px，并不变窄），抖动回潮。2026-12 曾用全局 `* { scrollbar-width: thin; scrollbar-color: … }` 弱化滚动条，实测导致抖动，已删除。
-- **三种用法**：普通容器什么都不写（原生 overlay）；要隐藏滚动条的容器加 `no-scrollbar`（main.css 的 `@utility`，`scrollbar-width: none`——此前 sidebar 用过同名类但从未定义，属死类）；要常驻可见/自定义样式的滚动容器用 `ScrollArea`（Base UI，viewport 已隐藏原生滚动条、自定义滚动条 `position: absolute` 真 overlay，不受全局约定影响）。
-- **验证方式**：CDP 连 dev 应用（9223），对 `overflow: scroll` 探针元素量 `offsetWidth - clientWidth`，应为 0；再向容器注入超长内容对比溢出前后 `clientWidth` 应不变。
+- **renderer 统一样式：只用标准 `scrollbar-color` / `scrollbar-width`，禁用 `::-webkit-scrollbar`**：`main.css` 的 `@layer base` 全局 `* { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent }`。2026-12-30 复测：在 `OverlayScrollbar:mode/overlay` 下两者不触发 classic，overlay 探针 `offsetWidth - clientWidth` 仍为 0、溢出前后宽度稳定（早先"非 auto 即 classic"的结论只在未强制 overlay 时成立）；`::-webkit-scrollbar` 定尺寸仍会强制 classic（实测占 8px），继续禁用。滑块颜色 token 定义在 `theme.css`：`--scrollbar-thumb` 浅色 `oklch(0 0 0 / 18%)`、深色 `oklch(1 0 0 / 20%)`；`ScrollArea` 的 thumb 用同一个 `bg-scrollbar-thumb`，轨道 padding 1.5px 使 thumb 7px 与原生 thin（实测 7px）一致。
+- **三种用法**：普通容器什么都不写（全局规则自动统一成浅色半透明 thin overlay）；要隐藏滚动条的容器加 `no-scrollbar`（main.css 的 `@utility`，`scrollbar-width: none`——utilities 层优先于 base 的 `*` 规则）；要常驻可见/自定义样式的滚动容器用 `ScrollArea`（Base UI，viewport 已隐藏原生滚动条、自定义滚动条 `position: absolute` 真 overlay，thumb 与原生共用 `--scrollbar-thumb` token）。
+- **验证方式**：CDP 连 dev 应用（9223），对 `overflow: scroll` 探针元素量 `offsetWidth - clientWidth`，应为 0；再向容器注入超长内容对比溢出前后 `clientWidth` 应不变；另核对探针 `getComputedStyle().scrollbarColor` 解析到 `--scrollbar-thumb`。
+
+## 9. macOS 桌面设计惯例对照（2026-12-30）
+
+对照基线：Apple HIG（macOS）+ 一线 Mac 应用通用做法（Finder / Notes / Things / Linear / Raycast / WorkBuddy）。现状依据：dev 应用 CDP 截图与 DOM 量测 + 主进程代码走查。**本节差距（§9.2）已于 2026-12-30 全部落地**，表中记录各项的实现位置；§9.3 列出有意偏离，不照搬。
+
+### 9.1 已对齐
+
+- **窗口**：`titleBarStyle: 'hidden'` 保留红绿灯、`trafficLightPosition {16,21}` 在 56px 顶栏垂直居中；拖拽区只在顶栏、交互控件统一 `app-no-drag`、让位全从 `--mac-safe` 推导（§1）。
+- **侧栏**：行高 32px / 圆角 8px / 字号 14px（实测）、图标 16px 线性；收起**按钮** tooltip 带 ⌘B 提示，⌘B 切换由 shadcn SidebarProvider 提供。
+- **字体**：`-apple-system` + PingFang SC 中文优先、全局 antialiased；数字列 `tabular-nums` / 等宽（§4）。
+- **明暗**：token 化明暗两套 + `nativeTheme.themeSource` 与系统同步、首帧前同步主题防闪烁、提供「跟随系统」（§3）。
+- **滚动条**：overlay 零占宽 + 浅色半透明 thin，深浅两色统一（§8）。
+- **控件**：按钮/输入 32px 高、8px 圆角（实测）；hover/active/disabled 齐全；键盘焦点走 `focus-visible` 环。
+- **对话框**：销毁性操作前 AlertDialog 确认；按钮「取消左 / 确认右」；Esc 关闭、Enter 确认（Base UI）。
+- **上下文菜单**：列表行、文件树、预览文本已有右键菜单（预览文本菜单带 ⌘C/⌘A 提示）。
+- **系统集成**：菜单栏 template 图标随深浅色反色 + 托盘菜单；Dock 图标（dev 兜底）；点 Dock 图标唤回窗口（`app.activate`）；外链 `shell.openExternal`；打开文件夹/在 Finder 中显示走系统对话框与 `shell.showItemInFolder`。
+- **标准编辑键**：Electron 默认应用菜单自带 Edit roles，输入框内 ⌘C/V/X/Z/A 可用（定制菜单时须保留）。
+
+### 9.2 差距与落地（2026-12-30 全部完成）
+
+| 维度          | 落地实现（2026-12-30）                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 应用菜单（P0）  | `main/menu.ts` 中文菜单（App/文件/编辑/显示/窗口/帮助），role 保留标准快捷键（⌘C/V/X/Z/A、⌘W、⌘M、⌃⌘F…）；「设置… ⌘,」的 accelerator 取自 `open_settings_window` 命令的 `shortcut` 字段（electron-kit `CommandDefinition` 新增可选 `shortcut`，`list_commands` 一并输出）；`app.setAboutPanelOptions` 配置关于面板；显示菜单含外观单选（随 `onAppearanceChange` 刷新勾选）、搜索/命令面板入口、dev 才有重新加载与开发者工具 |
+| 文本右键菜单（P0） | `main/context-menu.ts` 给每个窗口挂 `webContents.on('context-menu')`：可编辑字段弹撤销/重做/剪切/复制/粘贴/全选，只读选区弹复制/全选；lab 预览的自定义 TextContextMenu 已删除（原生接管），行/文件树的自定义菜单不受影响；**新文本场景不要再自建复制菜单**，除非要在非选区放业务动作                                                          |
+| 窗口状态（P0）  | `main/window-state.ts`：main / settings 两窗口把 normal bounds + 最大化持久化到 `userData/window-state.json`（写入节流 300ms、close 时落盘、`getNormalBounds` 防止最大化覆盖正常尺寸），恢复前校验窗口仍在可见显示器 workArea 内（外接屏拔掉不落屏外），最小尺寸保持 960×640 / 768×480                                                                                     |
+| 系统通知 / Dock（P1） | `tasks.ts` 暴露 `setRunFinishedListener`；`index.ts` 在主窗口未聚焦时：任务完成/失败发系统 Notification（点击唤回主窗口并广播 `app:navigate` → 数据源 → 任务详情），失败累计 `app.dock.setBadge`，主窗口 focus 即清零；cancelled/interrupted 不通知                                                                                                       |
+| color-scheme（P1） | theme.css：`:root { color-scheme: light }`、`.dark { color-scheme: dark }`，原生控件/插入符/拼写检查线随主题                                                                                                                                                                                                            |
+| 系统强调色（P1）  | 采用方案 b：保留中性黑品牌色；文本选区 `::selection` 用 `color-mix(in oklab, var(--primary) 20%)`（main.css），随明暗主题。不读系统强调色（记录为选择）                                                                                                                                                                              |
+| 数据密度 / 键盘（P1） | ui `Table` 新增 `density="compact"`（th h-9 / td py-1.5，实测行高 34px），任务执行记录表已应用；表格行 roving tabindex（↑/↓/Home/End 移动、Enter 打开）；列表方向键导航统一用 `hooks/use-list-keyboard.ts`，挂载点：MainLayout 的 SidebarContent（主/设置窗口 sidebar）、数据源二级 nav、lab 文件树——新列表容器照挂即可，输入框焦点时不拦截按键                                                              |
+| 动效降级（P2）   | main.css 全局 `@media (prefers-reduced-motion: reduce)` 把动画/过渡收敛到 0.01ms（run-breathe/log-line-in 保留各自的静态退化）                                                                                                                                                                                                |
+| 侧栏材质（P2）   | 主窗口纯色：不开 vibrancy，`backgroundColor: '#ffffff'`，一级侧栏 `bg-sidebar` 不透明（vibrancy 毛玻璃试过，透出壁纸观感偏深，2026-12-30 回退）；设置窗口同为纯色灰底                                                                                      |
+| Dock / 关于（P2） | `app.dock.setMenu`：显示主窗口 / 新建数据任务 / 设置…；关于面板并入 P0 菜单条目                                                                                                                                                                                                                                                |
+| 快捷入口（P2）   | 共享映射唯一来源 `src/shared/shortcuts.ts`（`APP_SHORTCUTS` + `formatAccelerator`）；⌘N 新建数据任务（文件菜单 → `app:shortcut` IPC → 数据源工作区打开提示词对话框）；⌘F 聚焦当前窗口的 `[data-search-input]`（无搜索框回退命令面板）；⌘K 命令面板（`components/command-palette.tsx`：导航/新建/外观/设置/打开任务，↑↓+Enter，renderer keydown 兜底 accelerator）——**新应用级快捷键一律加在 APP_SHORTCUTS 或命令 `shortcut` 字段，不要 renderer 单独 bind** |
+
+### 9.3 有意偏离（保持现状，记录理由）
+
+- **正文 14px**（HIG 系统正文 13pt）：对齐 WorkBuddy 与 shadcn 档位，中文 14px 更清晰（§4）。
+- **圆角 10px 体系**（macOS 小控件 6px）：shadcn 设计语言全站统一（§3）。
+- **确认对话框用中心 Dialog 而非 window sheet**：与 Linear / Raycast 一致；本应用无文档概念，单窗口工具型，sheet 收益低。
+- **红点关窗 = 隐藏到托盘（不退出）**：常驻菜单栏 + MCP 后台服务的产品前提；点 Dock 图标/托盘可唤回，⌘Q 才退出（§1、主进程 `close` 拦截）。
+- **下拉/选择用 Base UI 自定义弹层而非原生 NSMenu**：主题一致性与跨平台优先，Base UI 保证键盘可达。

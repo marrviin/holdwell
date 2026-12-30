@@ -1,7 +1,9 @@
 /**
  * 实验室：用户自选的实验项目（系统文件夹）集合。
  * 目录经原生对话框选择（macOS 对话框内可直接新建），每个目录即一个"项目"，
- * 持久化 ~/.holdwell/lab.json：{ projects: [{id,name,dir}], activeId }，
+ * 持久化 ~/.holdwell/lab.json：{ projects: [{id,name,dir}], activeId, starred: {projectId: [相对路径]} }，
+ * 另为每个项目维护专属数据目录 ~/.holdwell/lab/<项目名>/（目录名分配后随
+ * lab.json 持久化，冲突回退 <名>-<id>；恒存在，存该项目相关的应用生成内容）。
  * 旧的单目录格式 { dir } 在加载时自动迁移；文件树按目录懒加载列出。
  * 所有路径操作限制在激活项目（或指定项目）目录内，防越界读取。
  */
@@ -12,14 +14,111 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { BrowserWindow, dialog, shell } from "electron";
 
 const FILE_PATH = join(homedir(), ".holdwell", "lab.json");
+
+/** 项目专属数据目录根：每个项目一个子目录，目录名取项目名（分配后持久化） */
+const DATA_ROOT = join(homedir(), ".holdwell", "lab");
+
+/** 确保数据目录存在（幂等），返回路径 */
+function ensureDataDir(dir: string): string {
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** 项目名 → 可作文件名的目录名（剔除 / \ : 等；清完为空回退空串） */
+function sanitizeDirName(name: string): string {
+  const s = name.replace(/[/\\:]/g, "-").trim();
+  return s === "" || s === "." || s === ".." ? "" : s;
+}
+
+/** 目录是否已有真实内容（仅系统垃圾文件如 .DS_Store 视为空） */
+function dirHasContent(dir: string): boolean {
+  try {
+    return readdirSync(dir).some((e) => e !== ".DS_Store" && e !== ".localized");
+  } catch {
+    return false;
+  }
+}
+
+/** 目录存在但只有垃圾文件时清掉，腾出目录名 */
+function removeIfJunkDir(dir: string): void {
+  if (existsSync(dir) && !dirHasContent(dir)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * 为缺 dataDirName 的项目分配唯一数据目录名：取净化后的项目名；
+ * 已被其他项目占用或磁盘上已有同名目录（非空）时，回退 `<名>-<id>`（仍冲突再加序号）。
+ * 旧版按 id 建的目录（lab/<id>）若存在则整体改名迁移。
+ * 另做正名迁移：数据目录因当时项目名目录非空而回退成 `<名>-<id>`，如今该名
+ * 已腾空（仅剩垃圾文件或不存在）→ 清掉残留目录整体改名回 `<名>`。
+ */
+function allocateDataDirNames(state: LabStore): boolean {
+  let changed = false;
+  const claimed = new Set(
+    state.projects
+      .map((p) => p.dataDirName)
+      .filter((n): n is string => typeof n === "string" && n !== ""),
+  );
+  // 正名迁移：`<名>-<id>`（或带序号）→ `<名>`，前提是 `<名>` 没有真实内容
+  for (const p of state.projects) {
+    if (!p.dataDirName) continue;
+    const base = sanitizeDirName(p.name);
+    if (!base || p.dataDirName === base) continue;
+    if (!p.dataDirName.startsWith(`${base}-`)) continue;
+    const preferred = join(DATA_ROOT, base);
+    if (dirHasContent(preferred)) continue;
+    removeIfJunkDir(preferred);
+    renameSync(join(DATA_ROOT, p.dataDirName), preferred);
+    p.dataDirName = base;
+    claimed.delete(`${base}-${p.id}`);
+    claimed.add(base);
+    changed = true;
+  }
+  for (const p of state.projects) {
+    if (p.dataDirName) continue;
+    const base = sanitizeDirName(p.name);
+    let candidate = base || p.id;
+    const taken = (name: string): boolean =>
+      claimed.has(name) || dirHasContent(join(DATA_ROOT, name));
+    if (taken(candidate)) {
+      candidate = `${base || p.id}-${p.id}`;
+      let n = 2;
+      while (taken(candidate)) {
+        candidate = `${base || p.id}-${p.id}-${n}`;
+        n++;
+      }
+    }
+    // 旧版按 id 建的数据目录迁移到项目名目录下（id 与项目名相同则无需动；
+    // 新名已被占用时上面的 candidate 已避开，不会覆盖）
+    const legacy = join(DATA_ROOT, p.id);
+    const target = join(DATA_ROOT, candidate);
+    if (base && candidate !== p.id && existsSync(legacy) && !existsSync(target)) {
+      renameSync(legacy, target);
+    }
+    p.dataDirName = candidate;
+    claimed.add(candidate);
+    changed = true;
+  }
+  return changed;
+}
+
+/** lab.json 持久化结构：项目列表 + 激活项 + 每项目的星标相对路径集合 */
+interface LabStore {
+  projects: LabProject[];
+  activeId: string | null;
+  /** 项目 id → 加星标的相对路径数组 */
+  starred: Record<string, string[]>;
+}
 
 export interface LabEntry {
   name: string;
@@ -29,6 +128,8 @@ export interface LabEntry {
   /** 文件字节大小（目录为 null） */
   size: number | null;
   modifiedAt: string;
+  /** 是否加星标（lab_star_file 维护，按项目持久化） */
+  starred: boolean;
 }
 
 export interface LabProject {
@@ -36,11 +137,15 @@ export interface LabProject {
   /** 项目名（默认取目录名），侧边栏二级菜单展示用 */
   name: string;
   dir: string;
+  /** 项目数据目录名（~/.holdwell/lab/ 下的子目录名，分配后持久化，恒稳定） */
+  dataDirName?: string;
 }
 
 export interface LabProjectInfo extends LabProject {
   /** 目录是否仍存在（false = 被外部删除，需重新添加） */
   exists: boolean;
+  /** 项目专属数据目录（~/.holdwell/lab/<id>/），恒存在；存放该项目相关的应用生成内容 */
+  dataDir: string;
 }
 
 export interface LabFullState {
@@ -60,6 +165,8 @@ export interface LabArtifact {
   group: ArtifactGroup;
   size: number;
   modifiedAt: string;
+  /** 是否加星标（加星的排在最前） */
+  starred: boolean;
 }
 
 const EXT_GROUPS: Record<string, ArtifactGroup> = {
@@ -119,14 +226,33 @@ const SKIP_DIRS = new Set([
 const MAX_DEPTH = 6;
 const MAX_ARTIFACTS = 2000;
 
-function loadRaw(): { projects: LabProject[]; activeId: string | null } {
-  if (!existsSync(FILE_PATH)) return { projects: [], activeId: null };
+function loadRaw(): LabStore {
+  const state = loadRawInner();
+  // 补分配数据目录名（新项目/旧格式文件），有变更即写回，保证分配恒定
+  if (allocateDataDirNames(state)) persist(state);
+  return state;
+}
+
+function loadRawInner(): LabStore {
+  if (!existsSync(FILE_PATH)) {
+    return { projects: [], activeId: null, starred: {} };
+  }
   try {
     const raw = JSON.parse(readFileSync(FILE_PATH, "utf8")) as {
       projects?: unknown;
       activeId?: unknown;
       dir?: unknown;
+      starred?: unknown;
     };
+    const starred: Record<string, string[]> = {};
+    if (typeof raw.starred === "object" && raw.starred !== null) {
+      for (const [id, paths] of Object.entries(raw.starred)) {
+        if (Array.isArray(paths)) {
+          const valid = paths.filter((p): p is string => typeof p === "string");
+          if (valid.length > 0) starred[id] = valid;
+        }
+      }
+    }
     if (Array.isArray(raw.projects)) {
       const projects = raw.projects
         .filter(
@@ -137,13 +263,17 @@ function loadRaw(): { projects: LabProject[]; activeId: string | null } {
             typeof (p as LabProject).name === "string" &&
             typeof (p as LabProject).dir === "string",
         )
-        .map(({ id, name, dir }) => ({ id, name, dir }));
+        .map((p) =>
+          typeof p.dataDirName === "string" && p.dataDirName !== ""
+            ? { id: p.id, name: p.name, dir: p.dir, dataDirName: p.dataDirName }
+            : { id: p.id, name: p.name, dir: p.dir },
+        );
       const activeId =
         typeof raw.activeId === "string" &&
         projects.some((p) => p.id === raw.activeId)
           ? raw.activeId
           : (projects[0]?.id ?? null);
-      return { projects, activeId };
+      return { projects, activeId, starred };
     }
     // 旧格式迁移：单目录 { dir } → 单项目列表（写回新格式）
     if (typeof raw.dir === "string" && raw.dir !== "") {
@@ -152,20 +282,20 @@ function loadRaw(): { projects: LabProject[]; activeId: string | null } {
         name: basename(raw.dir),
         dir: raw.dir,
       };
-      const next = { projects: [project], activeId: project.id };
+      const next = { projects: [project], activeId: project.id, starred };
       persist(next);
       return next;
     }
-    return { projects: [], activeId: null };
+    return { projects: [], activeId: null, starred };
   } catch (err) {
     const bak = `${FILE_PATH}.bak-${Date.now()}`;
     renameSync(FILE_PATH, bak);
     console.warn(`lab.json 解析失败，已备份到 ${bak}`, err);
-    return { projects: [], activeId: null };
+    return { projects: [], activeId: null, starred: {} };
   }
 }
 
-function persist(state: { projects: LabProject[]; activeId: string | null }): void {
+function persist(state: LabStore): void {
   mkdirSync(join(homedir(), ".holdwell"), { recursive: true });
   const tmp = `${FILE_PATH}.tmp`;
   writeFileSync(tmp, JSON.stringify(state, null, 2) + "\n");
@@ -173,7 +303,12 @@ function persist(state: { projects: LabProject[]; activeId: string | null }): vo
 }
 
 function withExists(projects: LabProject[]): LabProjectInfo[] {
-  return projects.map((p) => ({ ...p, exists: existsSync(p.dir) }));
+  // 顺带确保每个项目的数据目录存在（幂等，兜住旧项目/外部删目录的情况）
+  return projects.map((p) => ({
+    ...p,
+    exists: existsSync(p.dir),
+    dataDir: ensureDataDir(join(DATA_ROOT, p.dataDirName ?? p.id)),
+  }));
 }
 
 export function getLabState(): LabFullState {
@@ -200,6 +335,7 @@ export async function pickLabDir(): Promise<LabFullState> {
     const project: LabProject = { id: randomUUID(), name: basename(dir), dir };
     state.projects.push(project);
     state.activeId = project.id;
+    allocateDataDirNames(state);
   }
   persist(state);
   return getLabState();
@@ -216,8 +352,8 @@ export function setLabActive(id: string): LabFullState {
   return getLabState();
 }
 
-/** 解析路径类命令作用的项目根目录：projectId 缺省时取激活项目（协议 handler 亦用） */
-export function resolveRoot(projectId?: string): string {
+/** 解析路径类命令作用的项目与根目录：projectId 缺省时取激活项目 */
+function resolveProject(projectId?: string): { project: LabProject; root: string } {
   const { projects, activeId } = loadRaw();
   const project = projectId
     ? projects.find((p) => p.id === projectId)
@@ -233,15 +369,21 @@ export function resolveRoot(projectId?: string): string {
   if (!existsSync(root)) {
     throw new Error(`实验项目目录不存在: ${root}`);
   }
-  return root;
+  return { project, root };
 }
 
-/** 列出项目目录（或其相对子目录）下的条目：目录在前、名称排序，跳过 .DS_Store */
+/** 解析路径类命令作用的项目根目录（协议 handler 亦用） */
+export function resolveRoot(projectId?: string): string {
+  return resolveProject(projectId).root;
+}
+
+/** 列出项目目录（或其相对子目录）下的条目：目录在前，同类中加星在前、名称排序，跳过 .DS_Store */
 export function listLabDir(
   relPath: string,
   projectId?: string,
 ): { entries: LabEntry[] } {
-  const root = resolveRoot(projectId);
+  const { project, root } = resolveProject(projectId);
+  const starredSet = new Set(loadRaw().starred[project.id] ?? []);
   const abs = relPath === "" ? root : resolve(root, relPath);
   // 越界防护：解析后的绝对路径必须仍在工作区内（resolve 已消化 ../ 等写法）
   if (abs !== root && !abs.startsWith(root + sep)) {
@@ -267,6 +409,7 @@ export function listLabDir(
         kind: st.isDirectory() ? "dir" : "file",
         size: st.isDirectory() ? null : st.size,
         modifiedAt: st.mtime.toISOString(),
+        starred: starredSet.has(rel),
       });
     } catch {
       // 失效符号链接/无权限条目：跳过，不让单条坏项拖垮整列
@@ -274,6 +417,7 @@ export function listLabDir(
   }
   entries.sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === "dir" ? -1 : 1;
+    if (a.starred !== b.starred) return a.starred ? -1 : 1;
     return a.name.localeCompare(b.name, "zh-Hans-CN");
   });
   return { entries };
@@ -320,22 +464,193 @@ function walkArtifacts(
         group,
         size: st.size,
         modifiedAt: st.mtime.toISOString(),
+        starred: false,
       });
     }
   }
 }
 
-/** 按类型列出项目全部产物，按修改时间倒序（最近在前） */
+/** 按类型列出项目全部产物：加星的排在最前，其余按修改时间倒序（最近在前） */
 export function listLabArtifacts(projectId?: string): {
   artifacts: LabArtifact[];
   truncated: boolean;
 } {
-  const root = resolveRoot(projectId);
+  const { project, root } = resolveProject(projectId);
+  const starredSet = new Set(loadRaw().starred[project.id] ?? []);
   const out: LabArtifact[] = [];
   const state = { truncated: false };
   walkArtifacts(root, "", 0, out, state);
-  out.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+  for (const a of out) a.starred = starredSet.has(a.path);
+  out.sort((a, b) => {
+    if (a.starred !== b.starred) return a.starred ? -1 : 1;
+    return b.modifiedAt.localeCompare(a.modifiedAt);
+  });
   return { artifacts: out, truncated: state.truncated };
+}
+
+/** 切换（或强制设置 starred）文件/目录的星标：按项目持久化到 lab.json，
+ *  lab_list_dir / lab_list_artifacts 返回条目带 starred 字段且加星的排在前面 */
+export function toggleLabStar(
+  relPath: string,
+  starred?: boolean,
+  projectId?: string,
+): { path: string; starred: boolean } {
+  if (relPath === "") throw new Error("不能对项目根目录加星标");
+  const { project, root } = resolveProject(projectId);
+  const abs = resolve(root, relPath);
+  if (abs !== root && !abs.startsWith(root + sep)) {
+    throw new Error("路径越出实验工作区目录");
+  }
+  if (!existsSync(abs)) throw new Error(`文件不存在: ${relPath}`);
+
+  const state = loadRaw();
+  const set = new Set(state.starred[project.id] ?? []);
+  const next = starred ?? !set.has(relPath);
+  if (next) set.add(relPath);
+  else set.delete(relPath);
+  if (set.size > 0) state.starred[project.id] = [...set];
+  else delete state.starred[project.id];
+  persist(state);
+  return { path: relPath, starred: next };
+}
+
+// ---- 实验日志：按项目存于项目数据目录（logs.json 索引 + logs/<日志id>/log.md 正文） ----
+// 每篇日志一个独立文件夹（logs/<日志id>/），markdown 与其引用的图片等资源同目录存放
+
+export interface LabLogMeta {
+  id: string;
+  title: string;
+  /** 实验日期 YYYY-MM-DD（同一实验日可多篇） */
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function logIndexPath(projectId?: string): string {
+  const { project } = resolveProject(projectId);
+  const dataDir = ensureDataDir(join(DATA_ROOT, project.dataDirName ?? project.id));
+  return join(dataDir, "logs.json");
+}
+
+function loadLogIndex(indexPath: string): LabLogMeta[] {
+  if (!existsSync(indexPath)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(indexPath, "utf8")) as { logs?: unknown };
+    if (!Array.isArray(raw.logs)) return [];
+    return raw.logs.filter(
+      (l): l is LabLogMeta =>
+        typeof l === "object" &&
+        l !== null &&
+        typeof (l as LabLogMeta).id === "string" &&
+        typeof (l as LabLogMeta).title === "string",
+    );
+  } catch {
+    return []; // 索引损坏按空处理：正文文件仍在，重写日志即恢复
+  }
+}
+
+function saveLogIndex(indexPath: string, logs: LabLogMeta[]): void {
+  const tmp = `${indexPath}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ logs }, null, 2) + "\n");
+  renameSync(tmp, indexPath);
+}
+
+/** 日志排序：实验日期倒序，同日按更新时间倒序（最近在前） */
+function sortLogs(logs: LabLogMeta[]): LabLogMeta[] {
+  return logs.sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+}
+
+/** 本地时区今天，YYYY-MM-DD */
+function todayLocal(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function listLabLogs(projectId?: string): { logs: LabLogMeta[] } {
+  return { logs: sortLogs(loadLogIndex(logIndexPath(projectId))) };
+}
+
+/** 数据目录下 logs 根目录 */
+function logsRootDir(dataDir: string): string {
+  return join(dataDir, "logs");
+}
+
+/** 某篇日志的资源目录（正文 log.md 与图片等同目录）；旧扁平 <id>.md 布局自动迁入 */
+function logAssetDir(dataDir: string, logId: string): string {
+  const dir = join(logsRootDir(dataDir), logId);
+  const flat = join(logsRootDir(dataDir), `${logId}.md`);
+  if (existsSync(flat) && !existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+    renameSync(flat, join(dir, "log.md"));
+  }
+  return dir;
+}
+
+/** 解析某篇日志的资源目录绝对路径（供文件服务给日志正文引用的图片等）；
+ *  logId 必须存在于该项目日志索引，防路径注入 */
+export function resolveLogAssetDir(projectId: string, logId: string): string {
+  const { project } = resolveProject(projectId);
+  const dataDir = ensureDataDir(join(DATA_ROOT, project.dataDirName ?? project.id));
+  if (!loadLogIndex(join(dataDir, "logs.json")).some((l) => l.id === logId)) {
+    throw new Error(`实验日志不存在: ${logId}`);
+  }
+  return ensureDataDir(logAssetDir(dataDir, logId));
+}
+
+export function readLabLog(
+  logId: string,
+  projectId?: string,
+): { log: LabLogMeta; content: string } {
+  const indexPath = logIndexPath(projectId);
+  const log = loadLogIndex(indexPath).find((l) => l.id === logId);
+  if (!log) {
+    throw new Error(`实验日志不存在: ${logId}（用 lab_list_logs 查看日志列表）`);
+  }
+  const bodyPath = join(logAssetDir(dirname(indexPath), log.id), "log.md");
+  const content = existsSync(bodyPath) ? readFileSync(bodyPath, "utf8") : "";
+  return { log, content };
+}
+
+/** 创建（logId 缺省）或更新实验日志：正文为 markdown，按项目持久化；
+ *  agent 汇总当日改动与产物后调用，同一实验日已有日志时传其 logId 更新 */
+export function writeLabLog(
+  input: { title: string; content: string; date?: string; logId?: string },
+  projectId?: string,
+): { log: LabLogMeta } {
+  const indexPath = logIndexPath(projectId);
+  const logs = loadLogIndex(indexPath);
+  const now = new Date().toISOString();
+  const date = input.date ?? todayLocal();
+  let meta: LabLogMeta;
+  if (input.logId) {
+    const existing = logs.find((l) => l.id === input.logId);
+    if (!existing) {
+      throw new Error(`实验日志不存在: ${input.logId}（用 lab_list_logs 查看）`);
+    }
+    existing.title = input.title;
+    existing.date = date;
+    existing.updatedAt = now;
+    meta = existing;
+  } else {
+    meta = {
+      id: randomUUID(),
+      title: input.title,
+      date,
+      createdAt: now,
+      updatedAt: now,
+    };
+    logs.push(meta);
+  }
+  const assetDir = ensureDataDir(
+    logAssetDir(dirname(indexPath), meta.id),
+  );
+  writeFileSync(join(assetDir, "log.md"), input.content);
+  saveLogIndex(indexPath, sortLogs(logs));
+  return { log: meta };
 }
 
 /** 用系统默认应用打开项目内的产物文件（路径限制在项目内、仅限文件） */

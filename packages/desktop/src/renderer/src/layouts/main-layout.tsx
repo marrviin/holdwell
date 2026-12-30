@@ -27,6 +27,8 @@ import {
   TooltipTrigger,
 } from "@holdwell/ui/components/tooltip";
 import { TooltipProvider } from "@holdwell/ui/components/tooltip";
+import { ShortcutKbd } from "../components/shortcut-kbd";
+import { handleListKeyDown } from "@/hooks/use-list-keyboard";
 
 export interface MainLayoutProps {
   /** 应用名，展示在 sidebar 顶部与内容区头 */
@@ -53,7 +55,6 @@ export interface MainLayoutProps {
 // macOS 无边框窗口下红绿灯叠在窗口左上角；快捷键提示文案随平台
 const IS_MAC =
   typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
-const TOGGLE_SHORTCUT = IS_MAC ? "⌘B" : "Ctrl+B";
 
 // ---- 页面级 header 槽位：页面把内容放进顶部 header 的左/右缘 ----
 
@@ -113,12 +114,7 @@ function SidebarCollapseButton() {
       />
       <TooltipContent side="bottom">
         收起侧边栏
-        <kbd
-          data-slot="kbd"
-          className="bg-white/20 px-1 py-0.5 text-[10px] font-medium"
-        >
-          {TOGGLE_SHORTCUT}
-        </kbd>
+        <ShortcutKbd accelerator={IS_MAC ? "CmdOrCtrl+B" : "Ctrl+B"} />
       </TooltipContent>
     </Tooltip>
   );
@@ -159,31 +155,35 @@ function MainLayoutInset({
 
   const header = (() => {
     if (headerMode === "none") return null;
-    if (state === "collapsed") {
+    if (fixedSidebar) {
       return (
-        <header
-          className={`app-drag flex h-14 shrink-0 items-center border-b pr-4 ${headerLeftPad}`}
+        <header className="app-drag flex h-12 shrink-0 items-center border-b border-border pr-2.5">
+          {slots}
+        </header>
+      );
+    }
+    const collapsed = state === "collapsed";
+    return (
+      <header
+        className={`app-drag flex h-14 shrink-0 items-center border-b border-border transition-[padding-left] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${headerLeftPad} ${
+          collapsed ? "pr-4" : "pr-2.5"
+        }`}
+      >
+        {/* 展开按钮常驻挂载，展开态收窄到 0 宽并淡出（与 sidebar 宽度动画同曲线）：
+            若按状态卸载按钮，标题会先左跳（失去按钮占位）再右滑，观感上
+            从红绿灯下方钻出；常驻 + 收窄让标题全程单调右移，不回撤 */}
+        <span
+          className={`shrink-0 overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+            collapsed ? "w-8 opacity-100" : "w-0 opacity-0"
+          }`}
         >
           <SidebarTrigger
             className="app-no-drag"
+            tabIndex={collapsed ? 0 : -1}
             onClick={resetSidebarScroll}
             aria-label="展开侧边栏"
           />
-          {slots}
-        </header>
-      );
-    }
-    if (fixedSidebar) {
-      return (
-        <header className="app-drag flex h-12 shrink-0 items-center pr-2.5">
-          {slots}
-        </header>
-      );
-    }
-    return (
-      <header
-        className={`app-drag flex h-14 shrink-0 items-center pr-2.5 ${headerLeftPad}`}
-      >
+        </span>
         {slots}
       </header>
     );
@@ -270,7 +270,9 @@ export function MainLayout({
               </div>
             </SidebarHeader>
           )}
-          <SidebarContent className="gap-2">{sidebar}</SidebarContent>
+          <SidebarContent className="gap-2" onKeyDown={handleListKeyDown}>
+            {sidebar}
+          </SidebarContent>
           {sidebarFooter !== undefined ? (
             <SidebarFooter>{sidebarFooter}</SidebarFooter>
           ) : null}

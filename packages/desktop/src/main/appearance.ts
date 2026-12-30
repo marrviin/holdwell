@@ -23,6 +23,13 @@ const THEMES: ThemeMode[] = ['light', 'dark', 'system']
 
 let theme: ThemeMode = 'system'
 let lastBroadcast = ''
+const changeListeners = new Set<(state: AppearanceState) => void>()
+
+/** 外观变化监听（主进程内部用：应用菜单的外观单选项据此刷新勾选态） */
+export function onAppearanceChange(listener: (state: AppearanceState) => void): () => void {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
 
 function settingsPath(): string {
   return join(app.getPath('userData'), 'appearance.json')
@@ -57,6 +64,7 @@ function broadcast(): void {
   const key = `${state.theme}:${state.effective}`
   if (key === lastBroadcast) return
   lastBroadcast = key
+  for (const listener of changeListeners) listener(state)
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send('appearance:changed', state)
   }

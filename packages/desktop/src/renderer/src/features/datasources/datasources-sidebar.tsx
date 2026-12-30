@@ -54,6 +54,7 @@ import { type TaskInfo, TASK_CATEGORY_ICON } from "../tasks/types";
 
 import { cleanDispatchError, dispatch } from "@/lib/dispatch";
 import { StableBoldText } from "@/components/stable-bold-text";
+import { handleListKeyDown } from "@/hooks/use-list-keyboard";
 
 /** 新建入口的提示词模板：复制给已连接 HoldWell 的 agent，由它推荐方案并确认后创建 */
 export const NEW_DB_PROMPT = `请引导我在 HoldWell 中新建一个数据库。我只需要告诉你这个库用来存什么。
@@ -64,7 +65,7 @@ export const NEW_DB_PROMPT = `请引导我在 HoldWell 中新建一个数据库�
 3. 我不满意就直接说，你调整后重新给我确认；
 4. 我确认后执行并汇报：db_create_database 建库 → meta_set_database 写中文名/描述 → db_list_databases 确认成功。`;
 
-const NEW_TASK_PROMPT = `请引导我在 HoldWell 注册一个数据任务。我只需要告诉你这个任务要做什么。
+export const NEW_TASK_PROMPT = `请引导我在 HoldWell 注册一个数据任务。我只需要告诉你这个任务要做什么。
 
 流程：
 1. 我说一句任务要做什么；
@@ -225,10 +226,19 @@ function DatasourcesSidebar({
             state === "collapsed" ? "pl-[calc(var(--mac-safe)+16px)]" : "pl-4"
           } pr-3`}
         >
-          {/* 一级 sidebar 收起后，展开按钮放在二级 sidebar 标题左侧 */}
-          {state === "collapsed" ? (
-            <SidebarTrigger className="app-no-drag" aria-label="展开侧边栏" />
-          ) : null}
+          {/* 一级 sidebar 收起后的展开按钮：常驻挂载、展开态收窄到 0 宽淡出
+              （同曲线），避免标题因按钮瞬时消失先左跳、从红绿灯下方滑出 */}
+          <span
+            className={`shrink-0 overflow-hidden transition-[width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+              state === "collapsed" ? "w-8 opacity-100" : "w-0 opacity-0"
+            }`}
+          >
+            <SidebarTrigger
+              className="app-no-drag"
+              tabIndex={state === "collapsed" ? 0 : -1}
+              aria-label="展开侧边栏"
+            />
+          </span>
           <span className="text-sm font-semibold">数据源</span>
         </header>
         <div className="px-2 pb-1">
@@ -236,6 +246,7 @@ function DatasourcesSidebar({
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <SidebarInput
               placeholder="搜索"
+              data-search-input
               className="border-transparent bg-sidebar-accent pl-8"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -247,7 +258,10 @@ function DatasourcesSidebar({
             <AlertTitle>{actionError}</AlertTitle>
           </Alert>
         ) : null}
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        <nav
+          className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+          onKeyDown={handleListKeyDown}
+        >
           <SidebarGroup className="p-0">
             <SidebarGroupLabel>数据库</SidebarGroupLabel>
             <SidebarMenu>

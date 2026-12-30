@@ -18,6 +18,7 @@ import {
 
 import type { ArtifactGroup, LabArtifact } from "./types";
 import { FileContextMenu } from "./file-context-menu";
+import { StarButton } from "./star-button";
 
 /** 分组展示顺序与文案；空分组不渲染 */
 const GROUPS: {
@@ -65,6 +66,21 @@ export function ArtifactBoard({
     truncated: boolean;
   } | null>(null);
 
+  // 星标切换后本地更新状态并重排（与主进程同口径：加星在前、其余修改时间倒序）
+  const handleStarToggle = (path: string, starred: boolean): void => {
+    setData((prev) => {
+      if (!prev) return prev;
+      const artifacts = prev.artifacts.map((a) =>
+        a.path === path ? { ...a, starred } : a,
+      );
+      artifacts.sort((a, b) => {
+        if (a.starred !== b.starred) return a.starred ? -1 : 1;
+        return b.modifiedAt.localeCompare(a.modifiedAt);
+      });
+      return { ...prev, artifacts };
+    });
+  };
+
   useEffect(() => {
     void window.holdwell
       ?.dispatch("lab_list_artifacts")
@@ -83,10 +99,8 @@ export function ArtifactBoard({
           <EmptyMedia variant="icon">
             <FlaskConicalIcon />
           </EmptyMedia>
-          <EmptyTitle>暂无实验产物</EmptyTitle>
-          <EmptyDescription>
-            往工作区放入 md、html、图片、视频等文件，会按类型展示在这里
-          </EmptyDescription>
+          <EmptyTitle>还没有实验产物</EmptyTitle>
+          <EmptyDescription>该项目下的实验产物会展示在这</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
@@ -100,7 +114,7 @@ export function ArtifactBoard({
   }
 
   return (
-    <div className="h-full overflow-y-auto px-6 pb-6">
+    <div className="h-full overflow-y-auto px-6 pt-3 pb-6">
       {data.truncated ? (
         <p className="mb-3 text-xs text-muted-foreground">
           工作区产物过多，仅展示最近修改的前 {data.artifacts.length} 个
@@ -125,6 +139,7 @@ export function ArtifactBoard({
                   artifact={a}
                   icon={<g.icon />}
                   onOpen={onOpenFile}
+                  onStarToggle={(starred) => handleStarToggle(a.path, starred)}
                 />
               ))}
             </div>
@@ -140,11 +155,13 @@ function ArtifactCard({
   artifact,
   icon,
   onOpen,
+  onStarToggle,
 }: {
   rootDir: string;
   artifact: LabArtifact;
   icon: React.ReactNode;
   onOpen?: (file: { path: string; name: string }) => void;
+  onStarToggle?: (starred: boolean) => void;
 }) {
   return (
     <FileContextMenu
@@ -152,9 +169,11 @@ function ArtifactCard({
       path={artifact.path}
       name={artifact.name}
       kind="file"
+      starred={artifact.starred}
+      onStarToggle={onStarToggle}
       trigger={
         <Card
-          className="cursor-pointer transition-shadow hover:shadow-sm"
+          className="group cursor-pointer transition-shadow hover:shadow-sm"
           onClick={() => onOpen?.({ path: artifact.path, name: artifact.name })}
         >
           <CardContent className="px-3 py-2.5">
@@ -171,6 +190,11 @@ function ArtifactCard({
                   {formatSize(artifact.size)}
                 </div>
               </div>
+              <StarButton
+                path={artifact.path}
+                starred={artifact.starred}
+                onStarToggle={onStarToggle ?? (() => {})}
+              />
             </div>
           </CardContent>
         </Card>

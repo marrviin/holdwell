@@ -129,6 +129,48 @@ interface RunningEntry {
 }
 const running = new Map<string, RunningEntry>();
 
+/** 一次执行结束事件（供应用层做系统通知 / Dock 角标，任务层本身不感知 UI） */
+export interface RunFinishedEvent {
+  taskId: string;
+  taskName: string;
+  runId: number;
+  status: TaskRunStatus;
+  trigger: "manual" | "schedule";
+  err: string | null;
+}
+
+let runFinishedListener: ((event: RunFinishedEvent) => void) | null = null;
+
+/** 注册执行结束监听（主进程 index.ts 用它发系统通知 / 更新 Dock 角标） */
+export function setRunFinishedListener(
+  callback: ((event: RunFinishedEvent) => void) | null,
+): void {
+  runFinishedListener = callback;
+}
+
+function emitRunFinished(runId: number, status: TaskRunStatus, err: string | null): void {
+  if (!runFinishedListener || !db) return;
+  try {
+    const row = db
+      .prepare(
+        `SELECT r.task_id AS task_id, r.trigger AS trigger, t.name AS name
+         FROM task_run r JOIN task t ON t.id = r.task_id WHERE r.id=?`,
+      )
+      .get(runId) as { task_id: string; trigger: "manual" | "schedule"; name: string } | undefined;
+    if (!row) return;
+    runFinishedListener({
+      taskId: row.task_id,
+      taskName: row.name,
+      runId,
+      status,
+      trigger: row.trigger,
+      err,
+    });
+  } catch {
+    // 通知链路失败不影响任务状态落库
+  }
+}
+
 const nowIso = (): string => new Date().toISOString();
 
 function getDb(): DatabaseSync {
@@ -1086,6 +1128,7 @@ function finalize(
     "UPDATE task_run SET status=?, finished_at=?, exit_code=?, err=? WHERE id=?",
   ).run(status, nowIso(), code, err, entry.runId);
   broadcastTasks(true);
+  emitRunFinished(entry.runId, status, err);
 }
 
 export function runTask(
@@ -1146,6 +1189,7 @@ export function runTask(
       )
       .run(nowIso(), `无法启动进程：${String(e)}`, runId);
     broadcastTasks(true);
+    emitRunFinished(runId, "fail", `无法启动进程：${String(e)}`);
     throw e;
   }
   entry.child = child;

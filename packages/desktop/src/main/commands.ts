@@ -60,7 +60,14 @@ import {
   type CardInput,
 } from "./dashboard";
 import { putTemplateDoc } from "./template-protocol";
-import { getLabState, listLabArtifacts, listLabDir, openLabFile, pickLabDir, readLabFile, revealLabFile, setLabActive } from "./lab";
+import {
+  clearMessages,
+  deleteMessage,
+  listMessages,
+  markRead,
+  type ListMessagesOptions,
+} from "./messages";
+import { getLabState, listLabArtifacts, listLabDir, listLabLogs, openLabFile, pickLabDir, readLabFile, readLabLog, revealLabFile, setLabActive, toggleLabStar, writeLabLog } from "./lab";
 import { labFileServerOrigin } from "./lab-file-server";
 
 /**
@@ -106,6 +113,7 @@ export function registerAppCommands(
         name: def.name,
         description: def.description,
         readOnly: def.readOnly === true,
+        shortcut: def.shortcut ?? null,
       })),
   });
 
@@ -145,6 +153,7 @@ export function registerAppCommands(
       section: z.enum(["general", "appearance", "skills", "connectors"]).optional(),
     }),
     readOnly: true,
+    shortcut: "CmdOrCtrl+,",
     handler: (input: unknown) => {
       const { section } = input as { section?: string };
       ctx.openSettingsWindow(section);
@@ -776,7 +785,7 @@ export function registerAppCommands(
   registry.register({
     name: "lab_get_dir",
     description:
-      "[实验室] 获取实验项目列表与当前激活项目：projects 各含 id/name/dir/exists（exists=false 表示目录被外部删除）；activeId 为 null 表示无激活项目（UI 引导添加）；previewOrigin 为本地媒体预览服务的带 token 基址（127.0.0.1，启动期有效，勿外传）。切换用 lab_set_active，添加用 lab_pick_dir",
+      "[实验室] 获取实验项目列表与当前激活项目：projects 各含 id/name/dir/exists（exists=false 表示目录被外部删除）/dataDir（项目专属数据目录 ~/.holdwell/lab/<项目名>/，恒存在，可按项目保存相关内容）；activeId 为 null 表示无激活项目（UI 引导添加）；previewOrigin 为本地媒体预览服务的带 token 基址（127.0.0.1，启动期有效，勿外传）。切换用 lab_set_active，添加用 lab_pick_dir",
     readOnly: true,
     handler: () => ({ ...getLabState(), previewOrigin: labFileServerOrigin() }),
   });
@@ -808,7 +817,7 @@ export function registerAppCommands(
   registry.register({
     name: "lab_list_dir",
     description:
-      "[实验室] 列出实验项目目录（或其子目录 path，相对路径 / 分隔）下的文件与文件夹：名称、相对路径、类型、大小、修改时间；目录在前、按名称排序。默认作用于激活项目（projectId 可指定），未添加项目或 path 越出项目目录报错",
+      "[实验室] 列出实验项目目录（或其子目录 path，相对路径 / 分隔）下的文件与文件夹：名称、相对路径、类型、大小、修改时间、starred 星标；目录在前，同类中加星的在前、其余按名称排序。默认作用于激活项目（projectId 可指定），未添加项目或 path 越出项目目录报错",
     inputSchema: z.object({
       path: z.string().max(1024).default(""),
       projectId: z.string().max(64).optional(),
@@ -823,7 +832,7 @@ export function registerAppCommands(
   registry.register({
     name: "lab_list_artifacts",
     description:
-      "[实验室] 递归扫描实验项目收集产物文件（按扩展名分类：markdown/html/image/video），返回名称/相对路径/类型分组/大小/修改时间，按修改时间倒序。跳过隐藏项与 node_modules 等噪音目录，深度 6、上限 2000 个（truncated 标记截断）。默认作用于激活项目（projectId 可指定），未添加项目报错",
+      "[实验室] 递归扫描实验项目收集产物文件（按扩展名分类：markdown/html/image/video），返回名称/相对路径/类型分组/大小/修改时间/starred 星标；加星的排在最前，其余按修改时间倒序。跳过隐藏项与 node_modules 等噪音目录，深度 6、上限 2000 个（truncated 标记截断）。默认作用于激活项目（projectId 可指定），未添加项目报错",
     inputSchema: z.object({ projectId: z.string().max(64).optional() }),
     readOnly: true,
     handler: (input: unknown) => {
@@ -874,6 +883,83 @@ export function registerAppCommands(
     handler: (input: unknown) => {
       const { path, projectId } = input as { path: string; projectId?: string };
       return revealLabFile(path, projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_star_file",
+    description:
+      "[实验室] 给实验项目内的文件/目录加星标或取消星标（path 相对路径，越界或不存在报错；starred 缺省为切换）。星标按项目持久化，lab_list_dir / lab_list_artifacts 返回条目带 starred 字段且加星的排在前面",
+    inputSchema: z.object({
+      path: z.string().min(1).max(1024),
+      starred: z.boolean().optional(),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { path, starred, projectId } = input as {
+        path: string;
+        starred?: boolean;
+        projectId?: string;
+      };
+      return toggleLabStar(path, starred, projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_write_log",
+    description:
+      "[实验室] 记录/更新一篇实验日志（markdown 正文），按项目持久化到项目数据目录。典型用法：完成一轮实验/任务后，把当天的改动内容、运行的任务、生成的产物等总结成一篇结构化日志（做了什么/结果如何/产物路径/下一步）；同一实验日已有日志时先 lab_list_logs 找到它传 logId 更新，否则新建。date 为实验日期 YYYY-MM-DD（缺省今天），logId 传已存在的日志 id 即更新其标题/日期/正文",
+    inputSchema: z.object({
+      title: z.string().min(1).max(200),
+      content: z.string().min(1).max(500_000),
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+      logId: z.string().max(64).optional(),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { title, content, date, logId, projectId } = input as {
+        title: string;
+        content: string;
+        date?: string;
+        logId?: string;
+        projectId?: string;
+      };
+      return writeLabLog({ title, content, date, logId }, projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_list_logs",
+    description:
+      "[实验室] 列出实验项目的实验日志：id/标题/实验日期/创建与更新时间，按日期倒序（最近在前）。日志正文用 lab_read_log 读取",
+    inputSchema: z.object({ projectId: z.string().max(64).optional() }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { projectId } = input as { projectId?: string };
+      return listLabLogs(projectId);
+    },
+  });
+
+  registry.register({
+    name: "lab_read_log",
+    description:
+      "[实验室] 读取一篇实验日志：返回元数据（标题/实验日期/时间戳）与 markdown 正文",
+    inputSchema: z.object({
+      logId: z.string().min(1).max(64),
+      projectId: z.string().max(64).optional(),
+    }),
+    readOnly: true,
+    handler: (input: unknown) => {
+      const { logId, projectId } = input as {
+        logId: string;
+        projectId?: string;
+      };
+      return readLabLog(logId, projectId);
     },
   });
 
@@ -966,6 +1052,60 @@ export function registerAppCommands(
     handler: (input: unknown) => {
       const { html } = input as { html: string };
       return { url: putTemplateDoc(html) };
+    },
+  });
+
+  // ---- 消息通知（消息中心） ----
+
+  const messageKindSchema = z.enum([
+    "task_result",
+    "task_schedule",
+    "data_sync",
+    "lab",
+    "system",
+  ]);
+
+  registry.register({
+    name: "message_list",
+    description:
+      "[消息] 列出消息中心通知（最新在前）：id、kind、level、title、body、link（跳转目标）、createdAt、readAt，返回 { items, unreadCount }。可按 kind / unreadOnly 筛选；limit 默认 50（上限 200）；beforeId 传给上一页最后一条的 id 翻页",
+    inputSchema: z.object({
+      kind: messageKindSchema.optional(),
+      unreadOnly: z.boolean().optional(),
+      limit: z.number().int().min(1).max(200).optional(),
+      beforeId: z.number().int().positive().optional(),
+    }),
+    readOnly: true,
+    handler: (input: unknown) => listMessages((input ?? {}) as ListMessagesOptions),
+  });
+
+  registry.register({
+    name: "message_update",
+    description:
+      "[消息] 更新消息状态：mark_read（传 id 或 ids）标为已读、mark_all_read 全部已读、delete（传 id）删除单条、clear_read 清空已读；返回 { unreadCount }（clear_read 另含 removed）",
+    inputSchema: z.object({
+      action: z.enum(["mark_read", "mark_all_read", "delete", "clear_read"]),
+      id: z.number().int().positive().optional(),
+      ids: z.array(z.number().int().positive()).max(200).optional(),
+    }),
+    readOnly: false,
+    handler: (input: unknown) => {
+      const { action, id, ids } = input as {
+        action: "mark_read" | "mark_all_read" | "delete" | "clear_read";
+        id?: number;
+        ids?: number[];
+      };
+      if (action === "mark_all_read") return markRead("all");
+      if (action === "clear_read") return clearMessages({ readOnly: true });
+      if (id == null && (ids == null || ids.length === 0)) {
+        throw new Error(`${action} 需要 id 或 ids`);
+      }
+      if (action === "mark_read") return markRead(ids ?? [id!]);
+      // delete：逐个删除，返回最后未读数
+      const list = ids ?? [id!];
+      let last = { unreadCount: 0 };
+      for (const one of list) last = deleteMessage(one);
+      return last;
     },
   });
 }

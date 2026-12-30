@@ -92,19 +92,25 @@ renderer 侧调用同一命令：preload 暴露了通用 `window.holdwell.dispat
 | `task_script_write`      | ❌       | 写任务脚本（文件名仅字母数字._-；已存在需 overwrite）。推荐带 `taskId` 写入任务工作区 `~/.holdwell/tasks/<taskId>/scripts/`（task_create 默认 cwd 随之指向工作区，删任务整体回收）；省略则写旧扁平目录。返回 `{ path, envKeys }`                                                                              |
 | `task_create`            | ❌       | 注册新任务（id 小写字母数字连字符、冲突报错）；command+args 指向解释器与脚本；可选 schedule 一步配好定时；返回任务摘要 + `envKeys`                                                                                          |
 | `task_schedule_set`      | ❌       | 设置/清除定时执行：interval（everyMinutes ≥1）/ daily（HH:mm）/ weekly（days 0=周日…6=周六 + HH:mm），本地时间；schedule=null 清除、省略仅切 enabled。运行期间到点自动触发（等同 task_run 单飞），退出期间错过启动后补跑一次（catchUp=false 关）；返回 `{ schedule, scheduleEnabled, nextRunAt }` |
-| `lab_get_dir`            | ✅       | 获取实验项目列表与激活项目：projects 各含 id/name/dir/exists（exists=false 目录被外部删除）；activeId 为 null 表示无激活项目                                                                   |
+| `lab_get_dir`            | ✅       | 获取实验项目列表与激活项目：projects 各含 id/name/dir/exists（exists=false 目录被外部删除）/dataDir（项目数据目录 ~/.holdwell/lab/<项目名>/，可按项目存内容）；activeId 为 null 表示无激活项目                                                                   |
 | `lab_pick_dir`           | ❌       | 打开系统目录选择对话框（macOS 可直接新建文件夹）供用户选择/创建实验文件夹，选中后作为一个实验项目加入列表并激活（同目录已存在则仅切换激活）；取消时状态不变。须由用户在 UI 触发（会弹模态对话框）                  |
 | `lab_set_active`         | ❌       | 切换激活的实验项目：后续 lab_list_dir / lab_list_artifacts / lab_open_file 默认作用于该项目                                                                                                    |
-| `lab_list_dir`           | ✅       | 列出实验项目目录（或子目录 path）下的文件与文件夹：名称/相对路径/类型/大小/修改时间；目录在前按名排序。默认作用于激活项目（projectId 可指定），未添加项目或路径越界报错                                          |
-| `lab_list_artifacts`     | ✅       | 递归扫描实验项目收集产物（markdown/html/image/video，按扩展名分类）：名称/相对路径/分组/大小/修改时间，修改时间倒序；跳过隐藏项与 node_modules 等，深度 6、上限 2000（truncated 标记）。默认激活项目（projectId 可指定） |
+| `lab_list_dir`           | ✅       | 列出实验项目目录（或子目录 path）下的文件与文件夹：名称/相对路径/类型/大小/修改时间/starred；目录在前，同类中加星在前按名排序。默认作用于激活项目（projectId 可指定），未添加项目或路径越界报错                                          |
+| `lab_list_artifacts`     | ✅       | 递归扫描实验项目收集产物（markdown/html/image/video，按扩展名分类）：名称/相对路径/分组/大小/修改时间/starred；加星的在前，其余修改时间倒序；跳过隐藏项与 node_modules 等，深度 6、上限 2000（truncated 标记）。默认激活项目（projectId 可指定） |
 | `lab_open_file`          | ❌       | 用系统默认应用打开实验项目内产物文件（path 相对路径，越界报错，仅限文件）；默认激活项目（projectId 可指定）                                                                                      |
 | `lab_read_file`          | ✅       | 读取项目内文件供预览：文本返回 utf8（上限 40 万字符，truncated 标记），二进制返回 base64 + MIME（上限 20MB）；越界报错、仅限文件；默认激活项目（projectId 可指定）                                |
 | `lab_reveal_file`        | ❌       | 在 Finder 中显示项目内文件/目录并选中（path 相对路径，越界/不存在报错）；默认激活项目（projectId 可指定）                                                                                          |
+| `lab_star_file`          | ❌       | 给项目内文件/目录加/取消星标（path 相对路径；starred 缺省为切换）；星标按项目持久化，lab_list_dir / lab_list_artifacts 条目带 starred 且加星的排在前面                                                              |
+| `lab_write_log`          | ❌       | 记录/更新一篇实验日志（markdown 正文）。存储：项目数据目录 `logs/<日志id>/log.md`，每篇一个文件夹，图片等资源与正文同目录存放（正文里直接写文件名引用）。按日汇总改动/任务/产物成结构化日志；同日已有日志先 lab_list_logs 找到传 logId 更新。title 必填、date 为实验日期 YYYY-MM-DD（缺省今天）                                      |
+| `lab_list_logs`          | ✅       | 列出项目实验日志：id/标题/实验日期/时间戳，按日期倒序；正文用 lab_read_log 读                                                                                                                 |
+| `lab_read_log`           | ✅       | 读取一篇实验日志：元数据（标题/实验日期/时间戳）+ markdown 正文；正文引用的图片由日志面板自动从文章目录加载（相对文件名直接可显示）                                                                                                                               |
 | `dash_list`              | ✅       | 列出仪表盘全部观测卡片：标题/口径/布局参数（colSpan/height）/库与 SQL/display/自定义 template/刷新间隔；建卡前先看现有布局避免同义卡                                                                              |
 | `dash_create`            | ❌       | 创建观测卡片：一条只读 SQL 供数的常驻展示，渲染为 HTML 模板+数据注入——传 `template` 自定义展示（`{{#rows}}` 遍历行、`{{列名}}` 取值、sandbox 沙箱无脚本），否则用内置形态 metric=首行首列大数字 / table=明细 / line\|bar=首两列单系列图；建卡即校验 SQL 白名单与库存在；id 可选不传自动生成。卡片存查询定义，数据现查、改库自动反映 |
 | `dash_update`            | ❌       | 按 id 更新卡片任意字段（含 `template`，传空串回退内置形态）；可选 `beforeId` 重排（插到该卡之前，null = 移到末尾）                                                                                                                |
 | `dash_delete`            | ❌       | 按 id 删除观测卡片                                                                                                                                                                          |
 | `dash_template_doc`      | ❌       | 把渲染好的模板 HTML 放入内置模板文档服务（内存 LRU 200），返回可作卡片 iframe src 的 `holdwell-template://` URL；模板卡含脚本时走此通道（srcdoc 继承宿主 CSP 会拦脚本）。响应 CSP：脚本/样式放行、网络请求全禁 |
+| `message_list`           | ✅       | 列出消息中心通知（最新在前）：id/kind/level/title/body/link/createdAt/readAt，返回 `{ items, unreadCount }`；可按 kind、unreadOnly 筛选，limit 默认 50 上限 200，beforeId 翻页。消息只由主进程事件产生（任务结果等），agent 不能写入 |
+| `message_update`         | ❌       | 更新消息状态：`mark_read`（id 或 ids）/ `mark_all_read` / `delete`（id）/ `clear_read`（清空已读）；返回 `{ unreadCount }`（clear_read 另含 removed） |
 
 ## 设计约定
 

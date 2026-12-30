@@ -4,6 +4,15 @@ declare global {
       mcpStatus: () => Promise<{ endpoint: string | null }>
       appInfo: () => Promise<{ version: string }>
       dispatch: (name: string, input?: unknown) => Promise<unknown>
+      dataSyncConfig: () => Promise<{
+        root: string
+        gitReady: boolean
+        remoteUrl: string | null
+      }>
+      setDataSyncRemote: (
+        url: string,
+      ) => Promise<{ root: string; gitReady: boolean; remoteUrl: string | null }>
+      openDataDir: () => Promise<{ opened: boolean }>
       onMcpStatusChanged: (
         callback: (status: { endpoint: string | null }) => void,
       ) => () => void
@@ -78,6 +87,21 @@ declare global {
           theme: 'light' | 'dark' | 'system'
           effective: 'light' | 'dark'
         }) => void,
+      ) => () => void
+      onAppShortcut: (callback: (action: string) => void) => () => void
+      onAppNavigate: (
+        callback: (target: {
+          link: {
+            page: "dashboard" | "datasources" | "lab" | "messages"
+            taskId?: string
+            db?: string
+            table?: string
+            labPath?: string
+          }
+        }) => void,
+      ) => () => void
+      onMessagesChanged: (
+        callback: (payload: { unreadCount: number }) => void,
       ) => () => void
     }
   }

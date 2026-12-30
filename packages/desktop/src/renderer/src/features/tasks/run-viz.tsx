@@ -6,6 +6,9 @@ import { Gauge } from "@holdwell/ui/components/gauge";
  * deriveLogActivity 活动重建（执行对话框活动卡）。
  */
 
+/** 激活段用 foreground/85，与表格数据文字同一灰阶，避免整条进度比文字还黑 */
+const ACTIVE_FILL = "color-mix(in oklab, var(--foreground) 85%, transparent)";
+
 /** 表格行内进度：有 total 用确定态 Gauge（运行中随广播实时推进）；
  * 运行中但无 total（total=0 或尚未上报）渲染满格轨道 + .gauge-scan 扫描动画
  * （main.css），进度不可知时给出"活着且在忙"的信号而非哑条。 */
@@ -26,7 +29,7 @@ export function RunGauge({
         value={(done / total) * 100}
         totalNotches={10}
         spacing={25}
-        activeFill="var(--foreground)"
+        activeFill={ACTIVE_FILL}
         inactiveFill="var(--muted)"
         height={10}
         ariaLabel={`进度 ${done}/${total}`}
@@ -39,7 +42,7 @@ export function RunGauge({
       value={100}
       totalNotches={10}
       spacing={25}
-      activeFill="var(--foreground)"
+      activeFill={ACTIVE_FILL}
       inactiveFill="var(--muted)"
       height={10}
       ariaLabel="进行中"

@@ -135,6 +135,11 @@ export function DashboardView() {
       {/* 页面级操作：portal 到顶部 header 右缘（拖拽区内，不放 tooltip）。
           无「刷新全部」——卡片挂载即现查，进入仪表盘（重挂载）即自动刷新；
           头部只留「添加卡片」，打开复制提示词对话框。 */}
+      <HeaderActions side="left">
+        <span className="ml-2 text-sm font-bold leading-5 text-foreground/90">
+          仪表盘
+        </span>
+      </HeaderActions>
       <HeaderActions side="right">
         <Button
           variant="ghost"

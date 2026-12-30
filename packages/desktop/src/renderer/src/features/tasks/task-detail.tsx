@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlarmClockIcon,
   CalendarClockIcon,
   CheckIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleStopIcon,
+  CircleXIcon,
   CopyIcon,
   FileCodeIcon,
   FolderOpenIcon,
   HistoryIcon,
+  LoaderCircleIcon,
   PlayIcon,
   SquareIcon,
   TerminalIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 import { Alert, AlertTitle } from "@holdwell/ui/components/alert";
@@ -77,21 +84,27 @@ import {
   type TaskScript,
 } from "./types";
 
-/** 状态徽标配色（语义 token）：执行中=主色，成功=success，失败=destructive，其余=中性 */
-function statusBadgeProps(status: TaskRunStatus): {
-  variant: "secondary" | "destructive";
-  className?: string;
-} {
-  switch (status) {
-    case "running":
-      return { variant: "secondary", className: "bg-primary/10 text-primary" };
-    case "ok":
-      return { variant: "secondary", className: "bg-success/10 text-success" };
-    case "fail":
-      return { variant: "destructive" };
-    default:
-      return { variant: "secondary" };
-  }
+/** 执行状态图标（形状+语义色双通道，扫视即辨）：成功=绿勾、失败=红叉、运行中=主色旋转，
+ *  已停止/已中断中性灰（停止=方框、中断=警示）；文字语义走 title/aria-label，行内不重复显示文字 */
+const RUN_STATUS_ICON: Record<
+  TaskRunStatus,
+  { icon: LucideIcon; className: string; spin?: boolean }
+> = {
+  running: { icon: LoaderCircleIcon, className: "text-primary", spin: true },
+  ok: { icon: CircleCheckIcon, className: "text-success" },
+  fail: { icon: CircleXIcon, className: "text-destructive" },
+  cancelled: { icon: CircleStopIcon, className: "text-muted-foreground" },
+  interrupted: { icon: CircleAlertIcon, className: "text-muted-foreground" },
+};
+
+function RunStatusIcon({ status }: { status: TaskRunStatus }) {
+  const { icon: Icon, className, spin } = RUN_STATUS_ICON[status];
+  const label = RUN_STATUS_LABEL[status];
+  return (
+    <span role="img" aria-label={label} title={label} className="inline-flex">
+      <Icon className={`size-4 ${className}${spin ? " animate-spin" : ""}`} />
+    </span>
+  );
 }
 
 /**
@@ -110,6 +123,9 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   const [runLogs, setRunLogs] = useState<string[]>([]);
   const logBoxRef = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
+  // 执行记录表键盘导航（macOS 惯例：↑/↓ 移动、Enter 打开）的当前行
+  const [activeRunIdx, setActiveRunIdx] = useState(0);
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
   const run = task.lastRun;
 
   // 换任务时回到列表态（定时配置对话框一并关闭）
@@ -198,6 +214,10 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   };
 
   const logText = runLogs.join("\n");
+  // 执行记录表「进度」列按需展示：全部记录都没有进度上报时整列隐藏，避免满屏占位符
+  const hasProgress = history.some(
+    (h) => h.progressTotal > 0 || h.status === "running",
+  );
   const scriptLines = useHighlightedCode(
     script?.content ?? "",
     script?.language ?? "text",
@@ -353,14 +373,20 @@ function TaskDetail({ task }: { task: TaskInfo }) {
               <TabsTrigger value="runs">执行记录</TabsTrigger>
               <TabsTrigger value="script">任务脚本</TabsTrigger>
             </TabsList>
-            {/* 定时执行状态文本：仅启用时展示，停用不占位 */}
+            {/* 定时执行状态：仅启用时展示，停用不占位；点击同顶栏定时按钮，打开定时配置对话框 */}
             {task.schedule && task.scheduleEnabled ? (
-              <span className="ml-auto text-xs text-muted-foreground mr-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setScheduleOpen(true)}
+                className="ml-auto mr-2 h-7 cursor-pointer gap-1.5 px-2 text-xs font-normal text-muted-foreground"
+              >
+                <AlarmClockIcon aria-hidden className="size-3.5" />
                 {scheduleSummary(task.schedule)} ·{" "}
                 {task.nextRunAt
                   ? `下次执行 ${formatDateTime(task.nextRunAt).slice(5).replace("-", "/")}`
                   : "等待调度"}
-              </span>
+              </Button>
             ) : null}
           </div>
 
@@ -371,50 +397,114 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                 <CardContent className="min-h-0 flex-1">
                   {/* 普通滚动容器（非 ScrollArea）：Radix 视口的 display:table 内容包裹层会阻断 sticky 表头 */}
                   <div className="h-full overflow-auto">
-                    <Table containerClassName="overflow-x-visible">
+                    {/* density="compact"：数据密集表用 32px 行高（macOS 惯例） */}
+                    <Table
+                      containerClassName="overflow-x-visible"
+                      density="compact"
+                    >
                       <TableHeader className="sticky top-0 z-10 bg-card">
                         <TableRow>
-                          <TableHead>执行序号</TableHead>
-                          <TableHead>开始时间</TableHead>
-                          <TableHead>结束时间</TableHead>
-                          <TableHead>进度</TableHead>
-                          <TableHead>触发</TableHead>
-                          <TableHead>状态</TableHead>
+                          <TableHead className="text-[13px] text-muted-foreground">
+                            状态
+                          </TableHead>
+                          <TableHead className="text-[13px] text-muted-foreground">
+                            开始时间
+                          </TableHead>
+                          <TableHead className="text-[13px] text-muted-foreground">
+                            耗时
+                          </TableHead>
+                          {hasProgress ? (
+                            <TableHead className="text-[13px] text-muted-foreground">
+                              进度
+                            </TableHead>
+                          ) : null}
+                          <TableHead className="text-[13px] text-muted-foreground">
+                            触发
+                          </TableHead>
+                          <TableHead className="text-[13px] text-muted-foreground">
+                            序号
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {history.map((h) => (
+                        {history.map((h, i) => (
                           <TableRow
                             key={h.id}
-                            className="cursor-pointer"
+                            ref={(el) => {
+                              rowRefs.current[i] = el;
+                            }}
+                            tabIndex={i === activeRunIdx ? 0 : -1}
+                            className="cursor-pointer outline-none focus-visible:bg-muted/60"
+                            onFocus={() => setActiveRunIdx(i)}
                             onClick={() => setSelectedRunId(h.id)}
+                            onKeyDown={(e) => {
+                              if (
+                                e.key === "ArrowDown" ||
+                                e.key === "ArrowUp" ||
+                                e.key === "Home" ||
+                                e.key === "End"
+                              ) {
+                                e.preventDefault();
+                                const next =
+                                  e.key === "ArrowDown"
+                                    ? Math.min(history.length - 1, i + 1)
+                                    : e.key === "ArrowUp"
+                                      ? Math.max(0, i - 1)
+                                      : e.key === "Home"
+                                        ? 0
+                                        : history.length - 1;
+                                setActiveRunIdx(next);
+                                rowRefs.current[next]?.focus();
+                              } else if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedRunId(h.id);
+                              }
+                            }}
                           >
-                            <TableCell className="font-mono text-xs">
-                              {h.id}
+                            <TableCell>
+                              <RunStatusIcon status={h.status} />
                             </TableCell>
-                            <TableCell className="text-sm text-foreground tabular-nums">
+                            <TableCell className="text-sm text-foreground/85 tabular-nums">
                               {formatDateTime(h.startedAt)}
                             </TableCell>
-                            <TableCell className="text-sm text-foreground tabular-nums">
-                              {h.finishedAt
-                                ? formatDateTime(h.finishedAt)
-                                : "—"}
+                            <TableCell
+                              className="text-sm text-foreground/85 tabular-nums"
+                              title={
+                                h.finishedAt
+                                  ? `结束于 ${formatDateTime(h.finishedAt)}`
+                                  : undefined
+                              }
+                            >
+                              {formatDuration(h.startedAt, h.finishedAt)}
                             </TableCell>
-                            <TableCell className="text-sm text-foreground tabular-nums">
-                              {h.progressTotal > 0 || h.status === "running" ? (
-                                <span className="flex items-center gap-2">
+                            {hasProgress ? (
+                              <TableCell className="text-sm text-foreground/85 tabular-nums">
+                                {h.progressTotal > 0 ? (
+                                  <span className="flex items-center gap-2">
+                                    <RunGauge
+                                      done={h.progressDone}
+                                      total={h.progressTotal}
+                                      running={h.status === "running"}
+                                      className="w-16 shrink-0"
+                                    />
+                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                      {h.progressDone}/{h.progressTotal}
+                                    </span>
+                                  </span>
+                                ) : h.status === "running" ? (
                                   <RunGauge
-                                    done={h.progressDone}
-                                    total={h.progressTotal}
-                                    running={h.status === "running"}
+                                    done={0}
+                                    total={0}
+                                    running
                                     className="w-16 shrink-0"
                                   />
-                                  {formatDuration(h.startedAt, h.finishedAt)}
-                                </span>
-                              ) : (
-                                formatDuration(h.startedAt, h.finishedAt)
-                              )}
-                            </TableCell>
+                                ) : (
+                                  <span className="text-muted-foreground">
+                                    —
+                                  </span>
+                                )}
+                              </TableCell>
+                            ) : null}
                             <TableCell>
                               <Badge
                                 variant="secondary"
@@ -427,10 +517,8 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                                 {h.trigger === "schedule" ? "定时" : "手动"}
                               </Badge>
                             </TableCell>
-                            <TableCell>
-                              <Badge {...statusBadgeProps(h.status)}>
-                                {RUN_STATUS_LABEL[h.status]}
-                              </Badge>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              #{h.id}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -446,10 +534,8 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                   <EmptyMedia variant="icon">
                     <HistoryIcon />
                   </EmptyMedia>
-                  <EmptyTitle>暂无执行记录</EmptyTitle>
-                  <EmptyDescription>
-                    执行任务后展示执行的状态与日志
-                  </EmptyDescription>
+                  <EmptyTitle>还没有执行记录</EmptyTitle>
+                  <EmptyDescription>任务的执行记录会展示在这</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                   <Button
@@ -662,7 +748,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                             </CodeBlockLine>
                           );
                         })
-                      : "暂无日志"}
+                      : "还没有日志"}
                   </CodeBlockContent>
                 </CodeBlock>
               </div>

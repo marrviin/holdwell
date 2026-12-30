@@ -9,6 +9,7 @@ import {
 
 import { ScrollArea } from "@holdwell/ui/components/scroll-area";
 
+import { handleListKeyDown } from "@/hooks/use-list-keyboard";
 import { FileContextMenu } from "./file-context-menu";
 import type { LabEntry } from "./types";
 
@@ -75,7 +76,7 @@ export function FileTree({
 
   return (
     <ScrollArea className="h-full">
-      <div className="p-1.5">
+      <div className="p-1.5" onKeyDown={handleListKeyDown}>
         {/* 根行与子项同层渲染：面板 header 已展示目录名，树从顶格条目开始 */}
         <TreeLevel
           depth={0}

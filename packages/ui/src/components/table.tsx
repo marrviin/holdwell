@@ -1,22 +1,33 @@
 import * as React from "react"
 import { cn } from "@holdwell/ui/lib/utils"
 
+/** 表格密度档位：default = 标准 36px 行高（p-2）；compact = 32px 行高（py-1.5，macOS 数据表惯例） */
+type TableDensity = "default" | "compact"
+const TableDensityContext = React.createContext<TableDensity>("default")
+
 function Table({
   className,
   containerClassName,
+  density = "default",
   ...props
-}: React.ComponentProps<"table"> & { containerClassName?: string }) {
+}: React.ComponentProps<"table"> & {
+  containerClassName?: string
+  density?: TableDensity
+}) {
   return (
-    <div
-      data-slot="table-container"
-      className={cn("relative w-full overflow-x-auto", containerClassName)}
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <TableDensityContext.Provider value={density}>
+      <div
+        data-slot="table-container"
+        data-density={density}
+        className={cn("relative w-full overflow-x-auto", containerClassName)}
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+    </TableDensityContext.Provider>
   )
 }
 
@@ -67,11 +78,13 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  const density = React.useContext(TableDensityContext)
   return (
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        density === "compact" ? "h-9" : "h-10",
         className
       )}
       {...props}
@@ -80,11 +93,13 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  const density = React.useContext(TableDensityContext)
   return (
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        density === "compact" ? "px-2 py-1.5" : "p-2",
         className
       )}
       {...props}

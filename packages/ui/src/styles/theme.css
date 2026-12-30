@@ -2,6 +2,8 @@
 
 :root {
   --radius: 0.625rem;
+  /* 明暗方案声明：原生控件/插入符/拼写检查线等按对应明暗渲染 */
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -26,6 +28,8 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /* 滚动条滑块：原生 overlay 滚动条与 ScrollArea 共用同一 token（浅、半透明） */
+  --scrollbar-thumb: oklch(0 0 0 / 18%);
   /* 图表色板：Apple 系统色（HIG systemBlue/green/teal/orange/purple）换算 oklch；
      红/绿语义留给 destructive/success，不进普通类别色 */
   --chart-1: oklch(0.603 0.218 257.4); /* systemBlue #007AFF */
@@ -44,6 +48,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -67,6 +72,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --scrollbar-thumb: oklch(1 0 0 / 20%);
   /* 深色用 Apple 对应的暗色变体（#0A84FF/#30D158/#40C8E0/#FF9F0A/#BF5AF2） */
   --chart-1: oklch(0.624 0.206 255.5);
   --chart-2: oklch(0.756 0.208 147.0);
@@ -113,6 +119,7 @@
   --color-violet: var(--violet);
   --color-teal: var(--teal);
   --color-border: var(--border);
+  --color-scrollbar-thumb: var(--scrollbar-thumb);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);

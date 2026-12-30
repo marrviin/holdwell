@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  XAxis,
-} from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, XAxis } from "recharts";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@holdwell/ui/components/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@holdwell/ui/components/card";
 import {
   type ChartConfig,
   ChartContainer,
@@ -41,9 +40,15 @@ import TableGrid from "./table-grid";
 
 /** 页码序列：首末页及其邻页 + 当前页 ±1，间隙超过 1 页用省略号（大表页数可能上千） */
 function pageItems(current: number, total: number): (number | "ellipsis")[] {
-  const want = [1, 2, current - 1, current, current + 1, total - 1, total].filter(
-    (p) => p >= 1 && p <= total,
-  );
+  const want = [
+    1,
+    2,
+    current - 1,
+    current,
+    current + 1,
+    total - 1,
+    total,
+  ].filter((p) => p >= 1 && p <= total);
   const out: (number | "ellipsis")[] = [];
   let prev = 0;
   for (const p of [...new Set(want)].sort((a, b) => a - b)) {
@@ -71,9 +76,10 @@ function DatasourceDetail({
   const [page, setPage] = useState<TablePage | null>(null);
   const [detail, setDetail] = useState<TableDetail | null>(null);
   /** 列中文名/说明（数据页表头用；metaOnly 拉取，不触发大表 COUNT） */
-  const [columnMeta, setColumnMeta] = useState<
-    Record<string, { title?: string; description?: string }> | null
-  >(null);
+  const [columnMeta, setColumnMeta] = useState<Record<
+    string,
+    { title?: string; description?: string }
+  > | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   /** 记录数趋势（结构页底部图）：按 created_at 日期的新增数 + 截至当日累计总数；
@@ -92,10 +98,7 @@ function DatasourceDetail({
 
   const totalPages = page ? Math.max(1, Math.ceil(page.total / PAGE_SIZE)) : 1;
   /** 页码从 1 起；数据被删导致 offset 越界时夹到最后一页 */
-  const currentPage = Math.min(
-    Math.floor(offset / PAGE_SIZE) + 1,
-    totalPages,
-  );
+  const currentPage = Math.min(Math.floor(offset / PAGE_SIZE) + 1, totalPages);
   const goToPage = (n: number) => setOffset((n - 1) * PAGE_SIZE);
 
   /** 单列唯一索引覆盖的列名（约束列展示"唯一"用） */
@@ -141,16 +144,16 @@ function DatasourceDetail({
           setPage(p);
           setError(null);
         })
-        .catch((e) => setError(cleanDispatchError(e)))
+        .catch((e: any) => setError(cleanDispatchError(e)))
         .finally(() => setLoading(false));
     } else {
       dispatch<TableDetail>("db_describe_table", { database: db, table })
-        .then((d) => {
+        .then((d: any) => {
           setDetail(d);
           setColumnMeta(toColumnMeta(d));
           setError(null);
         })
-        .catch((e) => setError(cleanDispatchError(e)))
+        .catch((e: any) => setError(cleanDispatchError(e)))
         .finally(() => setLoading(false));
     }
   }, [db, table, tab, offset, orderBy, orderDir]);
@@ -170,7 +173,7 @@ function DatasourceDetail({
       sql: `SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM ${ident} GROUP BY d ORDER BY d`,
       limit: 1000,
     })
-      .then((r) => {
+      .then((r: any) => {
         if (cancelled) return;
         const byDate = new Map<string, number>();
         for (const row of r.rows) {
@@ -226,14 +229,16 @@ function DatasourceDetail({
         title={
           <span className="flex min-w-0 items-baseline gap-2">
             <span className="truncate">{meta?.title ?? table}</span>
-            {meta?.title ? (
-              <span className="truncate font-mono text-xs font-normal text-muted-foreground">
-                {table}
-              </span>
-            ) : null}
-            <span className="shrink-0 text-xs font-normal text-muted-foreground">
+            {/* <span className="shrink-0 text-xs font-normal text-muted-foreground">
               {db}
-            </span>
+            </span> */}
+            {meta?.title ? (
+              <div className="flex gap-0.5 truncate font-mono text-xs font-normal text-muted-foreground">
+                <span>{db}</span>
+                <span>·</span>
+                <span>{table}</span>
+              </div>
+            ) : null}
           </span>
         }
       >
@@ -275,7 +280,7 @@ function DatasourceDetail({
               显示第{" "}
               {page && page.rows.length > 0
                 ? `${offset + 1}–${offset + page.rows.length}`
-                : 0}
+                : 0}{" "}
               行 / 共 {(page?.total ?? 0).toLocaleString()} 行
               {loading ? " · 加载中…" : ""}
             </span>
@@ -287,7 +292,8 @@ function DatasourceDetail({
                     size="sm"
                     onClick={(e) => {
                       e.preventDefault();
-                      if (currentPage > 1 && !loading) goToPage(currentPage - 1);
+                      if (currentPage > 1 && !loading)
+                        goToPage(currentPage - 1);
                     }}
                     className={`h-7 px-2 text-xs ${
                       currentPage <= 1 || loading
@@ -393,8 +399,14 @@ function DatasourceDetail({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ChartContainer config={trendChartConfig} className="h-[180px] w-full">
-                  <ComposedChart data={trendData} margin={{ left: 0, right: 8 }}>
+                <ChartContainer
+                  config={trendChartConfig}
+                  className="h-[180px] w-full"
+                >
+                  <ComposedChart
+                    data={trendData}
+                    margin={{ left: 0, right: 8 }}
+                  >
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis
                       dataKey="date"
@@ -422,7 +434,9 @@ function DatasourceDetail({
             </Card>
           ) : null}
           {detail ? (
-            <p className="text-sm text-foreground/50">共 {detail.rowCount} 行</p>
+            <p className="text-sm text-foreground/50">
+              共 {detail.rowCount} 行
+            </p>
           ) : null}
         </div>
       )}

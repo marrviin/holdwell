@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   DatabaseIcon,
+  HardDriveIcon,
   PaletteIcon,
   PlugIcon,
   SearchIcon,
@@ -24,6 +25,7 @@ import SkillsPanel from "../features/skills/settings-panel";
 import AppearancePanel from "../features/appearance/appearance-panel";
 import GeneralPanel from "../features/general/general-panel";
 import DataSourcesPanel from "../features/datasources/settings-panel";
+import DataPanel from "../features/data-sync/data-panel";
 import { useAppearance } from "../hooks/use-appearance";
 
 // 设置导航：搜索框按 label 过滤
@@ -39,10 +41,14 @@ const FEATURE_NAV = [
   { id: "datasources", label: "数据源", icon: DatabaseIcon },
 ];
 
+// 数据与安全导航：数据目录同步等
+const SECURITY_NAV = [{ id: "data", label: "数据管理", icon: HardDriveIcon }];
+
 /** 所有可选中页面 id */
 const ALL_SECTION_IDS = [
   ...SETTINGS_NAV.map((i) => i.id),
   ...FEATURE_NAV.map((i) => i.id),
+  ...SECURITY_NAV.map((i) => i.id),
 ];
 
 /** 初始选中的设置分类：优先取打开窗口时 URL 上的 ?section=（校验合法值） */
@@ -74,9 +80,20 @@ function SettingsApp() {
     });
   }, []);
 
+  useEffect(() => {
+    // 应用菜单 ⌘F：聚焦设置搜索框（⌘F 在设置窗口聚焦时由主进程转发到这里）
+    return window.holdwell?.onAppShortcut?.((action) => {
+      if (action !== "find") return;
+      const el = document.querySelector<HTMLInputElement>("[data-search-input]");
+      el?.focus();
+      el?.select();
+    });
+  }, []);
+
   const q = query.trim();
   const visibleNav = SETTINGS_NAV.filter((item) => item.label.includes(q));
   const visibleFeatures = FEATURE_NAV.filter((item) => item.label.includes(q));
+  const visibleSecurity = SECURITY_NAV.filter((item) => item.label.includes(q));
 
   return (
     <MainLayout
@@ -90,6 +107,7 @@ function SettingsApp() {
             <SearchIcon className="app-no-drag pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <SidebarInput
               placeholder="搜索设置项"
+              data-search-input
               className="app-no-drag border-transparent bg-sidebar-accent pl-8"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -114,7 +132,9 @@ function SettingsApp() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
-                {visibleNav.length === 0 && visibleFeatures.length === 0 ? (
+                {visibleNav.length === 0 &&
+                visibleFeatures.length === 0 &&
+                visibleSecurity.length === 0 ? (
                   <li className="px-2 py-1 text-xs text-muted-foreground">
                     无匹配的设置项
                   </li>
@@ -143,6 +163,27 @@ function SettingsApp() {
               </SidebarGroupContent>
             </SidebarGroup>
           ) : null}
+
+          {visibleSecurity.length > 0 ? (
+            <SidebarGroup>
+              <SidebarGroupLabel>数据与安全</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {visibleSecurity.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton
+                        isActive={activeNav === item.id}
+                        onClick={() => setActiveNav(item.id)}
+                      >
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ) : null}
         </>
       }
     >
@@ -156,6 +197,8 @@ function SettingsApp() {
         <GeneralPanel />
       ) : activeNav === "datasources" ? (
         <DataSourcesPanel />
+      ) : activeNav === "data" ? (
+        <DataPanel />
       ) : (
         <div />
       )}

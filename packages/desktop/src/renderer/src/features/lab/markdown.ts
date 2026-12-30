@@ -30,10 +30,7 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const isAbsolute = /^[a-z][a-z\d+\-.]*:/i.test(src) || src.startsWith("//");
   if (assetBase && !isAbsolute) {
     const rel = src.replace(/^\.?\//, "");
-    const encoded = rel
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/");
+    const encoded = rel.split("/").map(encodeURIComponent).join("/");
     token.attrSet("src", `${assetBase}/${encoded}`);
   }
   token.attrSet("loading", "lazy");

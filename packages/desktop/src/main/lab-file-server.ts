@@ -15,7 +15,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFileSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 
-import { MIME_BY_EXT, resolveRoot } from "./lab";
+import { MIME_BY_EXT, resolveLogAssetDir, resolveRoot } from "./lab";
 
 let origin: string | null = null;
 const token = randomBytes(16).toString("hex");
@@ -47,17 +47,24 @@ export function labFileServerOrigin(): string | null {
 
 function handle(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
-  // /<token>/<projectId>/<relPath...>
+  // /<token>/<projectId>/<relPath...>           → 项目工作区文件
+  // /<token>/logs/<projectId>/<logId>/<rel...>  → 实验日志文章目录（正文引用的图片等）
   const parts = url.pathname.replace(/^\//, "").split("/");
   if (parts[0] !== token || parts.length < 3) {
     res.writeHead(403);
     res.end();
     return;
   }
-  const projectId = parts[1];
-  const rel = parts.slice(2).map(decodeURIComponent).join("/");
+  let root: string;
+  let rel: string;
+  if (parts[1] === "logs" && parts.length >= 5) {
+    root = resolveLogAssetDir(parts[2], parts[3]);
+    rel = parts.slice(4).map(decodeURIComponent).join("/");
+  } else {
+    root = resolveRoot(parts[1]);
+    rel = parts.slice(2).map(decodeURIComponent).join("/");
+  }
 
-  const root = resolveRoot(projectId);
   const abs = resolve(root, rel);
   if (abs !== root && !abs.startsWith(root + sep)) {
     res.writeHead(403);

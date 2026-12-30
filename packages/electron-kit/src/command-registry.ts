@@ -17,6 +17,9 @@ export interface CommandDefinition {
   inputSchema?: z.ZodObject
   /** 只读命令在 MCP annotations 上带 readOnlyHint */
   readOnly?: boolean
+  /** 可选：应用内快捷键（Electron accelerator，如 'CmdOrCtrl+,'）。应用菜单据此给命令挂
+   *  菜单项与 accelerator，renderer 不再重复绑定——快捷键只有一份来源 */
+  shortcut?: string
   handler: (input: unknown, ctx: CommandContext) => Promise<unknown> | unknown
 }
 
