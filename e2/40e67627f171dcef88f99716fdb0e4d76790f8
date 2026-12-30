@@ -1,0 +1,454 @@
+packages/desktop/src/main/lab.ts
+  s_60e77931cdc4e8::t_26a158a63e63a1 115-122
+  s_60e77931cdc4e8::t_09f46317c229e8 306-309,311
+  s_60e77931cdc4e8::t_4303b0816c6ed3 131-132
+  s_60e77931cdc4e8::t_743ee097fea777 5-6
+  s_60e77931cdc4e8::t_d19e6349e29267 473,478-479,483-487,491-514
+  s_60e77931cdc4e8::t_d95a29b1bf1f80 28-29,32-33,113-114
+  s_9d79c513298ffd::t_052f72fbe0942f 648-651
+  s_60e77931cdc4e8::t_f1a3ce04bc6387 515,519-576,604-612,614-647,652-655
+  s_9d79c513298ffd::t_875b0a015fb444 577-595,598-603,613
+  s_9d79c513298ffd::t_57d608642b8edb 17
+  s_60e77931cdc4e8::t_e3465bc69966be 140-141
+  s_60e77931cdc4e8::t_76619fced886c4 412,420
+  s_60e77931cdc4e8::t_cb28a6d54111a8 355-356,372-377,380,385-386
+  s_9d79c513298ffd::t_4e0076ea073bec 53-55
+  s_60e77931cdc4e8::t_bd16e986e7860e 467
+  s_60e77931cdc4e8::t_77a767e149e119 168-169
+  s_60e77931cdc4e8::t_196160888e231c 310
+  s_60e77931cdc4e8::t_894d27c59d6062 22
+  s_60e77931cdc4e8::t_48aafbdfc9275a 27,30-31,34-41,58-59,64-71,73,88-91,93-100,103-104,106-112
+  s_60e77931cdc4e8::t_cbf02db3ae670f 230-236,266-270
+  s_60e77931cdc4e8::t_7d0792eaff2cbf 229,237-239,245,247-255,276,285,289,294,298
+  s_60e77931cdc4e8::t_9009885e1e280a 338
+  s_9d79c513298ffd::t_f39a7e44e46c80 517-518
+  s_60e77931cdc4e8::t_ee7245ffc63a6d 147-148
+  s_9d79c513298ffd::t_ea3e26ab68c916 42-52,56-57,60-63,72,74-87,92
+  s_60e77931cdc4e8::t_50c7f781770d04 101-102,105
+  s_9d79c513298ffd::t_a65664568b4b7d 596-597
+  s_60e77931cdc4e8::t_9943afe2c262d4 4
+  s_9d79c513298ffd::t_2a65ff131251bb 516
+packages/desktop/src/renderer/src/hooks/use-list-keyboard.ts
+  s_1a0a04d042c3d3::t_7a146e65fb03f4 1-39
+packages/desktop/src/renderer/src/features/data-sync/data-panel.tsx
+  s_60e77931cdc4e8::t_79fdf061e1c3c9 1,3-63,66-67,79-83,90-109,113-118
+  s_60e77931cdc4e8::t_dc858c5e30b8aa 64-65,84-89,110-112
+  s_60e77931cdc4e8::t_44f4ca12372b77 68-78
+  s_60e77931cdc4e8::t_bc9b613365e0bd 2
+packages/desktop/src/renderer/src/features/messages/use-messages.ts
+  s_fa6ff3596e6d10::t_3b756394b1cb8f 1-19,22-25,33,36-47
+  s_fa6ff3596e6d10::t_54622f2bc8036a 20-21,26-32,34-35
+packages/desktop/src/renderer/src/app.tsx
+  s_fa6ff3596e6d10::t_e10e978dd44b7a 433
+  s_1a0a04d042c3d3::t_cd6e821841c60a 59,64-75,87-91,97-101,126-133,135-153,156-192,194-236,238-241,243-247,249-275
+  s_fa6ff3596e6d10::t_cd8addfa0dff4a 85-86
+  s_1a0a04d042c3d3::t_8eefe2665589f7 47,193,237
+  s_fa6ff3596e6d10::t_85b0c0d0393305 434
+  s_fa6ff3596e6d10::t_0ac7c901dc68be 103-116
+  s_fa6ff3596e6d10::t_27106f2f60262f 394-395
+  s_fa6ff3596e6d10::t_8f04889ef94286 6
+  s_fa6ff3596e6d10::t_37891fbc8035bf 36-37
+  s_fa6ff3596e6d10::t_2486f5493a4c64 379,383-386,389-393,396-397
+  s_1a0a04d042c3d3::t_685a51885a10b0 1,4,9,13-15,31,33,42-46,48
+  s_fa6ff3596e6d10::t_d15195881973c6 35
+  s_fa6ff3596e6d10::t_7d94357f39d31e 134
+  s_1a0a04d042c3d3::t_6fdc1a1fc6a9ad 57-58,60-63
+  s_fa6ff3596e6d10::t_58ef351b499db5 380-382,387-388,398
+  s_1a0a04d042c3d3::t_4d17163cb5b425 436-440,444-448
+  s_1a0a04d042c3d3::t_1edea1337cc686 32
+  s_1a0a04d042c3d3::t_e5f6f6aa3cbafb 242
+  s_1a0a04d042c3d3::t_a0abdf0163cfd8 248
+  s_1a0a04d042c3d3::t_add946b4f32e10 276
+  s_fa6ff3596e6d10::t_06bdc5de34a0ac 102
+packages/ui/src/components/textarea.tsx
+  s_1a0a04d042c3d3::t_64b788ff59e11f 1-17
+packages/desktop/src/renderer/src/features/messages/messages-view.tsx
+  s_fa6ff3596e6d10::t_827e6680795645 156,160
+  s_fa6ff3596e6d10::t_de66b9ebda0bc5 149
+  s_fa6ff3596e6d10::t_e13fead927e0a3 18,72,95-100,138,189-190
+  s_fa6ff3596e6d10::t_87049ffb5afc8a 3-6
+  s_fa6ff3596e6d10::t_7928581ff6a0a4 23
+  s_fa6ff3596e6d10::t_36ca796816bb2e 20
+  s_fa6ff3596e6d10::t_c2d2b8d2036004 24-29
+  s_fa6ff3596e6d10::t_37fd161e360706 1-2,7-17,19,21-22,30-63,65-70,73-85,87-94,101-110,113-116,118-137,139-148,150-155,157-159,161-188
+  s_fa6ff3596e6d10::t_600b047cd4abfc 64,71
+  s_fa6ff3596e6d10::t_0f74ffe4cdd7c4 86
+  s_fa6ff3596e6d10::t_aaf9f0411426e3 111-112
+  s_fa6ff3596e6d10::t_dea612303e99c5 117
+packages/ui/src/components/kbd.tsx
+  s_1a0a04d042c3d3::t_2925e8f1573f39 1-17,19-26
+  s_1a0a04d042c3d3::t_666f475b46a73b 18
+packages/desktop/src/main/commands.ts
+  s_1a0a04d042c3d3::t_438805c174152e 116
+  s_1a0a04d042c3d3::t_338cb7528cb5f9 156
+  s_fa6ff3596e6d10::t_3fa56acb560950 63-69
+  s_60e77931cdc4e8::t_63e145389dc36e 835
+  s_60e77931cdc4e8::t_c49e31ae1f444a 820
+  s_60e77931cdc4e8::t_60ad1ed97e9e0c 890-909
+  s_60e77931cdc4e8::t_5e8490f99ff80b 910-965
+  s_fa6ff3596e6d10::t_c1f90232d608d4 889,1057-1110
+  s_60e77931cdc4e8::t_c81a033c1cabd6 788
+  s_60e77931cdc4e8::t_e5efa5f4324687 70
+packages/ui/src/components/table.tsx
+  s_1a0a04d042c3d3::t_b72492c28ae748 81,86-87
+  s_1a0a04d042c3d3::t_596296728c7b30 4-7,11,13-16,18-30
+  s_1a0a04d042c3d3::t_38489eb384436a 96,101-102
+packages/desktop/src/renderer/src/env.d.ts
+  s_1a0a04d042c3d3::t_6bd5ee1d733e9c 91
+  s_60e77931cdc4e8::t_f18d33ee2b9f0d 15
+  s_60e77931cdc4e8::t_c2819137a43d3c 7-14
+  s_fa6ff3596e6d10::t_a3c562932f1796 92-94,96-105
+  s_fa6ff3596e6d10::t_d55c89b88a322d 95
+packages/desktop/src/renderer/src/layouts/main-layout.tsx
+  s_1a0a04d042c3d3::t_79651ccb953473 117
+  s_fa6ff3596e6d10::t_870ae27f5c072e 160
+  s_fa6ff3596e6d10::t_13b3c278c882c8 165,168-170,172-186
+  s_1a0a04d042c3d3::t_ae565957819885 273-275
+  s_1a0a04d042c3d3::t_095f5980169033 31
+  s_1a0a04d042c3d3::t_ee94be47e59b6f 30
+packages/desktop/src/renderer/src/features/datasources/datasources-panel.tsx
+  s_112e4844281d4b::t_63b4a4c5f0623e 1
+  s_112e4844281d4b::t_340fdb07fb6ff8 22
+packages/desktop/src/renderer/src/features/tasks/task-detail.tsx
+  s_57ea2599bb6505::t_e964506d9ab20c 217-220
+  s_57ea2599bb6505::t_402b2f0d58eb3b 467
+  s_1a0a04d042c3d3::t_c4972bee167004 400-404,430,433-438,440-462
+  s_57ea2599bb6505::t_b3b33c7b02ee66 407-409,413-420,424-426,464,470-478,480-494,496-498,501-507,520-521
+  s_57ea2599bb6505::t_fd3233ef925cf8 376,378-381,383-384,389
+  s_57ea2599bb6505::t_9f02d820f81f0a 410-412,421-423
+  s_57ea2599bb6505::t_4cdb795df6c13a 3
+  s_57ea2599bb6505::t_a8fb8d98834559 6-9,14,18
+  s_1a0a04d042c3d3::t_56d561f5ffeae4 126-128
+  s_57ea2599bb6505::t_836589022ca28d 382
+  s_57ea2599bb6505::t_b9e52351438155 465
+  s_57ea2599bb6505::t_94328cf64fabc3 87-107
+  s_1a0a04d042c3d3::t_c841c6f93d4471 537-538,751
+packages/desktop/src/renderer/src/features/dashboard/dashboard-view.tsx
+  s_fa6ff3596e6d10::t_8446e28331a050 138-142
+packages/desktop/src/renderer/src/features/tasks/run-viz.tsx
+  s_57ea2599bb6505::t_e3bf5eb828c4f5 9-11,32,45
+docs/messages.md
+  s_fa6ff3596e6d10::t_be8bb839c470db 172
+  s_fa6ff3596e6d10::t_5c8c49f4b002f2 126-127,131
+  s_fa6ff3596e6d10::t_89cbbf48efa36e 1-10,12-125,128-130,135-170,174-177,179-183,185-194,196-197,199-205,207-213
+  s_fa6ff3596e6d10::t_5d39bdf0636b19 178
+  s_fa6ff3596e6d10::t_b4f135228d9901 11,184,206
+  s_fa6ff3596e6d10::t_e8eda1961bebae 195,198
+  s_fa6ff3596e6d10::t_2ea8c38714a5e3 132-134
+  s_fa6ff3596e6d10::t_f679645d893c9d 171,173
+packages/desktop/src/renderer/src/features/lab/star-button.tsx
+  s_60e77931cdc4e8::t_582c916f37f0c6 38,43
+  s_60e77931cdc4e8::t_a3d7fbe8ef7e47 1-37,39-42,44-46
+packages/desktop/src/renderer/src/features/lab/file-tree.tsx
+  s_1a0a04d042c3d3::t_18b43eb723a0e6 79
+  s_1a0a04d042c3d3::t_c6436dc5bab33a 12
+packages/desktop/src/renderer/src/features/lab/log-panel.tsx
+  s_60e77931cdc4e8::t_7f44c77bbcfc40 199-203
+  s_60e77931cdc4e8::t_3a88f3e81bcb35 77-81,83-88
+  s_fa6ff3596e6d10::t_f295cb2b302a2e 127
+  s_9d79c513298ffd::t_63cf5d8f187e1b 231-233
+  s_60e77931cdc4e8::t_731c3fcaff0ddb 1-2,4,6-10,21,23-30,51-60,65-66,69,74-75,89-104,161,166,196-198,204-230,234-244
+  s_9d79c513298ffd::t_5b448d7a5f15b2 63-64,76,105-111,113,115-126,128-155,157-160,162-165,167-173,175-195
+  s_60e77931cdc4e8::t_7d2d10d6643c6a 82
+  s_60e77931cdc4e8::t_893eb611049473 3,5,11-20,22,32,38,45
+  s_60e77931cdc4e8::t_2591310b81a472 31,33-37,39-41,46
+  s_60e77931cdc4e8::t_ee25948924b412 61-62,68,72-73
+  s_60e77931cdc4e8::t_44ad512278c59f 67,70-71
+  s_9d79c513298ffd::t_907dd8fff422b4 42-44,47-50
+  s_9d79c513298ffd::t_58ba7fbe90ea5e 156
+  s_9d79c513298ffd::t_55c3ecb24aaf72 112
+  s_9d79c513298ffd::t_6bda50e7636f47 114
+  s_9d79c513298ffd::t_afc288511daecf 174
+packages/ui/src/components/scroll-area.tsx
+  s_1a0a04d042c3d3::t_f88e2a2ac92dc0 45
+  s_1a0a04d042c3d3::t_989c7607def78f 38
+packages/desktop/src/main/tasks.ts
+  s_1a0a04d042c3d3::t_71d568cc23bdb1 1192
+  s_1a0a04d042c3d3::t_55e6f3d908f9fa 132-173
+  s_1a0a04d042c3d3::t_4ff37a7265b6db 1131
+packages/desktop/src/renderer/src/features/lab/types.ts
+  s_60e77931cdc4e8::t_9c55d91ff64864 12-13
+  s_60e77931cdc4e8::t_b8bf105e9ce9ef 39,47-48
+  s_60e77931cdc4e8::t_ba0484dc30125a 24
+  s_60e77931cdc4e8::t_48d9a620fb050a 25
+  s_60e77931cdc4e8::t_b551078434c3e6 51-58
+  s_60e77931cdc4e8::t_70fd30d82c1465 63-64
+  s_60e77931cdc4e8::t_ab153a77114f1e 49-50
+packages/desktop/scripts/sign-electron.mjs
+  s_fa6ff3596e6d10::t_c69b65c64d6537 1-41
+packages/desktop/src/renderer/src/assets/main.css
+  s_1a0a04d042c3d3::t_c426000d474dbc 67-71
+  s_1a0a04d042c3d3::t_ec3fb4d2f3af2e 72-76,79-84
+  s_1a0a04d042c3d3::t_312b6878517150 146-154
+packages/desktop/src/renderer/src/features/lab/artifact-board.tsx
+  s_fa6ff3596e6d10::t_4b9f390ee2902c 117
+  s_60e77931cdc4e8::t_29f65ccf8d13d2 158,164,172-173
+  s_60e77931cdc4e8::t_4631557db610da 176,193-197
+  s_60e77931cdc4e8::t_d11637abed7a25 21
+  s_60e77931cdc4e8::t_b15e45c4cc7cfb 69-83
+  s_60e77931cdc4e8::t_a8ee7c6b77e469 142
+  s_1a0a04d042c3d3::t_a4a9cfd1b5d479 102-103
+packages/desktop/src/renderer/src/features/datasources/datasources-view.tsx
+  s_1a0a04d042c3d3::t_fce6121ba379cb 92-111
+  s_1a0a04d042c3d3::t_993a4a95af2917 22-24,26-36
+  s_1a0a04d042c3d3::t_ef78061ec5b57b 9
+packages/desktop/src/renderer/src/features/messages/types.ts
+  s_fa6ff3596e6d10::t_c679dd3213d47c 1-36
+packages/desktop/src/renderer/src/components/shortcut-kbd.tsx
+  s_1a0a04d042c3d3::t_d879e897b1731c 1-2,4-27
+  s_1a0a04d042c3d3::t_f03a45a9a783da 3
+packages/desktop/src/renderer/src/features/datasources/datasources-sidebar.tsx
+  s_1a0a04d042c3d3::t_c06dd5a2863c09 57
+  s_1a0a04d042c3d3::t_88a0c9bd25af23 261-264
+  s_1a0a04d042c3d3::t_7ab0d1666f9244 68
+  s_1a0a04d042c3d3::t_9924f6ab2cd9af 249
+  s_fa6ff3596e6d10::t_e3758acc43ca55 229-241
+packages/ui/src/styles/theme.css
+  s_1a0a04d042c3d3::t_5865443036be33 31-32
+  s_1a0a04d042c3d3::t_aa18117a10320d 51
+  s_1a0a04d042c3d3::t_5cb0340cab3dea 122
+  s_1a0a04d042c3d3::t_0a2337690e6597 75
+  s_1a0a04d042c3d3::t_f0f5719bc9d4e6 5-6
+packages/desktop/src/main/index.ts
+  s_fa6ff3596e6d10::t_3a4b8e6905e304 211-212
+  s_fa6ff3596e6d10::t_da4929a443c96e 128-133,135-137,139
+  s_1a0a04d042c3d3::t_10a13dc7d643dd 318
+  s_1a0a04d042c3d3::t_108d5830d4b45f 67-86,96-97,127,138,142-145
+  s_fa6ff3596e6d10::t_8caea7182601f5 87-92,98-122,140-141
+  s_fa6ff3596e6d10::t_82258f458f0203 17-23
+  s_1a0a04d042c3d3::t_ec0a80cfff7ea4 40-42
+  s_1a0a04d042c3d3::t_1d49e2a9ad28fb 218
+  s_fa6ff3596e6d10::t_713ef9ac101900 62-64,66
+  s_fa6ff3596e6d10::t_04af2fd92be8ad 93-95
+  s_fa6ff3596e6d10::t_94f3836394b5ae 134
+  s_fa6ff3596e6d10::t_8c57b96b00af3c 61,65
+  s_60e77931cdc4e8::t_c3b1006f5e8c98 223-224
+  s_1a0a04d042c3d3::t_d08b07cd8da33b 2,13,29-32
+  s_fa6ff3596e6d10::t_ec594937284836 166-168
+  s_1a0a04d042c3d3::t_daa76821397e6d 147-148,150-154,156-160,174,177-178
+  s_fa6ff3596e6d10::t_840061d9bc2871 213-214,217
+  s_1a0a04d042c3d3::t_7cb2d7b3943707 283-301
+  s_fa6ff3596e6d10::t_5870b9fca5424e 123-126
+  s_60e77931cdc4e8::t_284fc89e50cc8d 16
+  s_1a0a04d042c3d3::t_e34587d4ce94f4 146
+packages/desktop/src/main/window-state.ts
+  s_1a0a04d042c3d3::t_b2cd2ac135f73d 1-107
+packages/desktop/src/renderer/src/settings/app.tsx
+  s_60e77931cdc4e8::t_88e026299c3493 4
+  s_1a0a04d042c3d3::t_ed989859d66387 83-92
+  s_1a0a04d042c3d3::t_b2ecc1e7965e82 110
+  s_60e77931cdc4e8::t_83e753ae5d03ba 166-186
+  s_60e77931cdc4e8::t_60829d4c03f46f 28,44-46,51
+  s_60e77931cdc4e8::t_f097de217418b9 96
+  s_60e77931cdc4e8::t_d83abe8a4ab25f 135-137
+  s_60e77931cdc4e8::t_3a1e85efdd7839 200-201
+packages/desktop/src/renderer/src/features/lab/file-preview.tsx
+  s_60e77931cdc4e8::t_0488388a9b04b7 98-101
+  s_60e77931cdc4e8::t_bb000c673d6395 5
+  s_1a0a04d042c3d3::t_603cff9bbf666a 111-123
+packages/desktop/package.json
+  s_fa6ff3596e6d10::t_cad518b1fae824 8-9
+packages/ui/src/components/input-group.tsx
+  s_1a0a04d042c3d3::t_64b788ff59e11f 1-158
+packages/desktop/src/shared/shortcuts.ts
+  s_1a0a04d042c3d3::t_44275bde70b30c 1-13,23,32
+  s_1a0a04d042c3d3::t_e022d0f12dbd12 14-22,24-31
+packages/desktop/tsconfig.web.json
+  s_1a0a04d042c3d3::t_0f80044129a275 11
+packages/desktop/src/main/appearance.ts
+  s_1a0a04d042c3d3::t_43132d79ee5c13 26-32
+  s_1a0a04d042c3d3::t_cb7b2607946b3e 67
+packages/desktop/src/renderer/src/features/lab/lab-view.tsx
+  s_fa6ff3596e6d10::t_0bbb60523baa05 316
+  s_60e77931cdc4e8::t_a90b1773714fcf 246-248,251-269
+  s_fa6ff3596e6d10::t_356a0209811eeb 165-166
+  s_60e77931cdc4e8::t_a8862d0258a128 374-387,392-398
+  s_60e77931cdc4e8::t_3b0ebe71141ad6 417-419
+  s_60e77931cdc4e8::t_b8510354bd2d0a 168-177
+  s_60e77931cdc4e8::t_5d27b31668a045 6
+  s_60e77931cdc4e8::t_cc16fe856f8d86 30,32-37
+  s_60e77931cdc4e8::t_6e370ec1657664 149-150,158
+  s_60e77931cdc4e8::t_ec696bba914c71 388-391
+  s_60e77931cdc4e8::t_d0fbfc12bac989 429-430,433-448,451-452
+  s_60e77931cdc4e8::t_ff36e2353b2d50 449-450
+  s_60e77931cdc4e8::t_45913b05209097 314-315,317,330,334-337
+  s_60e77931cdc4e8::t_ce72bb9f28cb7f 420
+  s_fa6ff3596e6d10::t_73e94666c8c37a 167
+packages/desktop/src/main/data-sync.ts
+  s_60e77931cdc4e8::t_91a3ede0808f91 6
+  s_60e77931cdc4e8::t_c0b2132ceacd6c 1-5,7-93,99
+  s_60e77931cdc4e8::t_570fe3b00e0f8c 94-98
+packages/desktop/tsconfig.node.json
+  s_1a0a04d042c3d3::t_2b548127ccddc8 8
+packages/desktop/src/main/settings-window.ts
+  s_1a0a04d042c3d3::t_9048f4fad7c7cd 4-6,9-10,20-24,27-31,42,45-46
+packages/desktop/src/main/context-menu.ts
+  s_1a0a04d042c3d3::t_ba5a0edf465a62 1-33
+packages/ui/src/components/command.tsx
+  s_1a0a04d042c3d3::t_64b788ff59e11f 1-60,65-159,161-178,180-197
+  s_1a0a04d042c3d3::t_ace76138c6a9a3 179
+  s_1a0a04d042c3d3::t_2c2a57de025903 160
+  s_1a0a04d042c3d3::t_42346849dcdaeb 61-64
+docs/MCP.md
+  s_9d79c513298ffd::t_74874a9b1e18d5 104,106
+  s_fa6ff3596e6d10::t_346479c3d0d008 112-113
+  s_60e77931cdc4e8::t_c1829765966c2c 95,98-99,103,105
+packages/desktop/src/main/lab-file-server.ts
+  s_9d79c513298ffd::t_57f295b5ff5563 18
+  s_9d79c513298ffd::t_d7456686e62c7a 50-51,58-66
+packages/desktop/src/renderer/src/features/lab/file-context-menu.tsx
+  s_60e77931cdc4e8::t_ad6aa5e66536f8 45-46
+  s_60e77931cdc4e8::t_b81dd3ca8cb6ca 17-18,20,27-28,35-38,44,47-48,73-77
+  s_60e77931cdc4e8::t_4dd3b6c722ae86 14
+  s_60e77931cdc4e8::t_94777d34c7c3b5 15
+packages/desktop/src/preload/index.ts
+  s_fa6ff3596e6d10::t_257c1b85db3f9b 150-153,155-165,167-173,176-186
+  s_fa6ff3596e6d10::t_d55c89b88a322d 154,166
+  s_60e77931cdc4e8::t_50f0fc53a8050e 13-14
+  s_1a0a04d042c3d3::t_09dc9097fcc80f 144-149,174-175,187
+  s_60e77931cdc4e8::t_b6cad6d1fd46f1 6-12
+docs/design.md
+  s_fa6ff3596e6d10::t_fc2089cd3e1b23 129
+  s_1a0a04d042c3d3::t_dc2b3ce9f3dcd2 133
+  s_1a0a04d042c3d3::t_7dd00555d8c6a9 141-143,145-158,160,174-181
+  s_1a0a04d042c3d3::t_70d6217e6c2f59 66
+  s_1a0a04d042c3d3::t_0aebdc77fe5847 86
+  s_fa6ff3596e6d10::t_cfebbf0bdd2815 43
+  s_1a0a04d042c3d3::t_55f8e963c387fa 138-140
+  s_1a0a04d042c3d3::t_af28c01e026cc3 12
+  s_1a0a04d042c3d3::t_ce8498fcea1a47 159,161-170,172-173
+  s_fa6ff3596e6d10::t_7f46849a7a5a67 126
+  s_1a0a04d042c3d3::t_2387b013dfc485 144
+  s_fa6ff3596e6d10::t_c9f51c93410854 13,171
+  s_1a0a04d042c3d3::t_ed8fc52776da6b 91
+packages/desktop/src/renderer/src/features/lab/markdown-body.tsx
+  s_60e77931cdc4e8::t_b39b33eb0597c4 1-24
+packages/ui/package.json
+  s_1a0a04d042c3d3::t_a241e2a00a12b3 28
+packages/desktop/src/main/messages.ts
+  s_fa6ff3596e6d10::t_26d17a31708ea8 136-145,148
+  s_fa6ff3596e6d10::t_bda5c0ff2653d8 1-135,146-147,149-187,191-203,207-279
+  s_fa6ff3596e6d10::t_4f3f9958ec9577 204-206
+  s_fa6ff3596e6d10::t_a2c73b8223e13f 188-190
+packages/desktop/src/renderer/src/components/command-palette.tsx
+  s_1a0a04d042c3d3::t_f96752b87e74e4 97
+  s_1a0a04d042c3d3::t_a9d3ea07cf10d6 2-3,12-15,17-20,22-25,28-39,41-42,44-49,59,62-63,105-106
+  s_1a0a04d042c3d3::t_5b46fb71919c8d 1,4-8,10,16,21,26-27,40,43,50-58,60-61,64-78,84-96,98-104
+  s_1a0a04d042c3d3::t_d11c08d84e46c1 9
+  s_1a0a04d042c3d3::t_0f0440730a26dc 11
+  s_1a0a04d042c3d3::t_9cf2117543b852 79-83
+packages/electron-kit/src/command-registry.ts
+  s_1a0a04d042c3d3::t_1037ef0a069f67 20-22
+packages/desktop/src/main/menu.ts
+  s_1a0a04d042c3d3::t_5f8f52fa10a23c 3,5,8-15,17-19,22,26-28,30-31,33,36,38,40,49,51-52,54-55,57,59,62,64-65,67,77,79-82,88-89,91-92,94,96-97,99,101,103,105-106,111-112,117-118,123-125,127,133,135-136,138,143,145-146,149,152,154-156,158-161,163,165-168,170-171,175-176,178
+  s_1a0a04d042c3d3::t_e229c8c6fd000b 1-2
+  s_1a0a04d042c3d3::t_84624a6441421c 4
+  s_1a0a04d042c3d3::t_0b872c64648360 6-7
+  s_1a0a04d042c3d3::t_ca44baa0da12de 16
+  s_1a0a04d042c3d3::t_6b6520be6b382b 20-21
+  s_1a0a04d042c3d3::t_1ea49bd4469086 23-25
+  s_1a0a04d042c3d3::t_2bea9d1478bf70 29
+  s_1a0a04d042c3d3::t_50b8d614a5cf5d 32
+  s_1a0a04d042c3d3::t_1d80b5444c3a4c 34-35
+  s_1a0a04d042c3d3::t_e57b638723e79b 37
+  s_1a0a04d042c3d3::t_5b97e3141de0bb 39
+  s_1a0a04d042c3d3::t_2620fcd103d631 41-43,46-48
+  s_1a0a04d042c3d3::t_06afdf9406e678 50
+  s_1a0a04d042c3d3::t_b0aacf66a3f6e0 53
+  s_1a0a04d042c3d3::t_7fd58623af419b 56
+  s_1a0a04d042c3d3::t_3dfccd3f9b5e12 58
+  s_1a0a04d042c3d3::t_cb78c86ab215ed 60-61
+  s_1a0a04d042c3d3::t_0e31482b064331 63
+  s_1a0a04d042c3d3::t_023de33f308992 66
+  s_1a0a04d042c3d3::t_ba06b6a36bf0d2 68-70,74-76
+  s_1a0a04d042c3d3::t_7f32b86bd91572 78
+  s_1a0a04d042c3d3::t_db3a777279a9a6 83-87
+  s_1a0a04d042c3d3::t_8391299b864f36 90
+  s_1a0a04d042c3d3::t_6fd11419177542 93
+  s_1a0a04d042c3d3::t_7ecdececd0bf2f 95
+  s_1a0a04d042c3d3::t_5c81bc1c526a24 98
+  s_1a0a04d042c3d3::t_a1791f98e9dffd 100
+  s_1a0a04d042c3d3::t_93b8fb59c62917 102
+  s_1a0a04d042c3d3::t_a540f773121771 104
+  s_1a0a04d042c3d3::t_ecf59480b3c5e5 107-110
+  s_1a0a04d042c3d3::t_8618791b05cc13 113-116
+  s_1a0a04d042c3d3::t_1543534b026329 119-122
+  s_1a0a04d042c3d3::t_6474c44a0a35e0 126
+  s_1a0a04d042c3d3::t_ac14e8176ebf9a 128-132
+  s_1a0a04d042c3d3::t_9178b253d61208 134
+  s_1a0a04d042c3d3::t_62083651994a44 137
+  s_1a0a04d042c3d3::t_937fe2b6e58776 139-142
+  s_1a0a04d042c3d3::t_c01180d3666203 144
+  s_1a0a04d042c3d3::t_f93e09b3d0a866 147-148
+  s_1a0a04d042c3d3::t_aaff4f7c9ea054 150-151
+  s_1a0a04d042c3d3::t_2c6a3990d01c48 153
+  s_1a0a04d042c3d3::t_476800db9f1cf3 157
+  s_1a0a04d042c3d3::t_e630d096c73e3c 162
+  s_1a0a04d042c3d3::t_d7e05c010b6e16 164
+  s_1a0a04d042c3d3::t_01f34b843188f3 169
+  s_1a0a04d042c3d3::t_d93e08eaf8419e 172-174
+  s_1a0a04d042c3d3::t_024e2748d575b6 177
+  s_1a0a04d042c3d3::t_8eb24f4c11a61d 44-45,71-73
+pnpm-lock.yaml
+  s_1a0a04d042c3d3::t_f08916dcfd8059 115-117,430-605,1353-1358,1610-1612,1857-1860,2504-2523,2534-2543,2924-2943,3442-3612,4248-4259,4503-4504,4824-4825,5416-5434,5442-5449,5901-5915
+packages/desktop/src/renderer/src/features/datasources/datasource-detail.tsx
+  s_1a0a04d042c3d3::t_cf9f7a60565b3c 3,5-10,43-51,79-82,101,147,151,156,176,232-234,236-240,283,295-296,402-409,437-439
+packages/desktop/src/renderer/src/features/lab/markdown.ts
+  s_1a0a04d042c3d3::t_7045c23f26587c 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e240e67627f171dcef88f99716fdb0e4d76790f8",
+  "prompts": {},
+  "sessions": {
+    "s_112e4844281d4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38b2bfd4-49a9-4e22-bfb9-56c880d828f7",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_1a0a04d042c3d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad3436f-13d3-41c5-b7ef-6f15a003d606",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_57ea2599bb6505": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cab4866a-67d2-423f-9a54-fce47cc41711",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_60e77931cdc4e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b85603df-cbbc-448a-b732-d8a8ea03e9f2",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_9d79c513298ffd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a0143d1-3091-4afd-852d-07d19c0d22e9",
+        "model": "claude-fable-5"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    },
+    "s_fa6ff3596e6d10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0f03537-f72b-46ab-9a31-68347b592b2c",
+        "model": "claude-fable-ccs-189676"
+      },
+      "human_author": "marrviin <marv.pan@outlook.com>"
+    }
+  }
+}
