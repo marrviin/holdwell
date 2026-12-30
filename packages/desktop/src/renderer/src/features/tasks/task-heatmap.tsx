@@ -32,8 +32,8 @@ function dayKey(date: Readonly<Date>): string {
 
 /**
  * 任务执行热力图（shadcn.io chart-kit HeatmapChart）：近一年每日执行次数，
- * 列=周（周日起始）、行=星期几，强度=当日执行次数（chart-1 五档色阶）。
- * 全部失败的日子以破坏色标记：count 用小数位编码（total + 0.5），色阶阈值不跨界。
+ * 列=周（周日起始）、行=星期几，强度=当日执行次数（levelColors 五档色阶）。
+ * 全部失败的日子以破坏色标记（单元格级 color 覆盖）。
  * 无任何执行记录时不渲染。
  */
 function TaskHeatmap({ task }: { task: TaskInfo }) {
@@ -64,9 +64,17 @@ function TaskHeatmap({ task }: { task: TaskInfo }) {
     }
     for (const d of days) {
       const date = new Date(`${d.date}T00:00:00`);
+      // 全部失败的日子以破坏色标记（单元格级 color 覆盖，色阶阈值不参与）
+      const allFail = d.total > 0 && d.ok === 0;
       bins.push({
-        count: d.total === 0 ? 0 : d.total + (d.ok === 0 ? 0.5 : 0),
+        count: d.total,
         date,
+        ...(allFail
+          ? {
+              color:
+                "color-mix(in oklab, var(--destructive) 70%, transparent)",
+            }
+          : {}),
       });
     }
     const end = new Date(`${days[days.length - 1].date}T00:00:00`);

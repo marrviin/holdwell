@@ -106,7 +106,7 @@ tasks.db 很小（注册表 + 历史），主进程 `node:sqlite` 同步读写�
 
 UI（`features/tasks/task-schedule.tsx`）：详情页 header 加定时图标按钮（已配置常亮主色）打开配置对话框（类型/参数编辑 + 保存）；已配置时信息区展示 info Alert（调度摘要 + 下次执行友好展示，右侧 Switch 启停，未配置不占位）；执行记录表加「触发」列（手动/定时）。
 
-热力图（`features/tasks/task-heatmap.tsx`）：定时 Alert 下展示近一年（365 天）每日执行热力图（GitHub contribution 风格，一列一周、周日起始，`layout="fill"` 随卡片宽度自适应格距）（shadcn.io chart-kit 的 HeatmapChart， vendored 子集 `@holdwell/ui/components/charts`，@tanstack/charts 驱动）。强度=当日执行次数（chart-1 五档，与 waffle 活动卡同语言），全部失败的日子以破坏色标记（count 小数位 0.5 编码，经自定义 colorScale 上色，色阶阈值不跨界）；hover 说明带成败明细（formatLabel 闭包查表）；数据来自 `task_heatmap` 命令（本地日粒度聚合）；无执行记录不渲染。
+热力图（`features/tasks/task-heatmap.tsx`）：页签行上方展示近一年（365 天）每日执行热力图（GitHub contribution 风格，一列一周、周日起始，两端补齐至整周含未来日期，`layout="fill"` 随卡片宽度自适应格距；shadcn.io chart-kit 的 HeatmapChart，vendored 子集 `@holdwell/ui/components/charts`，@tanstack/charts 驱动）。强度=当日执行次数（levelColors 五档），无记录格子灰色（`--muted`），全部失败的日子以破坏色标记（bin 级 `color` 覆盖，vendored kit 支持）；hover 说明带异常明细（formatLabel 闭包查表，中文日期）；数据来自 `task_heatmap` 命令（本地日粒度聚合）；无执行记录不渲染。
 
 ## 命令（UI 与 MCP 共用）
 

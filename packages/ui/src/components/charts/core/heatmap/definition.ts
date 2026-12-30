@@ -39,6 +39,8 @@ interface CellDatum {
   readonly row: number;
   readonly count: number;
   readonly level: number;
+  /** The bin's per-cell paint override, or undefined to paint by level. */
+  readonly color: string | undefined;
   readonly date: Readonly<Date>;
   readonly x0: number;
   readonly x1: number;
@@ -87,6 +89,7 @@ const buildCellData = ({ columns, dayLabels, displayRange, cellSize, layout }: R
           count: bin.count,
           date: bin.date,
           level: getHeatmapContributionLevel(bin.count),
+          color: bin.color,
           row,
           rowKey: dayLabels[row] ?? String(row),
           x0,
@@ -247,7 +250,7 @@ const readyMarks = ({ cellData, levelStyles, rowOpacity, revealKey, cellRenderer
   for (const [groupId, { opacity, data }] of groupCells(cellData, levelStyles, rowOpacity)) {
     marks.push(makeCells(data, {
       ...markRendererOption(cellRenderer),
-      color: (datum: Readonly<CellDatum>): number => datum.level,
+      color: (datum: Readonly<CellDatum>): number | string => datum.color ?? datum.level,
       fillOpacity: opacity,
       id: groupId,
       key: (datum: Readonly<CellDatum>): string => `${datum.column}-${datum.row}:${revealKey}`,
@@ -358,8 +361,13 @@ const buildHeatmapDefinition = (params: Readonly<BuildHeatmapDefinitionParams>):
   const xHidden = !showXAxis;
   const yHidden = !showYAxis;
   const axisOff = { axis: false as const, guide: false as const };
+  // Per-cell paint overrides join the level scale's domain/range: each custom color maps to itself.
+  const customColors = [...new Set(params.cellData.map((datum) => datum.color).filter((color): color is string => color !== undefined))];
   const spec = {
-    color: { domain: [...LEVELS], range: LEVELS.map((level) => levelFill(level, levelStyles, patternIdPrefix)) },
+    color: {
+      domain: [...LEVELS, ...customColors],
+      range: [...LEVELS.map((level) => levelFill(level, levelStyles, patternIdPrefix)), ...customColors],
+    },
     focus: createHeatmapFocus(getScene),
     focusRing: false,
     // bklit's cells start at the plot's left edge and sit `gap` below its top; the native cell is inset by gap/2 on every side, so the plot moves gap/2 left and down

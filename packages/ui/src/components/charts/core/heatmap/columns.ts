@@ -9,6 +9,8 @@ export interface HeatmapBin {
   readonly bin: number;
   /** Date of the cell. Must be a `Date` object. */
   readonly date: Readonly<Date>;
+  /** Per-cell paint override (a CSS color): painted as-is instead of the count's level style. */
+  readonly color?: string;
 }
 
 /** One week (or category) column of the heatmap, holding its day bins. */
