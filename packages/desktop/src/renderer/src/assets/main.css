@@ -160,3 +160,16 @@ html.settings [data-slot='sidebar-inset'] {
     animation: none;
   }
 }
+
+/* Canvas 边连线上流动点（@holdwell/ui/components/canvas 的 animated 边） */
+@keyframes canvas-edge-dot {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@theme {
+  --animate-canvas-edge-dot: canvas-edge-dot 2s linear infinite;
+}

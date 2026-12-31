@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { Table2Icon } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis } from "recharts";
 
 import {
@@ -250,10 +251,50 @@ function DatasourceDetail({
         </Tabs>
       </ContentHeader>
 
-      {meta?.description ? (
-        <p className="shrink-0 border-b border-border px-4 py-2 text-xs leading-5 text-muted-foreground">
-          {meta.description}
-        </p>
+      {/* 顶部表信息卡（仅结构标签页）：图标 + 标题/标识/描述 + 右侧行数与列数指标 */}
+      {tab === "schema" ? (
+        <div className="shrink-0 px-4 pt-3">
+          <Card className="gap-1 py-3">
+            <CardContent className="flex items-center gap-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent">
+                <Table2Icon className="size-5 text-foreground" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate text-sm font-medium">
+                    {meta?.title ?? table}
+                  </span>
+                  <span className="truncate font-mono text-xs font-normal text-muted-foreground">
+                    {db} · {table}
+                  </span>
+                </div>
+                {meta?.description ? (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {meta.description}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-5">
+                <span className="flex items-baseline gap-1 tabular-nums">
+                  <span className="text-lg font-semibold leading-none">
+                    {page ? page.total.toLocaleString() : "—"}
+                  </span>
+                  <span className="text-xs leading-none text-muted-foreground">
+                    行
+                  </span>
+                </span>
+                <span className="flex items-baseline gap-1 tabular-nums">
+                  <span className="text-lg font-semibold leading-none">
+                    {detail ? detail.columns.length : "—"}
+                  </span>
+                  <span className="text-xs leading-none text-muted-foreground">
+                    列
+                  </span>
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       ) : null}
 
       {error ? (
@@ -355,7 +396,7 @@ function DatasourceDetail({
               min-w-max 保证窄容器下不压缩列，卡片内横向滚动 */}
           <Card className="shrink-0 gap-2 overflow-x-auto py-4">
             <CardHeader>
-              <CardTitle className="text-sm">列</CardTitle>
+              <CardTitle className="text-sm">表结构</CardTitle>
             </CardHeader>
             <CardContent className="grid w-full min-w-max grid-cols-[minmax(6rem,auto)_auto_auto_auto_auto_minmax(12rem,1fr)] items-center gap-x-6 gap-y-1 text-sm">
               <span className="text-xs text-muted-foreground">名称</span>
@@ -432,11 +473,6 @@ function DatasourceDetail({
                 </ChartContainer>
               </CardContent>
             </Card>
-          ) : null}
-          {detail ? (
-            <p className="text-sm text-foreground/50">
-              共 {detail.rowCount} 行
-            </p>
           ) : null}
         </div>
       )}

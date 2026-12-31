@@ -33,6 +33,8 @@ export interface ColumnInfo {
 export interface TableDetail extends TableMeta {
   columns: ColumnInfo[];
   indexes: { name: string; unique: boolean; columns: string[] }[];
+  /** 显式外键约束（PRAGMA foreign_key_list） */
+  foreignKeys?: { table: string; from: string; to: string }[];
   ddl: string;
   rowCount: number;
 }

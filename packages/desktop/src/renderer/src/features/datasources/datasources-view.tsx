@@ -11,6 +11,7 @@ import DatasourcesSidebar, {
 } from "./datasources-sidebar";
 import DatasourcesPanel from "./datasources-panel";
 import DatasourceDetail from "./datasource-detail";
+import DatabaseDetail from "./database-detail";
 import TaskDetail from "../tasks/task-detail";
 import { ErrorBoundary } from "@/components/error-boundary";
 
@@ -37,6 +38,8 @@ function DatasourcesView({
   const [dbs, setDbs] = useState<DbInfo[] | null>(null);
   const [tablesByDb, setTablesByDb] = useState<Record<string, TableLite[]>>({});
   const [selected, setSelected] = useState<SelectedTable | null>(null);
+  // 数据库详情页当前打开的库（与表/任务选择互斥，共用右侧内容区）
+  const [selectedDb, setSelectedDb] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   // 数据任务：列表 + 选中态（与表选择互斥，共用右侧内容区）
@@ -71,12 +74,16 @@ function DatasourcesView({
     });
   }, []);
 
-  // 数据库被删除后，落选中的表自动回到总览
+  // 数据库被删除后，落选中的表 / 数据库页自动回到总览
   useEffect(() => {
-    if (selected && dbs && !dbs.some((d) => d.name === selected.db)) {
+    if (!dbs) return;
+    if (selected && !dbs.some((d) => d.name === selected.db)) {
       setSelected(null);
     }
-  }, [dbs, selected]);
+    if (selectedDb && !dbs.some((d) => d.name === selectedDb)) {
+      setSelectedDb(null);
+    }
+  }, [dbs, selected, selectedDb]);
 
   // 任务列表：初始拉取 + 主进程广播（运行开始/进度/结束/停止）实时刷新
   useEffect(() => {
@@ -113,17 +120,21 @@ function DatasourcesView({
   const selectTable = (sel: SelectedTable) => {
     setSelected(sel);
     setSelectedTask(null);
+    setSelectedDb(null);
   };
   const selectTask = (id: string) => {
     setSelectedTask(id);
     setSelected(null);
+    setSelectedDb(null);
+  };
+  /** 打开数据库页面（二级 sidebar 库行右侧动作） */
+  const openDbPage = (name: string) => {
+    setSelectedDb(name);
+    setSelected(null);
+    setSelectedTask(null);
   };
 
-  /** 点数据库卡片：展开到该库的第一张表 */
-  const openDb = (name: string) => {
-    const tables = tablesByDb[name];
-    if (tables?.length) setSelected({ db: name, table: tables[0].name });
-  };
+  /** 点数据库卡片：打开该数据库的概览页 */
 
   const selectedMeta = selected
     ? tablesByDb[selected.db]?.find((t) => t.name === selected.table)
@@ -136,6 +147,8 @@ function DatasourcesView({
         tablesByDb={tablesByDb}
         selected={selected}
         onSelect={selectTable}
+        selectedDb={selectedDb}
+        onOpenDbPage={openDbPage}
         tasks={tasks}
         selectedTaskId={selectedTask}
         onSelectTask={selectTask}
@@ -158,6 +171,13 @@ function DatasourcesView({
                 task={tasks.find((t) => t.id === selectedTask)!}
               />
             </ErrorBoundary>
+          ) : selectedDb && dbs?.some((d) => d.name === selectedDb) ? (
+            <DatabaseDetail
+              key={`db:${selectedDb}`}
+              db={dbs.find((d) => d.name === selectedDb)!}
+              tables={tablesByDb[selectedDb]}
+              onOpenTable={(table) => selectTable({ db: selectedDb, table })}
+            />
           ) : selected ? (
             <DatasourceDetail
               key={`${selected.db}/${selected.table}`}
@@ -168,7 +188,7 @@ function DatasourcesView({
           ) : (
             <DatasourcesPanel
               dbs={dbs}
-              onOpen={openDb}
+              onOpen={openDbPage}
               onNewDatabase={() =>
                 setPromptDialog({ title: "新建数据库", text: NEW_DB_PROMPT })
               }

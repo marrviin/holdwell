@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   DatabaseIcon,
   HardDriveIcon,
+  InfoIcon,
   PaletteIcon,
   PlugIcon,
   SearchIcon,
@@ -26,6 +27,7 @@ import AppearancePanel from "../features/appearance/appearance-panel";
 import GeneralPanel from "../features/general/general-panel";
 import DataSourcesPanel from "../features/datasources/settings-panel";
 import DataPanel from "../features/data-sync/data-panel";
+import AboutPanel from "../features/about/about-panel";
 import { useAppearance } from "../hooks/use-appearance";
 
 // 设置导航：搜索框按 label 过滤
@@ -44,11 +46,12 @@ const FEATURE_NAV = [
 // 数据与安全导航：数据目录同步等
 const SECURITY_NAV = [{ id: "data", label: "数据管理", icon: HardDriveIcon }];
 
-/** 所有可选中页面 id */
+/** 所有可选中页面 id（含侧栏底部固定入口「关于」） */
 const ALL_SECTION_IDS = [
   ...SETTINGS_NAV.map((i) => i.id),
   ...FEATURE_NAV.map((i) => i.id),
   ...SECURITY_NAV.map((i) => i.id),
+  "about",
 ];
 
 /** 初始选中的设置分类：优先取打开窗口时 URL 上的 ?section=（校验合法值） */
@@ -75,16 +78,18 @@ function SettingsApp() {
 
   useEffect(() => {
     // 其他窗口（如主窗口 sidebar 的连接器入口）要求切换分类
-    return window.holdwell?.onSettingsNavigate((section) => {
+    return window.holdwell?.onSettingsNavigate((section: any) => {
       if (ALL_SECTION_IDS.includes(section)) setActiveNav(section);
     });
   }, []);
 
   useEffect(() => {
     // 应用菜单 ⌘F：聚焦设置搜索框（⌘F 在设置窗口聚焦时由主进程转发到这里）
-    return window.holdwell?.onAppShortcut?.((action) => {
+    return window.holdwell?.onAppShortcut?.((action: any) => {
       if (action !== "find") return;
-      const el = document.querySelector<HTMLInputElement>("[data-search-input]");
+      const el = document.querySelector<HTMLInputElement>(
+        "[data-search-input]",
+      );
       el?.focus();
       el?.select();
     });
@@ -98,6 +103,7 @@ function SettingsApp() {
   return (
     <MainLayout
       collapsible={false}
+      headerBorder={false}
       sidebarWidth="13.5rem"
       sidebarHeader={
         // pt-12 = 48px：搜索框顶部对齐线，与内容区固定 header（h-12 = 48px）平齐；
@@ -186,6 +192,22 @@ function SettingsApp() {
           ) : null}
         </>
       }
+      sidebarFooter={
+        <div className="flex flex-col gap-2">
+          <div className="border-t border-border" />
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={activeNav === "about"}
+                onClick={() => setActiveNav("about")}
+              >
+                <InfoIcon />
+                <span>关于</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </div>
+      }
     >
       {activeNav === "connectors" ? (
         <ConnectorsPanel />
@@ -199,6 +221,8 @@ function SettingsApp() {
         <DataSourcesPanel />
       ) : activeNav === "data" ? (
         <DataPanel />
+      ) : activeNav === "about" ? (
+        <AboutPanel />
       ) : (
         <div />
       )}

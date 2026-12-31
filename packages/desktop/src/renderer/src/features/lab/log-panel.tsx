@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
+  BookTextIcon,
   CheckIcon,
   LoaderCircleIcon,
-  NotebookPenIcon,
-  ScrollTextIcon,
+  PlusIcon,
 } from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
@@ -107,7 +107,7 @@ export function LogPanel({
         <Empty className="h-full">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ScrollTextIcon />
+              <BookTextIcon />
             </EmptyMedia>
             <EmptyTitle>还没有实验日志</EmptyTitle>
             <EmptyDescription>
@@ -116,7 +116,7 @@ export function LogPanel({
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setPromptOpen(true)}>
-              <NotebookPenIcon />
+              <PlusIcon />
               记录日志
             </Button>
           </EmptyContent>
@@ -131,15 +131,17 @@ export function LogPanel({
             </span>
           </div>
           <ScrollArea className="min-h-0 flex-1">
-            <div className="px-1.5 pb-1.5">
+            <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
               {logs.map((log) => (
                 <button
                   key={log.id}
                   type="button"
                   onClick={() => onOpen(log)}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-sidebar-accent"
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover"
                 >
-                  <ScrollTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent">
+                    <BookTextIcon className="size-4 text-foreground" />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-foreground/90">
                       {log.title}
@@ -159,7 +161,7 @@ export function LogPanel({
               className="w-full"
               onClick={() => setPromptOpen(true)}
             >
-              <NotebookPenIcon />
+              <PlusIcon />
               记录日志
             </Button>
           </div>

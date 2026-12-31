@@ -35,8 +35,9 @@ const MAX_COL_W = 320;
 const CELL_PAD = 25;
 /** 表头 px-3 两侧 24 + 排序图标 12 + gap 4 + 字体渲染偏差余量 */
 const HEADER_PAD = 52;
-const SANS_13 = '13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO_10 = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+const SANS_13 =
+  '13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO_10 = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
 
 interface GridColumnMeta {
   title?: string;
@@ -99,7 +100,9 @@ function TableGrid({
       columns.map((c, i) => ({
         id: c,
         accessorKey: c,
-        meta: { numeric: NUMERIC_TYPE.test(types?.[i] ?? "") } satisfies GridMeta,
+        meta: {
+          numeric: NUMERIC_TYPE.test(types?.[i] ?? ""),
+        } satisfies GridMeta,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [columnsKey],
@@ -200,193 +203,194 @@ function TableGrid({
             }
           }}
         >
-        <Table className="table-fixed" style={{ minWidth }}>
-          <colgroup>
-            <col style={{ width: GUTTER_W }} />
-            {effWidths.map((w, i) => (
-              <col key={columns[i]} style={{ width: w }} />
-            ))}
-          </colgroup>
-          <TableHeader>
-            {table.getHeaderGroups().map((hg) => (
-              <TableRow
-                key={hg.id}
-                className="hover:bg-transparent border-b-0"
-              >
-                {/* 序号列表头：吸顶 + 横向吸左。表头底色实底 bg-muted（粘性滚动的
-                    内容必须从实底下穿过），下边框压过数据行的发丝线形成层级 */}
-                <TableHead className="sticky left-0 top-0 z-20 w-14 min-w-14 border-b border-r border-border/60 bg-muted px-0 pr-3 text-right text-[13px] font-medium text-muted-foreground">
-                  <span className="flex flex-col justify-center leading-tight">
-                    <span>序号</span>
-                    <span className="font-mono text-[10px] font-normal leading-4 text-muted-foreground/70">
-                      #
-                    </span>
-                  </span>
-                </TableHead>
-                {hg.headers.map((h) => {
-                  const numeric = (h.column.columnDef.meta as GridMeta)
-                    .numeric;
-                  const meta = columnMeta?.[h.column.id];
-                  return (
-                    <TableHead
-                      key={h.id}
-                      className={`sticky top-0 z-10 border-b border-r border-border/60 bg-muted px-0 text-[13px] font-medium text-muted-foreground last:border-r-0 ${
-                        numeric ? "text-right" : ""
-                      }`}
-                      title={meta?.description || undefined}
-                    >
-                      <button
-                        className={`group/th flex h-10 w-full items-center gap-1 px-3 text-left hover:bg-sidebar-accent ${
-                          numeric ? "justify-end" : ""
-                        }`}
-                        onClick={() => onSort?.(h.column.id)}
-                      >
-                      {/* 排序图标：数值列放文字左侧（贴右边缘，表头与单元格对齐），
-                          文本列放右侧（文字贴左边缘不受影响）；未排序时透明占位 */}
-                      {(() => {
-                        const sortIcon =
-                          orderBy === h.column.id ? (
-                            orderDir === "asc" ? (
-                              <ArrowUpIcon className="size-3 shrink-0 text-primary" />
-                            ) : (
-                              <ArrowDownIcon className="size-3 shrink-0 text-primary" />
-                            )
-                          ) : (
-                            <ArrowUpDownIcon className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover/th:opacity-100" />
-                          );
-                        const titleSpan = meta?.title ? (
-                          <span
-                            className={`flex min-w-0 flex-col justify-center leading-tight ${
-                              numeric ? "items-end" : "items-start"
-                            }`}
-                          >
-                            <span className="truncate">{meta.title}</span>
-                            <span className="truncate font-mono text-[10px] font-normal text-muted-foreground/70">
-                              {h.column.id}
-                            </span>
-                          </span>
-                        ) : (
-                          <span
-                            className={`truncate ${
-                              numeric ? "text-right" : ""
-                            }`}
-                          >
-                            {h.column.id}
-                          </span>
-                        );
-                        return (
-                          <>
-                            {numeric ? (
-                              <>
-                                {sortIcon}
-                                {titleSpan}
-                              </>
-                            ) : (
-                              <>
-                                {titleSpan}
-                                {sortIcon}
-                              </>
-                            )}
-                          </>
-                        );
-                      })()}
-                      </button>
-                      {/* 列宽拖拽把手：压住右边框，hover/拖拽时高亮，双击恢复自适应宽。
-                          touch-none + mousedown preventDefault（TanStack 内部处理）防文字选中 */}
-                      <div
-                        aria-label="调整列宽"
-                        role="separator"
-                        aria-orientation="vertical"
-                        className={`absolute inset-y-0 right-0 z-20 w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-transparent after:transition-colors hover:after:bg-primary/40 ${
-                          h.column.getIsResizing() ? "after:bg-primary" : ""
-                        }`}
-                        onMouseDown={h.getResizeHandler()}
-                        onTouchStart={h.getResizeHandler()}
-                        onDoubleClick={() => {
-                          setColumnSizing((prev) => ({
-                            ...prev,
-                            [h.column.id]: measureCol(h.column.id),
-                          }));
-                        }}
-                      />
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          {/* shadcn TableBody 默认去掉最后一行的 border，这里恢复成闭合网格 */}
-          <TableBody className="[&_tr:last-child]:border-b">
-            {table.getRowModel().rows.map((row) => {
-              const abs = offset + row.index;
-              return (
+          <Table className="table-fixed" style={{ minWidth }}>
+            <colgroup>
+              <col style={{ width: GUTTER_W }} />
+              {effWidths.map((w, i) => (
+                <col key={columns[i]} style={{ width: w }} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              {table.getHeaderGroups().map((hg) => (
                 <TableRow
-                  key={row.id}
-                  className="group/row border-border/50 hover:bg-sidebar-accent/40"
+                  key={hg.id}
+                  className="hover:bg-transparent border-b-0"
                 >
-                  {/* 行号列：吸顶表头下滑时被盖住、横向滚动时固定在左侧 */}
-                  <TableCell className="sticky left-0 z-[1] w-14 min-w-14 border-b border-r border-border/50 bg-card p-0">
-                    <div
-                      className={`flex h-9 w-full items-center justify-end px-3 text-xs tabular-nums text-muted-foreground/50 transition-colors group-hover/row:bg-sidebar-accent/40 ${
-                        selected?.row === abs ? "text-foreground" : ""
-                      }`}
-                    >
-                      {abs + 1}
-                    </div>
-                  </TableCell>
-                  {row.getVisibleCells().map((cell) => {
-                    const numeric = (
-                      cell.column.columnDef.meta as GridMeta
-                    ).numeric;
-                    const isSel =
-                      selected?.row === abs &&
-                      selected.col === cell.column.id;
-                    const v = row.original[cell.column.id];
+                  {/* 序号列表头：吸顶 + 横向吸左。表头底色实底 bg-muted（粘性滚动的
+                    内容必须从实底下穿过），下边框压过数据行的发丝线形成层级 */}
+                  <TableHead className="sticky left-0 top-0 z-20 w-14 min-w-14 border-b border-r border-border/60 bg-muted px-0 pr-3 text-right text-[13px] font-medium text-muted-foreground">
+                    <span className="flex flex-col justify-center leading-tight">
+                      <span>序号</span>
+                      <span className="font-mono text-[10px] font-normal leading-4 text-muted-foreground/70">
+                        #
+                      </span>
+                    </span>
+                  </TableHead>
+                  {hg.headers.map((h) => {
+                    const numeric = (h.column.columnDef.meta as GridMeta)
+                      .numeric;
+                    const meta = columnMeta?.[h.column.id];
                     return (
-                      <TableCell
-                        key={cell.id}
-                        className={`h-9 overflow-hidden border-r border-border/40 px-3 py-0 text-[13px] text-foreground/85 last:border-r-0 ${
-                          numeric ? "text-right tabular-nums" : ""
-                        } ${isSel ? "bg-info/10" : ""}`}
-                        onClick={() => {
-                          setSelected({ row: abs, col: cell.column.id });
-                          scrollRef.current?.focus({ preventScroll: true });
-                          setCopied(false);
-                        }}
+                      <TableHead
+                        key={h.id}
+                        className={`sticky top-0 z-10 border-b border-r border-border/60 bg-muted px-0 text-[13px] font-medium text-muted-foreground last:border-r-0 ${
+                          numeric ? "text-right" : ""
+                        }`}
+                        title={meta?.description || undefined}
                       >
-                        {/* 数值列内容右贴齐（td 的 text-right 管不到 flex 子项），
-                            截断同样必须放在文本元素上——flex 容器上 text-ellipsis 不生效 */}
-                        <div
-                          className={`flex h-9 items-center ${
+                        <button
+                          className={`group/th flex h-10 w-full items-center gap-1 px-3 text-left hover:bg-sidebar-accent ${
                             numeric ? "justify-end" : ""
                           }`}
+                          onClick={() => onSort?.(h.column.id)}
                         >
-                          {v === null || v === undefined ? (
-                            <span className="truncate italic text-muted-foreground/35">
-                              NULL
-                            </span>
-                          ) : (
-                            <span className="truncate">{displayValue(v)}</span>
-                          )}
-                        </div>
-                      </TableCell>
+                          {/* 排序图标：数值列放文字左侧（贴右边缘，表头与单元格对齐），
+                          文本列放右侧（文字贴左边缘不受影响）；未排序时透明占位 */}
+                          {(() => {
+                            const sortIcon =
+                              orderBy === h.column.id ? (
+                                orderDir === "asc" ? (
+                                  <ArrowUpIcon className="size-3 shrink-0 text-primary" />
+                                ) : (
+                                  <ArrowDownIcon className="size-3 shrink-0 text-primary" />
+                                )
+                              ) : (
+                                <ArrowUpDownIcon className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover/th:opacity-100" />
+                              );
+                            const titleSpan = meta?.title ? (
+                              <span
+                                className={`flex min-w-0 flex-col justify-center leading-tight ${
+                                  numeric ? "items-end" : "items-start"
+                                }`}
+                              >
+                                <span className="truncate">{meta.title}</span>
+                                <span className="truncate font-mono text-[10px] font-normal text-muted-foreground/70">
+                                  {h.column.id}
+                                </span>
+                              </span>
+                            ) : (
+                              <span
+                                className={`truncate ${
+                                  numeric ? "text-right" : ""
+                                }`}
+                              >
+                                {h.column.id}
+                              </span>
+                            );
+                            return (
+                              <>
+                                {numeric ? (
+                                  <>
+                                    {sortIcon}
+                                    {titleSpan}
+                                  </>
+                                ) : (
+                                  <>
+                                    {titleSpan}
+                                    {sortIcon}
+                                  </>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </button>
+                        {/* 列宽拖拽把手：压住右边框，hover/拖拽时高亮，双击恢复自适应宽。
+                          touch-none + mousedown preventDefault（TanStack 内部处理）防文字选中 */}
+                        <div
+                          aria-label="调整列宽"
+                          role="separator"
+                          aria-orientation="vertical"
+                          className={`absolute inset-y-0 right-0 z-20 w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-transparent after:transition-colors hover:after:bg-primary/40 ${
+                            h.column.getIsResizing() ? "after:bg-primary" : ""
+                          }`}
+                          onMouseDown={h.getResizeHandler()}
+                          onTouchStart={h.getResizeHandler()}
+                          onDoubleClick={() => {
+                            setColumnSizing((prev) => ({
+                              ...prev,
+                              [h.column.id]: measureCol(h.column.id),
+                            }));
+                          }}
+                        />
+                      </TableHead>
                     );
                   })}
                 </TableRow>
-              );
-            })}
-            {rows.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={columns.length + 1}
-                  className="py-10 text-center text-sm text-muted-foreground"
-                >
-                  空表
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
+              ))}
+            </TableHeader>
+            {/* shadcn TableBody 默认去掉最后一行的 border，这里恢复成闭合网格 */}
+            <TableBody className="[&_tr:last-child]:border-b">
+              {table.getRowModel().rows.map((row) => {
+                const abs = offset + row.index;
+                return (
+                  <TableRow
+                    key={row.id}
+                    className="group/row border-border/50 hover:bg-sidebar-accent/40"
+                  >
+                    {/* 行号列：吸顶表头下滑时被盖住、横向滚动时固定在左侧 */}
+                    <TableCell className="sticky left-0 z-[1] w-14 min-w-14 border-b border-r border-border/50 bg-card p-0">
+                      <div
+                        className={`flex h-9 w-full items-center justify-end px-3 text-xs tabular-nums text-muted-foreground/50 transition-colors group-hover/row:bg-sidebar-accent/40 ${
+                          selected?.row === abs ? "text-foreground" : ""
+                        }`}
+                      >
+                        {abs + 1}
+                      </div>
+                    </TableCell>
+                    {row.getVisibleCells().map((cell) => {
+                      const numeric = (cell.column.columnDef.meta as GridMeta)
+                        .numeric;
+                      const isSel =
+                        selected?.row === abs &&
+                        selected.col === cell.column.id;
+                      const v = row.original[cell.column.id];
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          className={`h-9 overflow-hidden border-r border-border/40 px-3 py-0 text-[13px] text-foreground/85 last:border-r-0 ${
+                            numeric ? "text-right tabular-nums" : ""
+                          } ${isSel ? "bg-info/10" : ""}`}
+                          onClick={() => {
+                            setSelected({ row: abs, col: cell.column.id });
+                            scrollRef.current?.focus({ preventScroll: true });
+                            setCopied(false);
+                          }}
+                        >
+                          {/* 数值列内容右贴齐（td 的 text-right 管不到 flex 子项），
+                            截断同样必须放在文本元素上——flex 容器上 text-ellipsis 不生效 */}
+                          <div
+                            className={`flex h-9 items-center ${
+                              numeric ? "justify-end" : ""
+                            }`}
+                          >
+                            {v === null || v === undefined ? (
+                              <span className="truncate italic text-muted-foreground/35">
+                                NULL
+                              </span>
+                            ) : (
+                              <span className="truncate">
+                                {displayValue(v)}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                );
+              })}
+              {rows.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={columns.length + 1}
+                    className="py-10 text-center text-sm text-muted-foreground"
+                  >
+                    空表
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
         </div>
       </ResizablePanel>
 
@@ -403,13 +407,14 @@ function TableGrid({
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label={copied ? "已复制" : "复制"}
+                  title={copied ? "已复制" : "复制"}
                   onClick={() => {
                     copySelected();
                     setCopied(true);
                   }}
                 >
                   {copied ? <CheckIcon /> : <CopyIcon />}
-                  {copied ? "已复制" : "复制"}
                 </Button>
               </div>
               <div className="min-h-0 flex-1 overflow-auto px-3 py-1.5 text-sm whitespace-pre-wrap text-foreground/80">

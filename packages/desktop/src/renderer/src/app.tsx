@@ -130,8 +130,8 @@ function AppShell() {
         if (!focusSearchInput()) setPaletteOpen(true);
       } else if (action === "commandPalette") setPaletteOpen(true);
     });
-    const unsubscribeNavigate = window.holdwell?.onAppNavigate?.(
-      ({ link }) => navigateLink(link),
+    const unsubscribeNavigate = window.holdwell?.onAppNavigate?.(({ link }) =>
+      navigateLink(link),
     );
     // 兜底 keydown（accelerator 未被主进程接住时）
     const onKeyDown = (e: KeyboardEvent) => {
@@ -332,7 +332,6 @@ function AppShell() {
                           onClick={lab.addProject}
                           className="text-muted-foreground"
                         >
-                          <PlusIcon />
                           <span>打开项目</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>

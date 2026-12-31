@@ -12,6 +12,17 @@ contextBridge.exposeInMainWorld('holdwell', {
     ipcRenderer.invoke('holdwell-data:set-remote', url),
   openDataDir: (): Promise<{ opened: boolean }> =>
     ipcRenderer.invoke('holdwell-data:open-dir'),
+  dataStorage: (): Promise<{
+    dirBytes: number
+    diskTotal: number | null
+    diskFree: number | null
+  }> => ipcRenderer.invoke('holdwell-data:get-storage'),
+  dataSyncHistory: (): Promise<
+    { hash: string; message: string; date: string; pushed: boolean }[]
+  > => ipcRenderer.invoke('holdwell-data:get-history'),
+  dataSync: (): Promise<
+    { hash: string; message: string; date: string; pushed: boolean }[]
+  > => ipcRenderer.invoke('holdwell-data:sync'),
   // renderer 与 MCP tool 共用 command 层：UI 触发功能一律 dispatch 命令
   dispatch: (name: string, input?: unknown): Promise<unknown> =>
     ipcRenderer.invoke('commands:dispatch', name, input),

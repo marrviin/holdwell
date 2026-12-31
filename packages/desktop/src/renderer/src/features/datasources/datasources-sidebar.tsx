@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
   ChevronRightIcon,
@@ -76,6 +76,19 @@ export const NEW_TASK_PROMPT = `请引导我在 HoldWell 注册一个数据任�
    - task_create 注册：command="/bin/bash"、args=[脚本绝对路径]，timeout_secs 按确认值；
    - task_run 试运行，task_status 确认 ok，task_logs 检查输出。`;
 
+/** 新建数据表提示词：按目标库生成；建表走本地 sqlite3（MCP 无 DDL 通道），元数据走 meta_set_table */
+export const newTablePrompt = (dbName: string, dbLabel: string): string =>
+  `请引导我在 HoldWell 的数据库「${dbLabel}」（${dbName}）下新建一个数据表。我只需要告诉你这张表要存什么。
+
+流程：
+1. 我说一句表要存什么；
+2. 你据此推荐表名（snake_case）、中文名、一句话描述与列结构（列名 snake_case、SQLite 类型、主键/唯一约束，每列配中文名与口径说明），列出来让我确认；
+3. 我不满意就直接说，你调整后重新给我确认；
+4. 我确认后执行并汇报：
+   - 用本地 sqlite3 在 ~/.holdwell/data/${dbName}.db 建表（CREATE TABLE IF NOT EXISTS；常规主键 id INTEGER PRIMARY KEY，需要审计列时加 created_at/updated_at TEXT DEFAULT (datetime('now', 'localtime'))）；
+   - meta_set_table 写表级中文名/描述与逐列中文名/说明（columns 逐列合并）；
+   - db_list_tables 确认建表成功。`;
+
 /** 组内末尾固定的「新建」菜单项，样式与普通菜单一致 */
 function NewItemRow({
   label,
@@ -138,6 +151,10 @@ interface DatasourcesSidebarProps {
   tablesByDb: Record<string, TableLite[]>;
   selected: { db: string; table: string } | null;
   onSelect: (sel: { db: string; table: string }) => void;
+  /** 数据库详情页当前展示的库（与表/任务选择互斥） */
+  selectedDb: string | null;
+  /** 右侧动作：在内容区打开数据库页面 */
+  onOpenDbPage: (name: string) => void;
   /** 数据任务分组：任务列表 + 选中态（与表选择互斥） */
   tasks: TaskInfo[] | null;
   selectedTaskId: string | null;
@@ -161,6 +178,8 @@ function DatasourcesSidebar({
   tablesByDb,
   selected,
   onSelect,
+  selectedDb,
+  onOpenDbPage,
   tasks,
   selectedTaskId,
   onSelectTask,
@@ -171,6 +190,22 @@ function DatasourcesSidebar({
   const [query, setQuery] = useState("");
   // 记录被手动展开的库，默认全部收起；搜索时强制展开以便命中可见
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const navRef = useRef<HTMLElement>(null);
+  const currentDb = selectedDb ?? selected?.db ?? null;
+
+  // 当前库（概览页 / 选中表所属库）自动展开并滚动到可见位置
+  useEffect(() => {
+    if (!currentDb) return;
+    setExpanded((prev) =>
+      prev.has(currentDb) ? prev : new Set(prev).add(currentDb),
+    );
+    const raf = requestAnimationFrame(() => {
+      navRef.current
+        ?.querySelector(`[data-db-name="${currentDb}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [currentDb]);
   // 复制后按钮短暂显示「已复制」，再关闭对话框让用户看到反馈
   const [copied, setCopied] = useState(false);
   // 任务右键菜单动作：错误提示 + 删除确认
@@ -259,6 +294,7 @@ function DatasourcesSidebar({
           </Alert>
         ) : null}
         <nav
+          ref={navRef}
           className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
           onKeyDown={handleListKeyDown}
         >
@@ -289,8 +325,8 @@ function DatasourcesSidebar({
                       })
                     }
                   >
-                    <SidebarMenuItem>
-                      {/* 一级：库 */}
+                    <SidebarMenuItem data-db-name={db.name}>
+                      {/* 一级：库（点击展开表列表；展开后首项「概览」打开数据库页面） */}
                       <CollapsibleTrigger
                         render={
                           <SidebarMenuButton className="text-muted-foreground hover:text-foreground" />
@@ -302,9 +338,24 @@ function DatasourcesSidebar({
                         </span>
                         <ChevronRightIcon className="shrink-0 text-muted-foreground/70 transition-transform group-data-[open]/collapsible:rotate-90" />
                       </CollapsibleTrigger>
-                      {/* 二级：表 */}
+                      {/* 二级：概览 + 表 */}
                       <CollapsibleContent>
                         <SidebarMenuSub className="mr-0 ml-4 border-sidebar-border/60">
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              isActive={selectedDb === db.name}
+                              className="min-h-7"
+                              render={
+                                <button
+                                  type="button"
+                                  className="flex w-full items-center justify-between gap-2 text-left"
+                                />
+                              }
+                              onClick={() => onOpenDbPage(db.name)}
+                            >
+                              <span>概览</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
                           {!loaded ? (
                             <li className="py-1 text-xs text-foreground/40">
                               表加载中…
@@ -328,6 +379,28 @@ function DatasourcesSidebar({
                               </SidebarMenuSubItem>
                             ))
                           )}
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              className="min-h-7 text-muted-foreground"
+                              render={
+                                <button
+                                  type="button"
+                                  className="flex w-full items-center gap-1.5 text-left"
+                                />
+                              }
+                              onClick={() =>
+                                onPromptDialogChange({
+                                  title: `新建数据表（${db.title ?? db.name}）`,
+                                  text: newTablePrompt(
+                                    db.name,
+                                    db.title ?? db.name,
+                                  ),
+                                })
+                              }
+                            >
+                              <span className="truncate">新建数据表</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
                         </SidebarMenuSub>
                       </CollapsibleContent>
                     </SidebarMenuItem>

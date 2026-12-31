@@ -19,7 +19,7 @@ function GeneralPanel() {
     // 顶部间距由布局的 48px 固定 header 提供，这里不再设置 padding-top
     <div className="flex flex-col gap-2 px-6 pb-6 pl-4">
       {/* 分组标签（对齐连接器面板：与卡片左缘平齐；上 20px 下 8px = mt-3 + 容器 gap-2） */}
-      <p className="mt-3 text-sm leading-normal text-foreground/50">常规</p>
+      <p className="text-sm leading-normal text-foreground/50">常规</p>
 
       <section className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
         <div className="min-w-0 flex-1">

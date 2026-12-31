@@ -49,6 +49,8 @@ export interface MainLayoutProps {
    *  经 HeaderActions 填充）；none = 布局不出 header，页面自持
    *  各列独立 header（WorkBuddy 式多列工作区，如数据源）。 */
   headerMode?: "global" | "none";
+  /** 内容区 header 底部是否显示分隔线，默认 true（设置等工具窗口可关闭） */
+  headerBorder?: boolean;
   children: ReactNode;
 }
 
@@ -127,12 +129,14 @@ function MainLayoutInset({
   children,
   fixedSidebar,
   headerMode = "global",
+  headerBorder = true,
   mountLeft,
   mountRight,
 }: {
   children: ReactNode;
   fixedSidebar?: boolean;
   headerMode?: "global" | "none";
+  headerBorder?: boolean;
   /** 稳定的 ref 回调（identity 不随渲染变化，否则 ref 反复重挂导致 setState 循环） */
   mountLeft: (el: HTMLDivElement | null) => void;
   mountRight: (el: HTMLDivElement | null) => void;
@@ -157,7 +161,9 @@ function MainLayoutInset({
     if (headerMode === "none") return null;
     if (fixedSidebar) {
       return (
-        <header className="app-drag flex h-12 shrink-0 items-center border-b border-border pr-2.5">
+        <header
+          className={`app-drag flex h-12 shrink-0 items-center pr-2.5 ${headerBorder ? "border-b border-border" : ""}`}
+        >
           {slots}
         </header>
       );
@@ -165,7 +171,7 @@ function MainLayoutInset({
     const collapsed = state === "collapsed";
     return (
       <header
-        className={`app-drag flex h-14 shrink-0 items-center border-b border-border transition-[padding-left] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${headerLeftPad} ${
+        className={`app-drag flex h-14 shrink-0 items-center transition-[padding-left] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${headerBorder ? "border-b border-border" : ""} ${headerLeftPad} ${
           collapsed ? "pr-4" : "pr-2.5"
         }`}
       >
@@ -210,6 +216,7 @@ export function MainLayout({
   collapsible = true,
   sidebarWidth,
   headerMode = "global",
+  headerBorder = true,
   children,
 }: MainLayoutProps) {
   // header 两端的页面槽位元素；ref 回调必须稳定（不能每次渲染新建，否则
@@ -281,6 +288,7 @@ export function MainLayout({
         <MainLayoutInset
           fixedSidebar={!collapsible}
           headerMode={headerMode}
+          headerBorder={headerBorder}
           mountLeft={mountLeft}
           mountRight={mountRight}
         >

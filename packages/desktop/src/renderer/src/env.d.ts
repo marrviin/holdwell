@@ -13,6 +13,17 @@ declare global {
         url: string,
       ) => Promise<{ root: string; gitReady: boolean; remoteUrl: string | null }>
       openDataDir: () => Promise<{ opened: boolean }>
+      dataStorage: () => Promise<{
+        dirBytes: number
+        diskTotal: number | null
+        diskFree: number | null
+      }>
+      dataSyncHistory: () => Promise<
+        { hash: string; message: string; date: string; pushed: boolean }[]
+      >
+      dataSync: () => Promise<
+        { hash: string; message: string; date: string; pushed: boolean }[]
+      >
       onMcpStatusChanged: (
         callback: (status: { endpoint: string | null }) => void,
       ) => () => void

@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import {
   BellIcon,
   ClockIcon,
   FlaskConicalIcon,
   RefreshCwIcon,
   SquareTerminalIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 import {
@@ -17,6 +19,7 @@ import { ScrollArea } from "@holdwell/ui/components/scroll-area";
 
 import { HeaderActions } from "../../layouts/main-layout";
 import { dispatch } from "@/lib/dispatch";
+import { type TaskInfo, TASK_CATEGORY_ICON } from "../tasks/types";
 import type { MessageInfo, MessageKind, MessageLink } from "./types";
 import { useMessages } from "./use-messages";
 
@@ -28,6 +31,20 @@ const KIND_ICON: Record<MessageKind, typeof BellIcon> = {
   lab: FlaskConicalIcon,
   system: BellIcon,
 };
+
+/** 任务类消息按任务类别取图标（与侧栏任务行一致），取不到回退终端图标 */
+function messageIcon(
+  item: MessageInfo,
+  taskCategoryById: Record<string, string>,
+): LucideIcon {
+  if (item.kind === "task_result" || item.kind === "task_schedule") {
+    const taskId = item.link?.taskId;
+    const category = taskId ? taskCategoryById[taskId] : undefined;
+    if (category) return TASK_CATEGORY_ICON[category] ?? SquareTerminalIcon;
+    return SquareTerminalIcon;
+  }
+  return KIND_ICON[item.kind] ?? BellIcon;
+}
 
 /** ISO → 本地 今天=HH:mm，其余=MM-DD HH:mm */
 function formatTime(iso: string): string {
@@ -69,6 +86,24 @@ export function MessagesView({
   onNavigate: (link: MessageLink) => void;
 }) {
   const { items, error } = useMessages();
+  const [taskCategoryById, setTaskCategoryById] = useState<
+    Record<string, string>
+  >({});
+
+  // 任务类别映射：只用于给任务类消息挑图标，拉取失败不阻塞消息列表
+  useEffect(() => {
+    const apply = (list: TaskInfo[]): void => {
+      setTaskCategoryById(
+        Object.fromEntries(list.map((t) => [t.id, t.category])),
+      );
+    };
+    void dispatch<TaskInfo[]>("task_list")
+      .then(apply)
+      .catch(() => {});
+    return window.holdwell?.onTasksChanged?.((list) =>
+      apply(list as unknown as TaskInfo[]),
+    );
+  }, []);
 
   const openMessage = (item: MessageInfo): void => {
     if (!item.readAt) {
@@ -125,6 +160,7 @@ export function MessagesView({
                       <MessageRow
                         key={item.id}
                         item={item}
+                        taskCategoryById={taskCategoryById}
                         onOpen={() => openMessage(item)}
                       />
                     ))}
@@ -141,12 +177,14 @@ export function MessagesView({
 
 function MessageRow({
   item,
+  taskCategoryById,
   onOpen,
 }: {
   item: MessageInfo;
+  taskCategoryById: Record<string, string>;
   onOpen: () => void;
 }) {
-  const Icon = KIND_ICON[item.kind] ?? BellIcon;
+  const Icon = messageIcon(item, taskCategoryById);
   const unread = item.readAt === null;
   return (
     <button

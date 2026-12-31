@@ -40,6 +40,8 @@ export interface ColumnInfo {
 export interface TableDetail {
   columns: ColumnInfo[]
   indexes: { name: string; unique: boolean; columns: string[] }[]
+  /** 显式外键约束（PRAGMA foreign_key_list） */
+  foreignKeys: { table: string; from: string; to: string }[]
   ddl: string
   rowCount: number
 }
@@ -227,9 +229,18 @@ export function describeTable(
         `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`,
       )
       .get(table) as { sql: string } | undefined
+    const fkRows = db
+      .prepare(`PRAGMA foreign_key_list(${quoteIdent(table)})`)
+      .all() as Record<string, unknown>[]
+    const foreignKeys = fkRows.map((r) => ({
+      table: String(r['table']),
+      from: String(r['from']),
+      to: r['to'] == null ? '' : String(r['to']),
+    }))
     return {
       columns: readColumns(db, table),
       indexes,
+      foreignKeys,
       ddl: ddlRow?.['sql'] ?? '',
       // metaOnly：数据页只为拿列元数据时跳过大表 COUNT(*)（千万行秒级起步）
       rowCount: opts.metaOnly ? -1 : rowCount(db, table),

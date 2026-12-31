@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EyeIcon, EyeOffIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@holdwell/ui/components/button";
 import { Input } from "@holdwell/ui/components/input";
@@ -38,8 +38,7 @@ function TaskEnvPanel() {
   const dirty = JSON.stringify(vars) !== JSON.stringify(saved);
   const keys = vars.map((v) => v.key.trim());
   const invalid =
-    keys.some((k) => !KEY_RE.test(k)) ||
-    new Set(keys).size !== keys.length;
+    keys.some((k) => !KEY_RE.test(k)) || new Set(keys).size !== keys.length;
 
   const update = (i: number, patch: Partial<EnvVar>) => {
     setVars((vs) => vs.map((v, j) => (j === i ? { ...v, ...patch } : v)));
@@ -100,9 +99,7 @@ function TaskEnvPanel() {
                   type="button"
                   className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={reveal[i] ? "隐藏值" : "显示值"}
-                  onClick={() =>
-                    setReveal((r) => ({ ...r, [i]: !r[i] }))
-                  }
+                  onClick={() => setReveal((r) => ({ ...r, [i]: !r[i] }))}
                 >
                   {reveal[i] ? (
                     <EyeOffIcon className="size-4" />
@@ -128,10 +125,13 @@ function TaskEnvPanel() {
 
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={add}>
-            <PlusIcon />
             添加变量
           </Button>
-          <Button size="sm" disabled={!loaded || !dirty || invalid} onClick={save}>
+          <Button
+            size="sm"
+            disabled={!loaded || !dirty || invalid}
+            onClick={save}
+          >
             保存
           </Button>
           {flash ? <span className="text-xs text-success">已保存</span> : null}

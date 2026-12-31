@@ -20,7 +20,7 @@ function AppearancePanel() {
     // 顶部间距由布局的 48px 固定 header 提供，这里不再设置 padding-top
     <div className="flex flex-col gap-2 px-6 pb-6 pl-4">
       {/* 分组标签（对齐通用/连接器面板：与卡片左缘平齐，上 20px 下 8px） */}
-      <p className="mt-3 text-sm leading-normal text-foreground/50">主题</p>
+      <p className="text-sm leading-normal text-foreground/50">主题</p>
 
       <section className="rounded-xl bg-card px-4 py-4">
         <RadioGroup

@@ -1,9 +1,9 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
+  BookTextIcon,
   FlaskConicalIcon,
   FolderOpenIcon,
   FolderTreeIcon,
-  ScrollTextIcon,
   SquarePaddingRightIcon,
   XIcon,
 } from "lucide-react";
@@ -261,7 +261,7 @@ function LabWorkspace({
                   }}
                   className="text-muted-foreground"
                 >
-                  <ScrollTextIcon />
+                  <BookTextIcon />
                 </Button>
               }
             />
@@ -390,7 +390,7 @@ function LabWorkspace({
                       setActiveTabPath(null);
                     }}
                   >
-                    <ScrollTextIcon />
+                    <BookTextIcon />
                   </Button>
                 }
               />

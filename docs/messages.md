@@ -24,7 +24,7 @@
 export type MessageKind =
   | "task_result"     // 任务执行结束（成功/失败/取消/中断）
   | "task_schedule"   // 定时调度相关（补跑、跳过等；预留）
-  | "data_sync"       // 数据目录 git 同步失败（预留）
+  | "data_sync"       // 数据目录 git 同步成功 / 失败
   | "lab"             // 实验日志写入/项目目录消失（预留）
   | "system";         // 应用级提示（预留）
 
@@ -137,7 +137,7 @@ setRunFinishedListener((event) => {
 
 | 来源 | kind | level | link |
 | --- | --- | --- | --- |
-| 数据目录 git 同步失败 | `data_sync` | `error` | 设置窗口「数据管理」 |
+| 数据目录 git 同步成功 / 失败 | `data_sync` | `success` / `error` | — |
 | 实验日志被 agent 写入 | `lab` | `info` | `{ page: "lab", labPath }`（可扩展 lab log id） |
 | 定时任务错过补跑 / 被跳过 | `task_schedule` | `warning` | `{ page: "datasources", taskId }` |
 | 数据库文件缺失/损坏 | `system` | `error` | — |

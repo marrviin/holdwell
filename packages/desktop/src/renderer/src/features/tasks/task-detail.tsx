@@ -14,6 +14,7 @@ import {
   LoaderCircleIcon,
   PlayIcon,
   SquareIcon,
+  SquareTerminalIcon,
   TerminalIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -73,6 +74,7 @@ import {
   RUN_STATUS_LABEL,
   TASK_CATEGORIES,
   TASK_CATEGORY_BADGE,
+  TASK_CATEGORY_ICON,
   TASK_CATEGORY_LABEL,
   scheduleSummary,
   formatDuration,
@@ -127,6 +129,8 @@ function TaskDetail({ task }: { task: TaskInfo }) {
   const [activeRunIdx, setActiveRunIdx] = useState(0);
   const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
   const run = task.lastRun;
+  const CategoryIcon =
+    TASK_CATEGORY_ICON[task.category] ?? SquareTerminalIcon;
 
   // 换任务时回到列表态（定时配置对话框一并关闭）
   useEffect(() => {
@@ -342,7 +346,10 @@ function TaskDetail({ task }: { task: TaskInfo }) {
 
         {/* 顶部任务信息卡：标题/描述自适应 */}
         <Card className="shrink-0 gap-1 py-3">
-          <CardContent className="flex items-center gap-6">
+          <CardContent className="flex items-center gap-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent">
+              <CategoryIcon className="size-5 text-foreground" />
+            </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex min-w-0 items-baseline gap-2">
                 <span className="truncate text-sm font-medium">
@@ -352,7 +359,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
                   {task.id}
                 </span>
               </div>
-              <p className="line-clamp-2 text-xs text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {task.description}
               </p>
             </div>

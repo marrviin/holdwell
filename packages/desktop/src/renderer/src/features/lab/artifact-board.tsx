@@ -173,12 +173,12 @@ function ArtifactCard({
       onStarToggle={onStarToggle}
       trigger={
         <Card
-          className="group cursor-pointer transition-shadow hover:shadow-sm"
+          className="group cursor-pointer transition-colors hover:bg-hover"
           onClick={() => onOpen?.({ path: artifact.path, name: artifact.name })}
         >
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center gap-3">
-              <span className="shrink-0 text-muted-foreground [&_svg]:size-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-foreground [&_svg]:size-5">
                 {icon}
               </span>
               <div className="min-w-0 flex-1">
